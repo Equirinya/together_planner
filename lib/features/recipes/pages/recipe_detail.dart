@@ -219,6 +219,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   // ── ingredients (live stream) ─────────────────────────────────────────────
   List<Map<String, dynamic>> ingredients = [];
   StreamSubscription? _ingredientsSub;
+  // Bumped per ingredients snapshot, so a slow older snapshot can't overwrite a newer one.
+  int _ingredientsSnapshot = 0;
 
   // ── staged generation ─────────────────────────────────────────────────────
   // The set of parts still being generated, mirrored from the doc's `pending`
@@ -644,6 +646,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   void _startIngredientsSubscription() {
     _ingredientsSub = ingredientsRef.snapshots().listen((snap) async {
       if (!mounted) return;
+      final snapshotNumber = ++_ingredientsSnapshot;
       // AI-generated recipe ingredients only store an (AI-translated)
       // displayName in the language the recipe was generated in, so for those
       // we prefer the master /ingredients doc's curated per-language name (see
@@ -654,11 +657,17 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       // replaced by the ingredient's base name. Still-pending ingredients have
       // no matching master doc, so the fetch resolves to an empty snapshot —
       // harmless.
-      final masterDocs = await Future.wait(snap.docs.map((d) {
+      // A failed lookup only loses the curated name, never the whole update.
+      final masterDocs = await Future.wait(snap.docs.map((d) async {
         final id = (d.data()['ingredientId'] ?? '').toString();
-        return FirebaseFirestore.instance.collection('ingredients').doc(id).get();
+        if (id.isEmpty) return null;
+        try {
+          return await FirebaseFirestore.instance.collection('ingredients').doc(id).get();
+        } catch (_) {
+          return null;
+        }
       }));
-      if (!mounted) return;
+      if (!mounted || snapshotNumber != _ingredientsSnapshot) return;
       final list = <Map<String, dynamic>>[
         for (int i = 0; i < snap.docs.length; i++)
           () {
@@ -668,7 +677,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             // hand-added one keeps its own displayName verbatim.
             final isGenerated = raw.containsKey('translations');
             final masterName =
-                (masterDocs[i].data()?['name'] as Map?)?[lang]?.toString();
+                (masterDocs[i]?.data()?['name'] as Map?)?[lang]?.toString();
             return <String, dynamic>{
               ...localized,
               if (isGenerated && masterName != null && masterName.isNotEmpty)
@@ -1196,6 +1205,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       }
       final link = buildRecipeShareLink(widget.groupId, id);
       final name = (recipeData?['name'] ?? '').toString().trim();
+      if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
         text: name.isEmpty
@@ -1345,9 +1355,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       style: FilledButton.styleFrom(
                           backgroundColor: Theme.of(ctx).colorScheme.error),
                       onPressed: () async {
+                        final dialog = Navigator.of(ctx);
+                        final page = Navigator.of(context);
                         await deletePublicRecipe(publicRecipeId: _publicId!);
-                        Navigator.of(ctx).pop();
-                        Navigator.of(context).pop();
+                        dialog.pop();
+                        page.pop();
                       },
                       child: const Text("Delete"),
                     ),
@@ -1373,12 +1385,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(ctx).colorScheme.error),
                     onPressed: () async {
+                      final dialog = Navigator.of(ctx);
+                      final page = Navigator.of(context);
                       await deleteGroupRecipe(
                         groupId: widget.groupId,
                         recipeId: recipeId,
                       );
-                      Navigator.of(ctx).pop();
-                      Navigator.of(context).pop();
+                      dialog.pop();
+                      page.pop();
                     },
                     child: const Text("Delete"),
                   ),
@@ -1591,9 +1605,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     return ReorderableListView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      onReorder: (oldIdx, newIdx) {
-        images.insert(
-            newIdx > oldIdx ? newIdx - 1 : newIdx, images.removeAt(oldIdx));
+      onReorderItem: (oldIdx, newIdx) {
+        images.insert(newIdx, images.removeAt(oldIdx));
         docRef.update({'images': images});
         setState(() {});
       },
@@ -1651,7 +1664,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 _generatingImage ? null : _generateImageWithAI,
                 child: Icon(Icons.auto_awesome,
                     color: _generatingImage
-                        ? cs.onSurface.withOpacity(0.38)
+                        ? cs.onSurface.withValues(alpha: 0.38)
                         : null),
               ),
             ),
@@ -1782,8 +1795,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                   "Scale amounts to ${_formatServings(servings)} servings"),
                               onPressed: () async {
                                 await _applyScale(servings);
-                                if (mounted)
-                                  setState(() => _autoScale = true);
+                                if (mounted) setState(() => _autoScale = true);
                               },
                             ),
                           ),
@@ -1962,9 +1974,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       physics: const NeverScrollableScrollPhysics(),
       buildDefaultDragHandles: false,
       itemCount: controllers.length,
-      onReorder: (oldIdx, newIdx) {
+      onReorderItem: (oldIdx, newIdx) {
         setState(() {
-          if (newIdx > oldIdx) newIdx -= 1;
           controllers.insert(newIdx, controllers.removeAt(oldIdx));
           // [steps] mirrors the controllers (it drives the view-mode list and
           // the "clear all" button), so it has to move in lockstep.
@@ -2422,8 +2433,8 @@ class _ZoomableImageState extends State<_ZoomableImage>
       widget.onZoomChanged(false);
     } else if (position != null) {
       final zoomed = Matrix4.identity()
-        ..translate(-position.dx * 2, -position.dy * 2)
-        ..scale(3.0);
+        ..translateByDouble(-position.dx * 2, -position.dy * 2, 0, 1)
+        ..scaleByDouble(3.0, 3.0, 3.0, 1);
       _animateTo(zoomed);
       widget.onZoomChanged(true);
     }
@@ -2587,7 +2598,7 @@ class _RecipeIngredientTileState extends State<_RecipeIngredientTile> {
                         color: Theme.of(context)
                             .colorScheme
                             .onSurfaceVariant
-                            .withOpacity(0.5)),
+                            .withValues(alpha: 0.5)),
                   ),
                 ),
               ],

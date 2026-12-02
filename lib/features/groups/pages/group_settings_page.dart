@@ -341,6 +341,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
         if (recipeViewer) 'type': 'recipe_viewer',
       });
       final link = invites.buildInviteLink(widget.groupId, ref.id);
+      if (!mounted) return;
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
         text: recipeViewer
@@ -432,9 +433,6 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     );
     return res ?? false;
   }
-
-  FeatureSpec _featureFor(String key) =>
-      kOnboardingFeatures.firstWhere((f) => f.key == key, orElse: () => FeatureSpec(key, Icons.widgets, key, true));
 
   // ── build ──────────────────────────────────────────────────────────────────
 

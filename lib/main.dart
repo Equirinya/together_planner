@@ -52,7 +52,7 @@ import 'package:couple_planner/features/shopping_list/services/add_item_by_name.
 
 /// All features the app knows about, in canonical display order.
 /// The group document may reorder / subset this list via `enabledFeatures`.
-const _allFeatures = ['shopping_list', 'recipes', 'todos', 'calendar', 'money'];
+const _allFeatures = ['shopping_list', 'recipes', 'todos', 'money'];
 
 /// Default set shown when a group document has no `enabledFeatures` field.
 const _defaultEnabledFeatures = ['shopping_list', 'recipes'];
@@ -61,7 +61,6 @@ const _featureMeta = <String, ({IconData icon, String label})>{
   'shopping_list': (icon: Icons.shopping_bag, label: 'Shopping List'),
   'recipes': (icon: Icons.restaurant_menu, label: 'Recipes'),
   'todos': (icon: Icons.checklist, label: 'To-Do\'s'),
-  'calendar': (icon: Icons.calendar_month, label: 'Calendar'),
   'money': (icon: Icons.account_balance_wallet, label: 'Money splitting'),
 };
 
@@ -228,6 +227,15 @@ class _HomePageState extends State<HomePage> {
   /// An invite tapped while signed-out, held until the account exists so we can
   /// open the join screen right after onboarding.
   ({String groupId, String inviteId})? _pendingInvite;
+
+  /// Whether the onboarding flow is currently on screen. Guards against
+  /// restarting it (and wiping what the user already entered) when something
+  /// else — typically an invite link — asks for onboarding again.
+  bool _onboardingVisible = false;
+
+  /// Join mode for the onboarding flow. Flipping this tells a *running*
+  /// onboarding that an invite arrived, instead of replacing it.
+  final ValueNotifier<bool> _onboardingJoinMode = ValueNotifier<bool>(false);
 
   // ── session ────────────────────────────────────────────────────────────────
   StreamSubscription<User?>? _authStateSub;
@@ -746,9 +754,20 @@ class _HomePageState extends State<HomePage> {
     if (FirebaseAuth.instance.currentUser == null) {
       // Not signed in yet: remember the invite and switch onboarding into join
       // mode (no group creation). The join screen opens automatically once the
-      // account exists (see _testUserLoggedIn).
+      // account exists (see _testUserLoggedIn). If onboarding is already
+      // running, it switches over in place — the user keeps their progress.
       _pendingInvite = invite;
+      _onboardingJoinMode.value = true;
       _openOnboarding();
+    } else if (_onboardingVisible) {
+      // The account exists but onboarding is still on screen — the usual case
+      // is someone who signed up and stopped on the final "invite a partner"
+      // step before opening a link they were sent. Hand the invite to the
+      // flow so it closes itself; _testUserLoggedIn then opens the join
+      // screen, leaving the user on the home page afterwards rather than back
+      // inside onboarding.
+      _pendingInvite = invite;
+      _onboardingJoinMode.value = true;
     } else {
       _openJoinPage(invite);
     }
@@ -816,13 +835,27 @@ class _HomePageState extends State<HomePage> {
 
   /// Shows the onboarding flow, replacing anything currently above HomePage.
   /// Runs in join mode when an invite is pending.
+  ///
+  /// Never restarts a flow that is already running: a user part-way through
+  /// signing up must not lose what they entered because something (an invite
+  /// link, a re-check of the session) asked for onboarding again.
   void _openOnboarding() {
-    if (!mounted) return;
+    if (!mounted || _onboardingVisible) return;
+    _onboardingJoinMode.value = _pendingInvite != null;
+    _onboardingVisible = true;
     final nav = Navigator.of(context);
     nav.popUntil((r) => r.isFirst);
-    nav.push(MaterialPageRoute(
-      builder: (_) => WelcomePage(onFinished: _testUserLoggedIn, joinMode: _pendingInvite != null),
-    ));
+    nav
+        .push(MaterialPageRoute(
+          builder: (_) => WelcomePage(
+            onFinished: () {
+              _onboardingVisible = false;
+              _testUserLoggedIn();
+            },
+            joinMode: _onboardingJoinMode,
+          ),
+        ))
+        .then((_) => _onboardingVisible = false);
   }
 
   /// Make a group the active one (from the overview or after joining a link).
@@ -1127,6 +1160,7 @@ class _HomePageState extends State<HomePage> {
     _fcmTokenSub?.cancel();
     SiriService.instance.dispose();
     LanguageService.instance.code.removeListener(_persistLanguage);
+    _onboardingJoinMode.dispose();
     super.dispose();
   }
 
@@ -1496,9 +1530,6 @@ class _HomePageState extends State<HomePage> {
       case 'todos':
         // Replace with your real TodosPage when ready
         return const _PlaceholderPage(label: 'To-Do\'s');
-      case 'calendar':
-        // Replace with your real CalendarPage when ready
-        return const _PlaceholderPage(label: 'Calendar');
       case 'money':
         return MoneyPage(groupId: _selectedGroup!);
       default:

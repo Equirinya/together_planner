@@ -5,9 +5,6 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import 'package:couple_planner/features/ingredients/models/ingredients.dart' show kPendingIngredient, kUnknownIngredient;
 
-/// Base language of the public_recipes collection (see functions/src/lib/languages.ts).
-const String _kBaseLanguage = 'en';
-
 /// Largest public image we are willing to pull down and re-upload.
 const int _kMaxImageBytes = 20 * 1024 * 1024;
 

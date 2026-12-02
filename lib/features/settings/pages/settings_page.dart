@@ -367,13 +367,19 @@ class _RecipeSuggestionToggle extends StatefulWidget {
 
 class _RecipeSuggestionToggleState extends State<_RecipeSuggestionToggle> {
   static const _key = 'recipe_suggestions_enabled';
+  static const _onTopKey = 'recipe_suggestions_on_top';
   bool _enabled = true;
+  bool _onTop = false;
 
   @override
   void initState() {
     super.initState();
     SharedPreferences.getInstance().then((prefs) {
-      if (mounted) setState(() => _enabled = prefs.getBool(_key) ?? true);
+      if (!mounted) return;
+      setState(() {
+        _enabled = prefs.getBool(_key) ?? true;
+        _onTop = prefs.getBool(_onTopKey) ?? false;
+      });
     });
   }
 
@@ -393,6 +399,20 @@ class _RecipeSuggestionToggleState extends State<_RecipeSuggestionToggle> {
             await prefs.setBool(_key, v);
             RecipeSuggestionNotifier.notify();
           },
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.vertical_align_top),
+          title: const Text('Show suggestions at the top'),
+          subtitle: const Text('Above your recipes instead of below them'),
+          value: _onTop,
+          onChanged: _enabled
+              ? (v) async {
+                  setState(() => _onTop = v);
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setBool(_onTopKey, v);
+                  RecipeSuggestionNotifier.notify();
+                }
+              : null,
         ),
         ListTile(
           enabled: _enabled,

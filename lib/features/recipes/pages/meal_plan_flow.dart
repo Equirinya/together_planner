@@ -183,7 +183,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
   /// changing the day count or flipping the switch updates it immediately.
   ///
   /// Deliberately compares against the *total* recipe count: the server also
-  /// drops recipes cooked in the last week or already on the calendar, so the
+  /// drops recipes cooked in the last week or already on the meal plan, so the
   /// real pool is smaller than this and the warning under-fires rather than
   /// crying wolf. Left unsaid in the message on purpose — a caveat about
   /// exclusions the user can't see would cost more attention than it repays.
@@ -468,130 +468,150 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
     // Only worth asking who takes part once there's an actual choice to make:
     // in a couple it is always "both of us", so the picker would be noise.
     final showParticipants = _isSwipe && _memberUids.length > 2;
+    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+
+    final left = <Widget>[
+      const SectionLabel('How many days?'),
+      StepperRow(
+        icon: Icons.calendar_month,
+        value: _days,
+        min: 1,
+        max: widget.maxDays,
+        onChanged: (v) => setState(() => _days = v),
+        // Sits in the days card rather than in its own section: it
+        // describes what else the week should contain, so it belongs
+        // with the window it applies to. Swipe mode has no extra to
+        // ask for — the deck is main dishes only.
+        footer: _isSwipe
+            ? null
+            : SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _wantExtra,
+                onChanged: (v) => setState(() => _wantExtra = v),
+                title: const Text('Add a side recipe'),
+              ),
+      ),
+      const SizedBox(height: 20),
+      const SectionLabel('For how many people?'),
+      StepperRow(
+        icon: Icons.people_outline,
+        value: _people,
+        min: 1,
+        max: 12,
+        onChanged: (v) => setState(() => _people = v),
+      ),
+      // Style and notes steer *generation*: they tell the model what
+      // kind of week to invent. The swipe deck is drawn from recipes
+      // that already exist, and neither a style preset nor free text
+      // like "use up the zucchini" is something an existing corpus
+      // can be filtered by — so rather than offer controls that
+      // silently do nothing, the swipe flow omits them.
+      if (!_isSwipe) ...[
+        const SizedBox(height: 24),
+        const SectionLabel('Style'),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.05,
+          children: [
+            for (final style in kMealPlanStyles)
+              DietaryOptionButton(
+                label: style,
+                icon: _kStyleIcons[style] ?? Icons.restaurant,
+                checked: _styles.contains(style),
+                disabled: false,
+                onTap: () => setState(() {
+                  _styles.contains(style) ? _styles.remove(style) : _styles.add(style);
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _notesCtrl,
+          textInputAction: TextInputAction.done,
+          minLines: 1,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            hintText: 'Anything else? e.g. "use up the zucchini"…',
+          ),
+        ),
+      ],
+      if (showParticipants) ...[
+        const SizedBox(height: 24),
+        const SectionLabel('Who\'s swiping?'),
+        for (final uid in _memberUids)
+          _ParticipantTile(
+            uid: uid,
+            checked: _participants.contains(uid),
+            // The person setting this up is always in it.
+            locked: uid == FirebaseAuth.instance.currentUser?.uid,
+            onChanged: (v) => setState(() {
+              v ? _participants.add(uid) : _participants.remove(uid);
+            }),
+          ),
+      ],
+    ];
+    final right = <Widget>[
+      const SectionLabel('Dietary preferences'),
+      DietaryPreferencesSelector(
+        value: _dietary,
+        onChanged: (v) => setState(() => _dietary = v),
+        showCustomEntriesInfo: false,
+        // The AI can read "no shellfish" and act on it. A deck filter
+        // can't — it matches the canonical dietary tags recipes are
+        // stored with, and there is nothing for free text to match
+        // against. So swipe mode doesn't offer custom entries at all
+        // rather than accepting one and silently dropping it.
+        allowCustomEntries: !_isSwipe,
+      ),
+      // Last thing on the page: it widens the pool everything above
+      // is drawn from, so it only makes sense once the rest has been
+      // answered. AI mode has no equivalent — it writes recipes
+      // rather than drawing them from a corpus.
+      if (_isSwipe) ...[
+        const SizedBox(height: 24),
+        const SectionLabel('Recipe pool'),
+        SettingSwitchCard(
+          value: _includePublic,
+          onChanged: (v) => setState(() => _includePublic = v),
+          icon: Icons.public,
+          title: 'Include public recipes',
+          subtitle: 'Mix in main dishes from the community',
+          notice: _thinCollectionNotice,
+        ),
+      ],
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(_isSwipe ? 'Swipe to Plan' : 'Plan the next days')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              children: [
-                const SectionLabel('How many days?'),
-                StepperRow(
-                  icon: Icons.calendar_month,
-                  value: _days,
-                  min: 1,
-                  max: widget.maxDays,
-                  onChanged: (v) => setState(() => _days = v),
-                  // Sits in the days card rather than in its own section: it
-                  // describes what else the week should contain, so it belongs
-                  // with the window it applies to. Swipe mode has no extra to
-                  // ask for — the deck is main dishes only.
-                  footer: _isSwipe
-                      ? null
-                      : SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          dense: true,
-                          value: _wantExtra,
-                          onChanged: (v) => setState(() => _wantExtra = v),
-                          title: const Text('Add a side recipe'),
-                        ),
-                ),
-                const SizedBox(height: 20),
-                const SectionLabel('For how many people?'),
-                StepperRow(
-                  icon: Icons.people_outline,
-                  value: _people,
-                  min: 1,
-                  max: 12,
-                  onChanged: (v) => setState(() => _people = v),
-                ),
-                // Style and notes steer *generation*: they tell the model what
-                // kind of week to invent. The swipe deck is drawn from recipes
-                // that already exist, and neither a style preset nor free text
-                // like "use up the zucchini" is something an existing corpus
-                // can be filtered by — so rather than offer controls that
-                // silently do nothing, the swipe flow omits them.
-                if (!_isSwipe) ...[
-                  const SizedBox(height: 24),
-                  const SectionLabel('Style'),
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.05,
+          : landscape
+              // Plan options on the left, diet and recipe pool on the right.
+              ? SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final style in kMealPlanStyles)
-                        DietaryOptionButton(
-                          label: style,
-                          icon: _kStyleIcons[style] ?? Icons.restaurant,
-                          checked: _styles.contains(style),
-                          disabled: false,
-                          onTap: () => setState(() {
-                            _styles.contains(style) ? _styles.remove(style) : _styles.add(style);
-                          }),
-                        ),
+                      Expanded(
+                        child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 10, 24), children: left),
+                      ),
+                      Expanded(
+                        child: ListView(padding: const EdgeInsets.fromLTRB(10, 12, 20, 24), children: right),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _notesCtrl,
-                    textInputAction: TextInputAction.done,
-                    minLines: 1,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      hintText: 'Anything else? e.g. "use up the zucchini"…',
-                    ),
-                  ),
-                ],
-                if (showParticipants) ...[
-                  const SizedBox(height: 24),
-                  const SectionLabel('Who\'s swiping?'),
-                  for (final uid in _memberUids)
-                    _ParticipantTile(
-                      uid: uid,
-                      checked: _participants.contains(uid),
-                      // The person setting this up is always in it.
-                      locked: uid == FirebaseAuth.instance.currentUser?.uid,
-                      onChanged: (v) => setState(() {
-                        v ? _participants.add(uid) : _participants.remove(uid);
-                      }),
-                    ),
-                ],
-                const SizedBox(height: 24),
-                const SectionLabel('Dietary preferences'),
-                DietaryPreferencesSelector(
-                  value: _dietary,
-                  onChanged: (v) => setState(() => _dietary = v),
-                  showCustomEntriesInfo: false,
-                  // The AI can read "no shellfish" and act on it. A deck filter
-                  // can't — it matches the canonical dietary tags recipes are
-                  // stored with, and there is nothing for free text to match
-                  // against. So swipe mode doesn't offer custom entries at all
-                  // rather than accepting one and silently dropping it.
-                  allowCustomEntries: !_isSwipe,
+                )
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  children: [...left, const SizedBox(height: 24), ...right, const SizedBox(height: 88)],
                 ),
-                // Last thing on the page: it widens the pool everything above
-                // is drawn from, so it only makes sense once the rest has been
-                // answered. AI mode has no equivalent — it writes recipes
-                // rather than drawing them from a corpus.
-                if (_isSwipe) ...[
-                  const SizedBox(height: 24),
-                  const SectionLabel('Recipe pool'),
-                  SettingSwitchCard(
-                    value: _includePublic,
-                    onChanged: (v) => setState(() => _includePublic = v),
-                    icon: Icons.public,
-                    title: 'Include public recipes',
-                    subtitle: 'Mix in main dishes from the community',
-                    notice: _thinCollectionNotice,
-                  ),
-                ],
-                const SizedBox(height: 88),
-              ],
-            ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(16),
         child: FilledButton.icon(
@@ -1117,6 +1137,20 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final perRow = MediaQuery.orientationOf(context) == Orientation.landscape ? 2 : 1;
+    final days = [
+      for (final slot in _slots ?? const <MealPlanSlot>[])
+        _MealPlanDayTile(
+          slot: slot,
+          groupId: widget.groupId,
+          groupDoc: widget.groupDoc,
+          access: widget.access,
+          onSwap: () => _swap(slot),
+          onToggleRemove: () => _toggleRemove(slot),
+          publicPreload: (id) => _publicPreloads.putIfAbsent(id, () => preloadPublicRecipe(id)),
+        ),
+    ];
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -1144,18 +1178,18 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                     children: [
-                      for (final slot in _slots!)
+                      // In landscape the days sit two per row.
+                      for (var i = 0; i < days.length; i += perRow)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: _MealPlanDayTile(
-                            slot: slot,
-                            groupId: widget.groupId,
-                            groupDoc: widget.groupDoc,
-                            access: widget.access,
-                            onSwap: () => _swap(slot),
-                            onToggleRemove: () => _toggleRemove(slot),
-                            publicPreload: (id) =>
-                                _publicPreloads.putIfAbsent(id, () => preloadPublicRecipe(id)),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (var j = i; j < i + perRow; j++) ...[
+                                if (j > i) const SizedBox(width: 12),
+                                Expanded(child: j < days.length ? days[j] : const SizedBox()),
+                              ],
+                            ],
                           ),
                         ),
                       if (_showExtra) ...[

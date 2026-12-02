@@ -32,7 +32,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
   void onDetailTagTap(String tag);
 
   /// Places (or moves) a recipe/plan onto [day] at [index] within [plans];
-  /// lives in the state because it also drives the calendar's drop preview.
+  /// lives in the state because it also drives the day carousel's drop preview.
   Future<void> handleDrop(
     DateTime day,
     List<QueryDocumentSnapshot<Map<String, dynamic>>> plans,
@@ -339,18 +339,16 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
         recipeId = ref.id;
         _callStaged(recipeId, s).ignore();
       }
-      if (recipeId != null) {
-        groupDoc
-            .collection('recipes')
-            .doc(recipeId)
-            .update({'lastUsedAt': FieldValue.serverTimestamp()});
-      }
+      groupDoc
+          .collection('recipes')
+          .doc(recipeId)
+          .update({'lastUsedAt': FieldValue.serverTimestamp()});
     } catch (_) {
       if (mounted) setState(() => adoptingSuggestions.remove(key));
       _snack('Could not save this recipe.');
       return;
     }
-    if (recipeId != null) _resolveAdoptedTile(key, recipeId);
+    _resolveAdoptedTile(key, recipeId);
   }
 
   /// Dragging a suggestion onto a day: generate/adopt the recipe, then plan it
@@ -408,7 +406,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
         _resolveAdoptedTile(key, recipeId);
         await _awaitIngredientsStage(recipeId, _callStaged(recipeId, s));
       }
-      if (recipeId != null) await _resolvePendingIngredients(recipeId);
+      await _resolvePendingIngredients(recipeId);
     } catch (_) {
       if (mounted) {
         Navigator.of(context, rootNavigator: true).pop();
@@ -419,7 +417,6 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     }
     if (!mounted) return;
     Navigator.of(context, rootNavigator: true).pop(); // close generating dialog
-    if (recipeId == null) return;
     final snap = await groupDoc.collection('recipes').doc(recipeId).get();
     if (!mounted) return;
     handleDrop(day, plans, index, snap);
@@ -459,7 +456,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
       _snack('Could not adopt this recipe.');
       return;
     }
-    if (!mounted || recipeId == null) return;
+    if (!mounted) return;
     final snap = await groupDoc.collection('recipes').doc(recipeId).get();
     if (mounted) handleDrop(day, plans, index, snap);
   }

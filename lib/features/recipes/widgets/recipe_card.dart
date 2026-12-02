@@ -243,7 +243,7 @@ class RecipeCard extends StatelessWidget {
 
   /// When true, the inner content is laid out at the card's full size and
   /// cropped by the rounded frame instead of shrinking with the available
-  /// width (used inside the calendar carousel).
+  /// width (used inside the day carousel).
   final bool cropContent;
   final int crossAxisCount;
 
@@ -322,8 +322,6 @@ class RecipeCard extends StatelessWidget {
   }
 
   Widget? _content(BuildContext context, HSVColor color) {
-    final size = MediaQuery.of(context).size;
-    final smallerdim = size.width < size.height ? size.width : size.height;
     if (recipeId == null || groupCollection == null) return null;
     Widget buildContent(Map<String, dynamic> rawData) {
         final recipeData =

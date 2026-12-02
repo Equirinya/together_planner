@@ -101,7 +101,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
     _scheduleMeasurement();
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final hintColor = colorScheme.outline.withOpacity(0.85);
+    final hintColor = colorScheme.outline.withValues(alpha: 0.85);
     final hintStyle = textTheme.bodyMedium?.copyWith(
       color: hintColor,
       fontStyle: FontStyle.italic,
@@ -136,7 +136,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
           child: IgnorePointer(
             child: CustomPaint(
               painter: _EmptyStateArrowPainter(
-                color: colorScheme.primary.withOpacity(0.6),
+                color: colorScheme.primary.withValues(alpha: 0.6),
                 mealPlannerAnchor: _mealPlannerHintAnchor,
                 plusHintAnchor: _plusHintAnchor,
                 plusButtonAnchor: _plusButtonAnchor,

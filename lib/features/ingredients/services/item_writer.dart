@@ -34,7 +34,9 @@ Map<String, dynamic>? combineTarget(
   for (final data in currentItems) {
     if (data['doneAt'] != null) continue;
     if ((data['displayName'] ?? '').toString().toLowerCase() !=
-        s.displayName.toLowerCase()) continue;
+        s.displayName.toLowerCase()) {
+      continue;
+    }
     if ((data['description'] ?? '').toString() != s.description) continue;
     if (s.quantity != null) {
       final existingUnitId =

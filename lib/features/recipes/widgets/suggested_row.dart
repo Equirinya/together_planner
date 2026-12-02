@@ -321,13 +321,21 @@ mixin SuggestedRowMixin on RecipeSuggestionsMixin {
 // ─── SuggestedRowWidget ───────────────────────────────────────────────────────
 
 class SuggestedRowWidget extends StatefulWidget {
+  /// Height of the "Suggestions" label above the rows.
+  static const double labelHeight = 24;
+
   final List<RecipeSuggestion> pool;
   final void Function(RecipeSuggestion) onDismiss;
-  final bool visible;
   final String groupId;
   final AiAccess access;
   final bool canEditPublicRecipes;
   final int crossAxisCount;
+
+  /// How many rows of [crossAxisCount] tiles to show.
+  final int rows;
+
+  /// Below the recipe grid rather than above it: the divider goes on top.
+  final bool atBottom;
   final VoidCallback? onDragStarted;
   final VoidCallback? onDragEnd;
   final void Function(RecipeSuggestion)? onDragStartedWithSuggestion;
@@ -337,10 +345,11 @@ class SuggestedRowWidget extends StatefulWidget {
     super.key,
     required this.pool,
     required this.onDismiss,
-    required this.visible,
     required this.groupId,
     required this.access,
     required this.crossAxisCount,
+    this.rows = 1,
+    this.atBottom = false,
     this.canEditPublicRecipes = false,
     this.onDragStarted,
     this.onDragEnd,
@@ -353,55 +362,56 @@ class SuggestedRowWidget extends StatefulWidget {
 }
 
 class _SuggestedRowWidgetState extends State<SuggestedRowWidget> {
-  GlobalKey<AnimatedListState> _listKey = GlobalKey();
-  late List<RecipeSuggestion> _visible;
+  // One AnimatedList per row, so a dismissed tile is replaced within its own
+  // row and the other rows stay put.
+  late List<List<RecipeSuggestion>> _rows;
+  late List<GlobalKey<AnimatedListState>> _listKeys;
   late List<RecipeSuggestion> _remaining;
   bool _appeared = false;
 
   @override
   void initState() {
     super.initState();
-    _fill(widget.crossAxisCount);
+    _fill(widget.pool);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) setState(() => _appeared = true);
     });
   }
 
-  // Show as many suggestions as the recipe grid fits across, so the row lines
-  // up with the columns below instead of always being three tiles wide.
-  void _fill(int count) {
-    _visible = widget.pool.take(count).toList();
-    _remaining = widget.pool.skip(count).toList();
+  // Each row is as wide as the recipe grid, so the tiles line up with the
+  // columns of the grid instead of always being three wide.
+  void _fill(List<RecipeSuggestion> pool) {
+    final perRow = widget.crossAxisCount;
+    _rows = [
+      for (var r = 0; r < widget.rows; r++)
+        if (pool.length > r * perRow) pool.skip(r * perRow).take(perRow).toList(),
+    ];
+    _remaining = pool.skip(perRow * widget.rows).toList();
+    // Fresh keys, so the AnimatedLists start over with the new item counts.
+    _listKeys = [for (final _ in _rows) GlobalKey<AnimatedListState>()];
   }
 
   @override
   void didUpdateWidget(covariant SuggestedRowWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.crossAxisCount != widget.crossAxisCount) {
-      // Rebuild the list from scratch (fresh key) so AnimatedList picks up the
-      // new item count without needing per-item insert/remove animations.
-      setState(() {
-        final shown = [..._visible, ..._remaining];
-        _visible = shown.take(widget.crossAxisCount).toList();
-        _remaining = shown.skip(widget.crossAxisCount).toList();
-        _listKey = GlobalKey();
-      });
+    if (oldWidget.crossAxisCount != widget.crossAxisCount ||
+        oldWidget.rows != widget.rows) {
+      _fill([for (final row in _rows) ...row, ..._remaining]);
     }
   }
 
-  void _dismiss(int index) {
-    final removed = _visible[index];
-    _visible.removeAt(index);
-    _listKey.currentState?.removeItem(
+  void _dismiss(int row, int index) {
+    final tiles = _rows[row];
+    final removed = tiles.removeAt(index);
+    _listKeys[row].currentState?.removeItem(
       index,
-      (context, animation) => _tile(removed, -1, animation, interactive: false),
+      (context, animation) => _tile(removed, row, -1, animation, interactive: false),
       duration: const Duration(milliseconds: 300),
     );
     if (_remaining.isNotEmpty) {
-      final next = _remaining.removeAt(0);
-      _visible.add(next);
-      _listKey.currentState?.insertItem(
-        _visible.length - 1,
+      tiles.add(_remaining.removeAt(0));
+      _listKeys[row].currentState?.insertItem(
+        tiles.length - 1,
         duration: const Duration(milliseconds: 300),
       );
     }
@@ -410,6 +420,7 @@ class _SuggestedRowWidgetState extends State<SuggestedRowWidget> {
 
   Widget _tile(
     RecipeSuggestion s,
+    int row,
     int index,
     Animation<double> animation, {
     bool interactive = true,
@@ -477,7 +488,7 @@ class _SuggestedRowWidgetState extends State<SuggestedRowWidget> {
                 top: 0,
                 right: 4,
                 child: GestureDetector(
-                  onTap: () => _dismiss(index),
+                  onTap: () => _dismiss(row, index),
                   behavior: HitTestBehavior.opaque,
                   child: Padding(
                     padding: const EdgeInsets.all(8),
@@ -498,32 +509,49 @@ class _SuggestedRowWidgetState extends State<SuggestedRowWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (_visible.isEmpty) return const SizedBox.shrink();
+    if (_rows.isEmpty) return const SizedBox.shrink();
     final size = MediaQuery.of(context).size;
     final smallerdim = size.width < size.height ? size.width : size.height;
-    final tileW = smallerdim / widget.crossAxisCount;
+    final rowHeight = smallerdim / widget.crossAxisCount * 3 / 4;
     return ClipRect(
       child: AnimatedSize(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
         alignment: Alignment.topCenter,
         child: SizedBox(
-          height: widget.visible && _appeared ? tileW * 3 / 4 + 1 : 0,
+          height: _appeared ? rowHeight * _rows.length + 1 + SuggestedRowWidget.labelHeight : 0,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (widget.atBottom) const Divider(height: 1),
               SizedBox(
-                height: tileW * 3 / 4,
-                child: AnimatedList(
-                  key: _listKey,
-                  scrollDirection: Axis.horizontal,
-                  physics: const NeverScrollableScrollPhysics(),
-                  initialItemCount: _visible.length,
-                  itemBuilder: (context, index, animation) =>
-                      _tile(_visible[index], index, animation),
+                height: SuggestedRowWidget.labelHeight,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Align(
+                    alignment: AlignmentDirectional.bottomStart,
+                    child: Text(
+                      'Suggestions',
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
                 ),
               ),
-              const Divider(height: 1),
+              for (var r = 0; r < _rows.length; r++)
+                SizedBox(
+                  height: rowHeight,
+                  child: AnimatedList(
+                    key: _listKeys[r],
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    initialItemCount: _rows[r].length,
+                    itemBuilder: (context, index, animation) =>
+                        _tile(_rows[r][index], r, index, animation),
+                  ),
+                ),
+              if (!widget.atBottom) const Divider(height: 1),
             ],
           ),
         ),

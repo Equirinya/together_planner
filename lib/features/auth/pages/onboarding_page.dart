@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -32,7 +33,6 @@ const List<FeatureSpec> kOnboardingFeatures = [
   FeatureSpec('shopping_list', Icons.shopping_bag, 'Shopping List', true),
   FeatureSpec('recipes', Icons.restaurant_menu, 'Recipes', true),
   FeatureSpec('todos', Icons.checklist, "To-Do's", false),
-  FeatureSpec('calendar', Icons.calendar_month, 'Calendar', false),
   FeatureSpec('money', Icons.account_balance_wallet, 'Money Splitting', true),
 ];
 
@@ -49,20 +49,25 @@ const Map<String, String> _featureBlurbs = {
   'shopping_list': 'Shared lists that stay in sync for everyone.',
   'recipes': 'Collect recipes and plan meals together.',
   'todos': 'Split chores and tasks with your group.',
-  'calendar': 'Keep shared events in one place.',
   'money': 'Track and split shared expenses.',
 };
 
 enum _Step { showcase, login, name, dietary, choose, createGroup, invite }
 
 class WelcomePage extends StatefulWidget {
-  const WelcomePage({super.key, required this.onFinished, this.joinMode = false});
+  const WelcomePage({super.key, required this.onFinished, this.joinMode});
 
   final VoidCallback onFinished;
 
-  /// When true the user arrived via an invite link: skip group creation and
-  /// just collect a name + account. The host opens the join screen afterwards.
-  final bool joinMode;
+  /// Whether the user arrived via an invite link: skip group creation and just
+  /// collect a name + account. The host opens the join screen afterwards.
+  ///
+  /// This is a listenable rather than a plain flag because an invite can be
+  /// tapped *while* onboarding is already running (a common pattern: someone
+  /// signs up, stops on the last step, then opens the link a friend sent).
+  /// The host flips it instead of rebuilding the flow, so nothing the user has
+  /// already entered is thrown away.
+  final ValueListenable<bool>? joinMode;
 
   @override
   State<WelcomePage> createState() => _WelcomePageState();
@@ -80,6 +85,9 @@ class _WelcomePageState extends State<WelcomePage> {
   final List<String> _dietary = [];
   bool _joinOnly = false;
 
+  /// Whether an invite link is pending (either on arrival or tapped mid-flow).
+  bool _joinInvite = false;
+
   /// The group created during onboarding (new-group flow); drives the invite
   /// screen shown afterwards.
   String? _newGroupId;
@@ -92,17 +100,41 @@ class _WelcomePageState extends State<WelcomePage> {
   String? _error;
   StreamSubscription<User?>? _authSub;
 
-  bool get _joinMode => widget.joinMode;
+  bool get _joinMode => _joinInvite;
 
   @override
   void initState() {
     super.initState();
-    if (widget.joinMode) _joinOnly = true; // arriving via invite: no group creation
+    _joinInvite = widget.joinMode?.value ?? false;
+    if (_joinInvite) _joinOnly = true; // arriving via invite: no group creation
+    widget.joinMode?.addListener(_onJoinModeChanged);
     _usernameCtrl.addListener(_onUsernameChanged);
+  }
+
+  /// An invite link was tapped while this flow is already on screen. Onboarding
+  /// is never restarted for it — whatever the user has typed or picked so far
+  /// stays put:
+  ///   * before the group fork (showcase/name/dietary) → switch to join-only,
+  ///     so the account is all that gets created;
+  ///   * at or past the fork → let the group they were already creating finish
+  ///     normally; the host opens the join screen afterwards;
+  ///   * account already created (the final invite step) → close onboarding so
+  ///     the join screen isn't stacked on top of a finished flow.
+  void _onJoinModeChanged() {
+    if (!mounted || _joinInvite) return;
+    if (!(widget.joinMode?.value ?? false)) return;
+    final committedToGroup =
+        step == _Step.choose || step == _Step.createGroup || step == _Step.invite;
+    setState(() {
+      _joinInvite = true;
+      if (!committedToGroup) _joinOnly = true;
+    });
+    if (!_loading && FirebaseAuth.instance.currentUser != null) _finish();
   }
 
   @override
   void dispose() {
+    widget.joinMode?.removeListener(_onJoinModeChanged);
     _authSub?.cancel();
     _usernameCtrl.dispose();
     _groupCtrl.dispose();
@@ -965,7 +997,7 @@ class _ChoiceCard extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Material(
-            color: Colors.white.withOpacity(0.30),
+            color: Colors.white.withValues(alpha: 0.30),
             child: InkWell(
               onTap: onTap,
               child: Container(
@@ -973,7 +1005,7 @@ class _ChoiceCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withOpacity(0.5), width: 1.5),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1068,16 +1100,16 @@ class _FeaturePill extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(enabled ? 0.28 : 0.16),
+              color: Colors.white.withValues(alpha: enabled ? 0.28 : 0.16),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Colors.white.withOpacity(0.4), width: 1.5),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.4), width: 1.5),
             ),
             child: Row(
               children: [
                 Container(
                   width: 52,
                   height: 52,
-                  decoration: BoxDecoration(color: Colors.black.withOpacity(enabled ? 0.06 : 0.04), shape: BoxShape.circle),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: enabled ? 0.06 : 0.04), shape: BoxShape.circle),
                   child: Icon(feature.icon, color: iconColor, size: 28),
                 ),
                 const SizedBox(width: 16),
@@ -1375,12 +1407,12 @@ class _BubbleWidget extends StatelessWidget {
                 center: const Alignment(-0.4, -0.5),
                 radius: 1.1,
                 colors: [
-                  Colors.white.withOpacity(whiteTop),
-                  Colors.white.withOpacity(whiteBottom),
+                  Colors.white.withValues(alpha: whiteTop),
+                  Colors.white.withValues(alpha: whiteBottom),
                 ],
               ),
               border: Border.all(
-                color: Colors.white.withOpacity(selected ? 0.95 : 0.55),
+                color: Colors.white.withValues(alpha: selected ? 0.95 : 0.55),
                 width: selected ? 3 : 1.5,
               ),
             ),

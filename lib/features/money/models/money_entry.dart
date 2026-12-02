@@ -39,6 +39,7 @@ class MoneyEntry {
     this.createdAt,
     this.updatedAt,
     this.updatedBy,
+    this.edits = const [],
   });
 
   final String id;
@@ -75,6 +76,9 @@ class MoneyEntry {
   final String createdBy;
   final DateTime? updatedAt;
   final String? updatedBy;
+
+  /// Every edit since the entry was added, oldest first.
+  final List<MoneyEdit> edits;
 
   /// Every person id this entry mentions, in either direction.
   Set<String> get people => {...paidBy.keys, ...owes.keys};
@@ -151,8 +155,39 @@ class MoneyEntry {
       createdBy: createdBy,
       updatedAt: updatedAt,
       updatedBy: updatedBy,
+      edits: edits,
     );
   }
+
+  /// What [field] held right after `edits[index]`: the old value recorded by
+  /// the next edit that changed it again, or else its current value.
+  Object? valueAfterEdit(int index, String field) {
+    for (var i = index + 1; i < edits.length; i++) {
+      if (edits[i].before.containsKey(field)) return edits[i].before[field];
+    }
+    return switch (field) {
+      'description' => description,
+      'amount' => amount,
+      'date' => date,
+      'category' => category,
+      'note' => note,
+      'image' => imagePath,
+      'paidBy' => paidBy,
+      'owes' => owes,
+      _ => null,
+    };
+  }
+}
+
+/// One edit of an entry: when, by whom, and what the changed fields held
+/// before it. Keys are the document's field names (description, amount, date,
+/// category, note, image, paidBy, owes); a field that was empty maps to null.
+class MoneyEdit {
+  const MoneyEdit({required this.at, required this.by, required this.before});
+
+  final DateTime at;
+  final String by;
+  final Map<String, Object?> before;
 }
 
 /// The day an entry belongs to.

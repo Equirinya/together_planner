@@ -75,7 +75,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
   late final int _initialServings =
       widget.recipeServings < 1 ? 1 : widget.recipeServings;
   late int servings = _initialServings;
-  final List<_IngRow> rows = [];
+  final List<_IngRow> _rows = [];
 
   /// True once the selector's serving count has been written to the plan (by
   /// [_submit]'s batch), so [dispose] doesn't write it a second time.
@@ -85,7 +85,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
   void initState() {
     super.initState();
     for (final p in widget.preloadedRows) {
-      rows.add(_IngRow(
+      _rows.add(_IngRow(
           p.id, p.name, p.description, p.base, p.added, p.category, p.unit));
     }
     _rescale();
@@ -231,7 +231,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     // or every quantity would be scaled by half of what it should be.
     final base = widget.baseServings <= 0 ? 1.0 : widget.baseServings;
     final ratio = servings / base;
-    for (final row in rows) {
+    for (final row in _rows) {
       row.cur = row.base.map(
             (k, v) => MapEntry(k, v == null ? null : ((v * ratio) * 100).round() / 100.0),
       );
@@ -250,7 +250,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     // their existing shopping-list entries in parallel (reads can't go in a
     // batch). A kept row with no positive amount is added without a quantity.
     final pending = <(_IngRow, Map<String, num>)>[];
-    for (final row in rows.where((r) => r.added)) {
+    for (final row in _rows.where((r) => r.added)) {
       final q = <String, num>{};
       row.cur.forEach((k, v) {
         if (v != null && v > 0) q[k] = v;
@@ -321,12 +321,12 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     final lang = LanguageService.instance.code.value;
     int cmp(_IngRow a, _IngRow b) {
       final c = categoryRank(a.category).compareTo(categoryRank(b.category));
-      return c != 0 ? c : rows.indexOf(a).compareTo(rows.indexOf(b));
+      return c != 0 ? c : _rows.indexOf(a).compareTo(_rows.indexOf(b));
     }
     // Added first, then skipped; each group ordered by category.
     final ordered = [
-      ...rows.where((r) => r.added).toList()..sort(cmp),
-      ...rows.where((r) => !r.added).toList()..sort(cmp),
+      ..._rows.where((r) => r.added).toList()..sort(cmp),
+      ..._rows.where((r) => !r.added).toList()..sort(cmp),
     ];
     final orderKey = ValueKey(ordered.map((r) => r.id).join('|'));
 

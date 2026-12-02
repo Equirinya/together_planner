@@ -12,7 +12,9 @@ num? _tryNum(String s) => num.tryParse(s.replaceAll(',', '.'));
 ParsedInput parseInput(String input) {
   final tokens = input
       .trim()
-      .split(RegExp(r'[\s,]+')) // commas act as separators
+      // Commas separate words, except between digits, where they are a decimal
+      // separator ("1,5 kg").
+      .split(RegExp(r'\s+|(?<!\d),|,(?!\d)'))
       .where((t) => t.isNotEmpty)
       .expand<String>((t) {
     final glued =

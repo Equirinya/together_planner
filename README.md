@@ -31,5 +31,4 @@ and shopping list, kept in sync for everyone in the group.
 Designed and on the way, each toggleable per group:
 
 - [ ] **To-Do's:** split chores and tasks across the group
-- [ ] **Calendar:** keep shared events and appointments in one place
 - [ ] **Money Splitting:** track and split shared expenses

@@ -14,6 +14,7 @@ import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 
 class QuantityEditor extends StatefulWidget {
   const QuantityEditor({
+    super.key,
     required this.initialUnitId,
     required this.initialQty,
     required this.lang,

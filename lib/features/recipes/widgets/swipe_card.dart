@@ -107,7 +107,7 @@ class SwipeCardView extends StatelessWidget {
               child: Icon(
                 Icons.restaurant_menu,
                 size: 72,
-                color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.4),
               ),
             ),
           // Scrim, so the text below stays readable over any photo.
@@ -209,7 +209,7 @@ class _CardChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.22),
+        color: Colors.white.withValues(alpha: 0.22),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
@@ -250,7 +250,7 @@ class _VerdictOverlay extends StatelessWidget {
     // a drag.
     return IgnorePointer(
       child: Container(
-        color: color.withOpacity(0.32 * strength),
+        color: color.withValues(alpha: 0.32 * strength),
         alignment: Alignment.center,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -258,16 +258,16 @@ class _VerdictOverlay extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: color.withOpacity(strength),
+                color: color.withValues(alpha: strength),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 40, color: Colors.white.withOpacity(strength)),
+              child: Icon(icon, size: 40, color: Colors.white.withValues(alpha: strength)),
             ),
             const SizedBox(height: 10),
             Text(
               label,
               style: TextStyle(
-                color: Colors.white.withOpacity(strength),
+                color: Colors.white.withValues(alpha: strength),
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),

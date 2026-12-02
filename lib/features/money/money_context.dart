@@ -16,6 +16,7 @@ class MoneyContext {
     required this.entries,
     required this.ledger,
     required this.isAdmin,
+    this.settledAt,
   });
 
   final MoneyRepository repo;
@@ -26,6 +27,10 @@ class MoneyContext {
   final List<MoneyEntry> entries;
   final Ledger ledger;
   final bool isAdmin;
+
+  /// Where the group last settled up. [entries] and [ledger] only cover what
+  /// was added after it; everything before adds up to zero.
+  final DateTime? settledAt;
 
   String get groupId => repo.groupId;
   String get myUid => directory.myUid;

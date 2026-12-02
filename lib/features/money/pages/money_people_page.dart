@@ -27,7 +27,9 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
   /// rather than rendering the snapshot it was pushed with — otherwise an add,
   /// rename or link would only appear after leaving and coming back.
   StreamSubscription<List<MoneyPerson>>? _peopleSub;
+  StreamSubscription<Set<String>>? _hiddenSub;
   List<MoneyPerson>? _people;
+  Set<String>? _hidden;
 
   MoneyContext get ctx => widget.ctx;
 
@@ -37,11 +39,15 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
     _peopleSub = ctx.repo.watchPeople().listen((people) {
       if (mounted) setState(() => _people = people);
     }, onError: (Object e) => debugPrint('money people: $e'));
+    _hiddenSub = ctx.repo.watchHiddenMembers().listen((hidden) {
+      if (mounted) setState(() => _hidden = hidden);
+    }, onError: (Object e) => debugPrint('money hidden members: $e'));
   }
 
   @override
   void dispose() {
     _peopleSub?.cancel();
+    _hiddenSub?.cancel();
     super.dispose();
   }
 
@@ -166,14 +172,23 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
   }
 
   Widget _memberTile(String uid, List<MoneyPerson> linked) {
+    final hidden = (_hidden ?? ctx.directory.hiddenMembers).contains(uid);
     final notes = <String>[
       if (uid == ctx.myUid) 'you',
+      if (hidden) 'hidden from splitting',
       if (linked.isNotEmpty) 'also added as ${linked.map((p) => p.name).join(', ')}',
     ];
 
     return ListTile(
-      leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-      title: Text(ctx.directory.properNameFor(uid)),
+      leading: CircleAvatar(
+        child: Icon(hidden ? Icons.visibility_off_outlined : Icons.person_outline),
+      ),
+      title: Text(
+        ctx.directory.properNameFor(uid),
+        style: TextStyle(
+          decoration: hidden ? TextDecoration.lineThrough : null,
+        ),
+      ),
       subtitle: notes.isEmpty
           ? null
           : Text(notes.join(' · '), style: const TextStyle(fontSize: 12)),
@@ -181,22 +196,31 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(ctx.format.format(ctx.netFor(uid))),
-          if (linked.isNotEmpty)
-            PopupMenuButton<String>(
-              enabled: !_busy,
-              tooltip: 'Unlink',
-              onSelected: (personId) => _run(
-                () => ctx.repo.setPersonClaim(personId, null),
-                'Could not unlink that person.',
+          PopupMenuButton<String>(
+            enabled: !_busy,
+            onSelected: (action) {
+              if (action == 'hide') {
+                _run(() => ctx.repo.setMemberHidden(uid, !hidden),
+                    'Could not change that.');
+              } else {
+                _run(() => ctx.repo.setPersonClaim(action, null),
+                    'Could not unlink that person.');
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'hide',
+                child: Text(hidden ? 'Show in splitting' : 'Hide from splitting'),
               ),
-              itemBuilder: (context) => [
-                for (final person in linked)
-                  PopupMenuItem(
-                    value: person.id,
-                    child: Text('Unlink ${person.name}'),
-                  ),
-              ],
-            ),
+              // Placeholder ids are Firestore auto-ids, so they never collide
+              // with 'hide'.
+              for (final person in linked)
+                PopupMenuItem(
+                  value: person.id,
+                  child: Text('Unlink ${person.name}'),
+                ),
+            ],
+          ),
         ],
       ),
     );

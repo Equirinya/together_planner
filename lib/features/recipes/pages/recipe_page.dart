@@ -11,7 +11,6 @@ import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:couple_planner/features/recipes/pages/recipe_detail.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_card.dart';
 import 'package:couple_planner/features/recipes/widgets/suggested_row.dart';
@@ -67,6 +66,7 @@ class RecipePage extends StatefulWidget {
 
 class _RecipePageState extends State<RecipePage>
     with RecipeSuggestionsMixin, SuggestedRowMixin, RecipeActionsMixin, WidgetsBindingObserver {
+  @override
   late DocumentReference<Map<String, dynamic>> groupDoc;
   final int daysToShowPrior = 15;
   final int daysToShowFuture = 30;
@@ -74,6 +74,7 @@ class _RecipePageState extends State<RecipePage>
   late StreamSubscription<bool> keyboardSubscription;
   bool keyboardVisible = false;
   final SearchController _searchController = SearchController();
+  @override
   String searchQuery = '';
 
   final ScrollController _scrollController = ScrollController();
@@ -82,6 +83,10 @@ class _RecipePageState extends State<RecipePage>
   bool _isDraggingPlan = false;
 
   bool _suggestionsEnabled = true;
+
+  /// Where the "suggested for you" tiles go. Below the recipes by default,
+  /// where there is room for more of them.
+  bool _suggestionsOnTop = false;
 
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? planListener;
   @override
@@ -146,7 +151,9 @@ class _RecipePageState extends State<RecipePage>
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? recipesByUsedListener;
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _recipesByCreated = [];
   List<QueryDocumentSnapshot<Map<String, dynamic>>> _recipesByUsed = [];
+  @override
   List<QueryDocumentSnapshot<Map<String, dynamic>>> recipes = [];
+  @override
   List<QueryDocumentSnapshot<Map<String, dynamic>>> searchedRecipes = [];
 
   // Growable window over the group's recipes: the listener starts at [_recipeLimit]
@@ -423,6 +430,7 @@ class _RecipePageState extends State<RecipePage>
     await loadDismissed();
     final prefs = await SharedPreferences.getInstance();
     _suggestionsEnabled = prefs.getBool('recipe_suggestions_enabled') ?? true;
+    _suggestionsOnTop = prefs.getBool('recipe_suggestions_on_top') ?? false;
     final uid = FirebaseAuth.instance.currentUser?.uid;
     // Fetch dietary prefs and the suggested row concurrently rather than
     // sequentially, so the row's own network round trips overlap the
@@ -643,6 +651,7 @@ class _RecipePageState extends State<RecipePage>
 
   /// Tapping a tag chip in the recipe detail page: close it and run a tag
   /// search for that tag in the grid below.
+  @override
   void onDetailTagTap(String tag) {
     Navigator.of(context).pop();
     final value = '#$tag ';
@@ -679,6 +688,7 @@ class _RecipePageState extends State<RecipePage>
   /// and only provides the colour highlight. All actual drops are routed here
   /// through the inner per-plan targets and the append-zone target, which
   /// avoids double-firing from nested DragTargets.
+  @override
   Future<void> handleDrop(
       DateTime day,
       List<QueryDocumentSnapshot<Map<String, dynamic>>> plans,
@@ -712,7 +722,7 @@ class _RecipePageState extends State<RecipePage>
     );
 
     if (data.reference.parent.id == 'recipes') {
-      final servings = ((data.data() as Map<String, dynamic>?)?['servings'] ?? 2) as num;
+      final servings = (data.data()?['servings'] ?? 2) as num;
       // Create the document reference synchronously and write without awaiting,
       // so the dialog can open immediately instead of waiting for the write.
       final planRef = groupDoc.collection('cooking_plan').doc();
@@ -921,6 +931,10 @@ class _RecipePageState extends State<RecipePage>
         suggestedPool.isNotEmpty &&
         !keyboardVisible &&
         searchQuery.trim().isEmpty;
+    // With no recipes yet there is no "below" to speak of, and the empty state
+    // is laid out around suggestions at the top.
+    final suggestionsOnTop = _suggestionsOnTop || recipes.isEmpty;
+    final isPortrait = displaySize.width < displaySize.height;
     // Suggestion tiles shown while searching, de-duplicated so a public/AI idea
     // never repeats a recipe the group already has (matched by title, or an
     // already-adopted public recipe) nor another suggestion with the same title.
@@ -950,8 +964,9 @@ class _RecipePageState extends State<RecipePage>
         if (adoptingSuggestions[suggestionKey(s)] != null)
           adoptingSuggestions[suggestionKey(s)]!.id,
     };
-    final suggestedTopOffset =
-        (showSuggestedRow || (widget.access.canUseSearchIdeas && suggestionTiles.isNotEmpty))
+    final suggestedTopOffset = showSuggestedRow && suggestionsOnTop
+        ? smallerdim / crossAxisCount * 3 / 4 + 1 + SuggestedRowWidget.labelHeight
+        : (widget.access.canUseSearchIdeas && suggestionTiles.isNotEmpty)
             ? smallerdim / crossAxisCount * 3 / 4 + 1
             : 0.0;
 
@@ -968,10 +983,31 @@ class _RecipePageState extends State<RecipePage>
     // search bar/+ button instead of sitting underneath it.
     final bottomBarClearance = MediaQuery.of(context).viewInsets.bottom + 72 + 32;
 
+    final suggestedRow = SuggestedRowWidget(
+      key: ValueKey(Object.hashAll(suggestedPool.map((s) => s.publicId))),
+      pool: suggestedPool,
+      onDismiss: dismissSuggested,
+      groupId: widget.groupId,
+      access: widget.access,
+      canEditPublicRecipes: widget.canEditPublicRecipes,
+      crossAxisCount: crossAxisCount,
+      // At the bottom: two rows in portrait, one (already wider) in landscape.
+      rows: !suggestionsOnTop && isPortrait ? 2 : 1,
+      atBottom: !suggestionsOnTop,
+      onTagTap: onDetailTagTap,
+      onDragStarted: () => setState(() => _isDraggingSuggestion = true),
+      onDragEnd: () => setState(() => _isDraggingSuggestion = false),
+      onDragStartedWithSuggestion: (s) {
+        if (s.publicId != null) {
+          publicPreload.putIfAbsent(s.publicId!, () => preloadPublicRecipe(s.publicId!));
+        }
+      },
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.max,
       children: [
-        // ── Calendar carousel ──────────────────────────────────────────────
+        // ── Day carousel ──────────────────────────────────────────────
         AnimatedSize(
           alignment: Alignment.topCenter,
           duration: const Duration(milliseconds: 300),
@@ -1223,52 +1259,34 @@ class _RecipePageState extends State<RecipePage>
               CustomScrollView(
                 controller: _scrollController,
                 slivers: [
-                  if (showSuggestedRow)
-                    SliverToBoxAdapter(
-                      child: SuggestedRowWidget(
-                        key: ValueKey(
-                            Object.hashAll(suggestedPool.map((s) => s.publicId))),
-                        pool: suggestedPool,
-                        onDismiss: dismissSuggested,
-                        visible: true,
-                        groupId: widget.groupId,
-                        access: widget.access,
-                        canEditPublicRecipes: widget.canEditPublicRecipes,
-                        crossAxisCount: crossAxisCount,
-                        onTagTap: onDetailTagTap,
-                        onDragStarted: () => setState(() => _isDraggingSuggestion = true),
-                        onDragEnd: () => setState(() => _isDraggingSuggestion = false),
-                        onDragStartedWithSuggestion: (s) {
-                          if (s.publicId != null) {
-                            publicPreload.putIfAbsent(s.publicId!, () => preloadPublicRecipe(s.publicId!));
-                          }
-                        },
-                      ),
-                    ),
-                  SliverPadding(
-                    padding: EdgeInsets.only(
-                        bottom: showShareTip ? 8 : bottomBarClearance),
-                    sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: crossAxisCount),
-                      delegate: SliverChildListDelegate([
-                        // Own recipes first, then suggestion tiles (public
-                        // matches, then AI names when enabled) — prefer what
-                        // the group already has over ideas for something new.
-                        for (final e in searchedRecipes)
-                          if (!adoptingRecipeIds.contains(e.id))
-                            _privateRecipeTile(e, crossAxisCount),
-                        if (searchQuery.trim().isNotEmpty)
-                          for (final s in suggestionTiles)
-                            _suggestionGridTile(s, crossAxisCount),
-                      ]),
-                    ),
+                  if (showSuggestedRow && suggestionsOnTop)
+                    SliverToBoxAdapter(child: suggestedRow),
+                  SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: crossAxisCount),
+                    delegate: SliverChildListDelegate([
+                      // Own recipes first, then suggestion tiles (public
+                      // matches, then AI names when enabled) — prefer what
+                      // the group already has over ideas for something new.
+                      for (final e in searchedRecipes)
+                        if (!adoptingRecipeIds.contains(e.id))
+                          _privateRecipeTile(e, crossAxisCount),
+                      if (searchQuery.trim().isNotEmpty)
+                        for (final s in suggestionTiles)
+                          _suggestionGridTile(s, crossAxisCount),
+                    ]),
                   ),
-                  if (showShareTip)
+                  if (showSuggestedRow && !suggestionsOnTop)
                     SliverPadding(
-                      padding: EdgeInsets.only(bottom: bottomBarClearance),
-                      sliver: const SliverToBoxAdapter(child: ShareTip()),
+                      padding: const EdgeInsets.only(top: 8),
+                      sliver: SliverToBoxAdapter(child: suggestedRow),
                     ),
+                  if (showShareTip)
+                    const SliverPadding(
+                      padding: EdgeInsets.only(top: 8),
+                      sliver: SliverToBoxAdapter(child: ShareTip()),
+                    ),
+                  SliverToBoxAdapter(child: SizedBox(height: bottomBarClearance)),
                 ],
               ),
               // ── Empty state (group has no recipes yet) ──────────────────
@@ -1283,7 +1301,9 @@ class _RecipePageState extends State<RecipePage>
                     access: widget.access,
                     groupId: widget.groupId,
                     plusButtonKey: _plusButtonKey,
-                    topInset: showSuggestedRow ? suggestedTopOffset + 16 : 24,
+                    topInset: showSuggestedRow && suggestionsOnTop
+                        ? suggestedTopOffset + 16
+                        : 24,
                   ),
                 ),
               // ── Search bar ─────────────────────────────────────────────

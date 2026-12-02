@@ -64,6 +64,41 @@ void main() {
     });
   });
 
+  group('edit history', () {
+    // Added as "Lunch" for 8,00, then renamed and repriced, then repriced again.
+    final edited = MoneyEntry(
+      id: 'e1',
+      type: MoneyEntryType.expense,
+      description: 'Dinner',
+      amount: 1200,
+      currency: 'EUR',
+      date: DateTime(2026, 1, 1),
+      paidBy: const {'a': 1200},
+      splitMode: SplitMode.equal,
+      splitInput: const {'a': 1, 'b': 1},
+      owes: const {'a': 600, 'b': 600},
+      createdBy: 'a',
+      edits: [
+        MoneyEdit(at: DateTime(2026, 1, 2), by: 'a', before: const {'description': 'Lunch', 'amount': 800}),
+        MoneyEdit(at: DateTime(2026, 1, 3), by: 'b', before: const {'amount': 1000}),
+      ],
+    );
+
+    test('an edit shows what the next edit found', () {
+      expect(edited.valueAfterEdit(0, 'amount'), 1000);
+      expect(edited.valueAfterEdit(0, 'description'), 'Dinner');
+    });
+
+    test('the last edit shows the current value', () {
+      expect(edited.valueAfterEdit(1, 'amount'), 1200);
+      expect(edited.valueAfterEdit(1, 'owes'), {'a': 600, 'b': 600});
+    });
+
+    test('copyWith keeps the history', () {
+      expect(edited.copyWith(description: 'x').edits, hasLength(2));
+    });
+  });
+
   group('stored keys', () {
     test('unknown keys fall back to an equal expense', () {
       expect(MoneyEntryType.fromKey('settlement'), MoneyEntryType.settlement);

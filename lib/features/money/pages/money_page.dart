@@ -36,14 +36,25 @@ class MoneyPage extends StatefulWidget {
 class _MoneyPageState extends State<MoneyPage> {
   late final MoneyRepository _repo = MoneyRepository(widget.groupId);
 
-  StreamSubscription<List<MoneyEntry>>? _entriesSub;
+  StreamSubscription<({List<MoneyEntry> entries, bool fromCache})>? _entriesSub;
   StreamSubscription<List<MoneyPerson>>? _peopleSub;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _groupSub;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _membersSub;
 
   List<MoneyEntry> _entries = const [];
+  bool _entriesFromCache = true;
+
+  /// Everything added up to here added up to zero for everyone, so only the
+  /// entries after it are loaded. Null until the group has settled once.
+  DateTime? _settledAt;
+  bool _groupLoaded = false;
+
+  /// The settled past, loaded only when somebody asks to see it.
+  List<MoneyEntry>? _settledEntries;
+  bool _loadingSettled = false;
   List<MoneyPerson> _people = const [];
   List<String> _memberUids = const [];
+  Set<String> _hiddenMembers = const {};
   Map<String, String> _usernames = const {};
   String _currency = 'EUR';
   bool _isAdmin = false;
@@ -63,13 +74,6 @@ class _MoneyPageState extends State<MoneyPage> {
   void initState() {
     super.initState();
     _loadPrefs();
-    _entriesSub = _repo.watchEntries().listen((entries) {
-      if (!mounted) return;
-      setState(() {
-        _entries = entries;
-        _entriesReady = true;
-      });
-    }, onError: (Object e) => debugPrint('money entries: $e'));
 
     _peopleSub = _repo.watchPeople().listen((people) {
       if (!mounted) return;
@@ -77,9 +81,22 @@ class _MoneyPageState extends State<MoneyPage> {
     }, onError: (Object e) => debugPrint('money people: $e'));
 
     _groupSub = _repo.watchGroup().listen((doc) {
-      final currency = doc.data()?['currency'];
-      if (!mounted || currency is! String || currency.isEmpty) return;
-      setState(() => _currency = currency);
+      if (!mounted) return;
+      final data = doc.data();
+      final currency = data?['currency'];
+      final settledAt = MoneyRepository.settledAtOf(data);
+      setState(() {
+        if (currency is String && currency.isNotEmpty) _currency = currency;
+        _hiddenMembers = MoneyRepository.hiddenMembersOf(data);
+      });
+      // The entries are read from the checkpoint on, so they wait for the
+      // group doc and start over whenever the checkpoint moves.
+      if (!_groupLoaded || settledAt != _settledAt) {
+        _groupLoaded = true;
+        _settledAt = settledAt;
+        _settledEntries = null;
+        _listenToEntries();
+      }
     }, onError: (Object e) => debugPrint('money group: $e'));
 
     _membersSub = _repo.watchMembers().listen((snap) async {
@@ -103,7 +120,56 @@ class _MoneyPageState extends State<MoneyPage> {
         _usernames = {..._usernames, ...names};
         _membersReady = true;
       });
+      _maybeSaveCheckpoint();
     }, onError: (Object e) => debugPrint('money members: $e'));
+  }
+
+  void _listenToEntries() {
+    _entriesSub?.cancel();
+    _entriesSub = _repo.watchEntries(settledAt: _settledAt).listen((snap) {
+      if (!mounted) return;
+      setState(() {
+        _entries = snap.entries;
+        _entriesFromCache = snap.fromCache;
+        _entriesReady = true;
+      });
+      _maybeSaveCheckpoint();
+    }, onError: (Object e) => debugPrint('money entries: $e'));
+  }
+
+  /// Moves the checkpoint up once everyone is settled, so the next load starts
+  /// after everything that is already paid off.
+  ///
+  /// Only from a list the server confirmed, and only once the newest entry is
+  /// a few minutes old (the rules insist on that too): an entry saved at the
+  /// same moment on another phone must already be in the list, or it would end
+  /// up behind the checkpoint without being counted.
+  void _maybeSaveCheckpoint() {
+    if (!_entriesReady || !_membersReady || _entriesFromCache || _entries.isEmpty) return;
+    final ctx = _ctx;
+    if (!ctx.ledger.isSettled || ctx.ledger.invalid.isNotEmpty) return;
+    DateTime? newest;
+    for (final entry in _entries) {
+      final created = entry.createdAt;
+      if (created == null) return;
+      if (newest == null || created.isAfter(newest)) newest = created;
+    }
+    if (newest == null || DateTime.now().difference(newest) < const Duration(minutes: 10)) return;
+    _repo.saveSettledCheckpoint(newest).catchError((Object e) => debugPrint('money checkpoint: $e'));
+  }
+
+  Future<void> _showSettledEntries() async {
+    final settledAt = _settledAt;
+    if (settledAt == null || _loadingSettled) return;
+    setState(() => _loadingSettled = true);
+    try {
+      final entries = await _repo.loadSettledEntries(settledAt);
+      if (mounted && settledAt == _settledAt) setState(() => _settledEntries = entries);
+    } catch (e) {
+      debugPrint('money settled entries: $e');
+    } finally {
+      if (mounted) setState(() => _loadingSettled = false);
+    }
   }
 
   Future<void> _loadPrefs() async {
@@ -127,6 +193,7 @@ class _MoneyPageState extends State<MoneyPage> {
     final directory = MoneyDirectory(
       myUid: _uid,
       memberUids: _memberUids,
+      hiddenMembers: _hiddenMembers,
       people: _people,
       usernames: _usernames,
     );
@@ -137,6 +204,7 @@ class _MoneyPageState extends State<MoneyPage> {
       entries: _entries,
       ledger: buildLedger(_entries, directory.resolve),
       isAdmin: _isAdmin,
+      settledAt: _settledAt,
     );
   }
 
@@ -338,7 +406,8 @@ class _MoneyPageState extends State<MoneyPage> {
   // ── activity ──────────────────────────────────────────────────────────────
 
   List<Widget> _activity(MoneyContext ctx) {
-    if (ctx.entries.isEmpty) {
+    final settledAt = _settledAt;
+    if (ctx.entries.isEmpty && settledAt == null) {
       return const [
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 24, vertical: 48),
@@ -357,29 +426,59 @@ class _MoneyPageState extends State<MoneyPage> {
       ];
     }
 
+    final scheme = Theme.of(context).colorScheme;
+    final widgets = <Widget>[];
+
     // A header per day rather than per month: the day label already names the
     // month (and the year, once it is not this one), so a month header on top
     // of it would say the same thing twice. Naming the day here is also what
     // lets every row drop the date from its subtitle.
-    final widgets = <Widget>[];
-    DateTime? lastDay;
-    for (final entry in ctx.entries) {
-      final day = DateTime(entry.date.year, entry.date.month, entry.date.day);
-      if (day != lastDay) {
-        lastDay = day;
-        widgets.add(Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-          child: Text(
-            moneyDateLabel(entry.date),
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.outline,
+    void addDays(List<MoneyEntry> entries) {
+      DateTime? lastDay;
+      for (final entry in entries) {
+        final day = DateTime(entry.date.year, entry.date.month, entry.date.day);
+        if (day != lastDay) {
+          lastDay = day;
+          widgets.add(Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(
+              moneyDateLabel(entry.date),
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: scheme.outline),
             ),
+          ));
+        }
+        widgets.add(_entryTile(ctx, entry));
+      }
+    }
+
+    addDays(ctx.entries);
+
+    // Everything up to the last time the group was all square. It no longer
+    // counts towards any balance, so it is only loaded on request.
+    if (settledAt != null) {
+      widgets.add(Padding(
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+        child: Row(
+          children: [
+            Icon(Icons.check_circle_outline, size: 18, color: scheme.outline),
+            const SizedBox(width: 8),
+            Text(
+              'All settled up · ${moneyDateLabel(settledAt)}',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: scheme.outline),
+            ),
+          ],
+        ),
+      ));
+      if (_settledEntries == null) {
+        widgets.add(Center(
+          child: TextButton(
+            onPressed: _loadingSettled ? null : _showSettledEntries,
+            child: Text(_loadingSettled ? 'Loading…' : 'Show earlier expenses'),
           ),
         ));
+      } else {
+        addDays(_settledEntries!);
       }
-      widgets.add(_entryTile(ctx, entry));
     }
     return widgets;
   }
@@ -399,21 +498,32 @@ class _MoneyPageState extends State<MoneyPage> {
       title = entry.description.isEmpty ? 'Expense' : entry.description;
     }
 
-    final String subtitle;
+    // Below the title: the total and who put it in. On the right: what the
+    // entry did to your balance, green when it went up and red when down.
+    final payers = entry.paidBy.keys.map(ctx.resolve).toSet();
+    final String subtitle = settlement
+        ? ctx.format.format(entry.amount)
+        : '${payers.length == 1 ? ctx.nameFor(payers.first) : '${payers.length} people'} '
+            'paid ${ctx.format.format(entry.amount)}';
+
+    final String myLabel;
     if (!involved) {
-      subtitle = 'not involving you';
+      myLabel = 'not involved';
     } else if (settlement) {
-      subtitle = mine > 0 ? 'you paid' : 'you received';
+      myLabel = mine > 0 ? 'you paid' : 'you received';
     } else if (mine > 0) {
-      subtitle = 'you lent ${ctx.format.formatAbs(mine)}';
+      myLabel = 'you lent';
     } else if (mine < 0) {
       // Not "your share": this is what the entry did to your balance, which is
       // your share minus whatever you put in. Someone who paid half of a bill
       // they are splitting has a share, but owes nothing for it.
-      subtitle = 'you owe ${ctx.format.formatAbs(mine)}';
+      myLabel = 'you owe';
     } else {
-      subtitle = 'you paid your share';
+      myLabel = 'your share';
     }
+    final myColor = !involved || mine == 0
+        ? scheme.outline
+        : (mine > 0 ? Colors.green.shade700 : scheme.error);
 
     // Somebody else's expense still belongs in the group's history, and is
     // still worth opening, but it should not read as something that concerns
@@ -440,12 +550,20 @@ class _MoneyPageState extends State<MoneyPage> {
         ],
       ),
       subtitle: Text(subtitle),
-      trailing: Text(
-        ctx.format.format(entry.amount),
-        style: Theme.of(context)
-            .textTheme
-            .titleMedium
-            ?.copyWith(fontWeight: FontWeight.w600),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(myLabel, style: TextStyle(fontSize: 12, color: myColor)),
+          if (involved && mine != 0)
+            Text(
+              ctx.format.formatAbs(mine),
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600, color: myColor),
+            ),
+        ],
       ),
       onTap: () => _open(EntryDetailPage(ctx: ctx, entry: entry)),
       ),

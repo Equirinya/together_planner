@@ -65,7 +65,15 @@ void main() {
       expect(p.quantity, 1.5);
       expect(p.unitId, 'g');
       expect(p.remaining, ['salt']);
-    }, skip: 'Known bug: the tokenizer splits "1,5" at the comma, giving 5 g of "1 salt"');
+    });
+
+    test('a comma between words still separates them', () {
+      expect(parseInput('Eier,Milch').remaining, ['Eier', 'Milch']);
+      expect(parseInput('2, Eier').quantity, 2);
+      final glued = parseInput('1,5g Mehl');
+      expect(glued.quantity, 1.5);
+      expect(glued.remaining, ['Mehl']);
+    });
 
     test('a bare number at either end is the amount', () {
       expect(parseInput('3 apples').quantity, 3);

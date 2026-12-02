@@ -22,8 +22,8 @@ class _DietaryOption {
   final IconData icon;
 }
 
-// Row 1: connected toggle buttons
-final List<_DietaryOption> _kToggleOptions = [
+// Row 1: main diets
+final List<_DietaryOption> _kMainDietOptions = [
   _DietaryOption('Vegan', Icons.spa),
   _DietaryOption('Vegetarian', Icons.eco),
   _DietaryOption('Pescatarian', MdiIcons.fish),
@@ -214,43 +214,9 @@ class _DietaryPreferencesSelectorState extends State<DietaryPreferencesSelector>
 
   void _emit() => widget.onChanged(List.of(_selected));
 
-  // Vegan implies Vegetarian; Vegan or Vegetarian implies Pescatarian.
-  // Implied options appear muted but are still tappable to switch the selection down.
-  bool _isChecked(String option) {
-    if (option == 'Vegetarian' && _selected.contains('Vegan')) return true;
-    if (option == 'Pescatarian' &&
-        (_selected.contains('Vegan') || _selected.contains('Vegetarian'))) return true;
-    return _selected.contains(option);
-  }
-
-  // Returns true when the option is active only because a stricter option implies it.
-  bool _isImplied(String option) => _isChecked(option) && !_selected.contains(option);
-
-  bool _isDisabled(String option) => false;
-
   void _toggle(String option) {
     setState(() {
-      if (_selected.contains(option)) {
-        _selected.remove(option);
-      } else if (option == 'Vegetarian' && _selected.contains('Vegan')) {
-        // Switch down: Vegan → Vegetarian
-        _selected.remove('Vegan');
-        _selected.add('Vegetarian');
-      } else if (option == 'Pescatarian' &&
-          (_selected.contains('Vegan') || _selected.contains('Vegetarian'))) {
-        // Switch down: Vegan/Vegetarian → Pescatarian
-        _selected.remove('Vegan');
-        _selected.remove('Vegetarian');
-        _selected.add('Pescatarian');
-      } else {
-        _selected.add(option);
-        if (option == 'Vegan') {
-          _selected.remove('Vegetarian');
-          _selected.remove('Pescatarian');
-        } else if (option == 'Vegetarian') {
-          _selected.remove('Pescatarian');
-        }
-      }
+      if (!_selected.remove(option)) _selected.add(option);
     });
     _emit();
   }
@@ -277,30 +243,11 @@ class _DietaryPreferencesSelectorState extends State<DietaryPreferencesSelector>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Row 1: connected Vegan / Vegetarian toggle
-        _ConnectedToggleRow(
-          options: _kToggleOptions,
-          isChecked: _isChecked,
-          isImplied: _isImplied,
-          onTap: _toggle,
-        ),
-        const SizedBox(height: 12),
-        // Row 2: religion-related diets
-        _OptionRow(
-          options: _kReligionOptions,
-          isChecked: _isChecked,
-          isDisabled: _isDisabled,
-          onTap: _toggle,
-        ),
-        const SizedBox(height: 12),
-        // Row 3: restrictions (smaller, 4 items)
-        _OptionRow(
-          options: _kRestrictionOptions,
-          isChecked: _isChecked,
-          isDisabled: _isDisabled,
-          onTap: _toggle,
-          small: true,
-        ),
+        for (final row in [_kMainDietOptions, _kReligionOptions]) ...[
+          _OptionRow(options: row, selected: _selected, onTap: _toggle),
+          const SizedBox(height: 12),
+        ],
+        _OptionRow(options: _kRestrictionOptions, selected: _selected, onTap: _toggle, small: true),
         if (widget.allowCustomEntries) ...[
           const SizedBox(height: 24),
           // Custom entries
@@ -376,67 +323,16 @@ class _DietaryPreferencesSelectorState extends State<DietaryPreferencesSelector>
 // Row widgets
 // ---------------------------------------------------------------------------
 
-class _ConnectedToggleRow extends StatelessWidget {
-  const _ConnectedToggleRow({
-    required this.options,
-    required this.isChecked,
-    required this.isImplied,
-    required this.onTap,
-  });
-
-  final List<_DietaryOption> options;
-  final bool Function(String) isChecked;
-  final bool Function(String) isImplied;
-  final void Function(String) onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return IntrinsicHeight(
-      child: Row(
-        children: [
-          for (int i = 0; i < options.length; i++) ...[
-            Expanded(
-              child: _ConnectedOptionButton(
-                label: options[i].label,
-                icon: options[i].icon,
-                checked: isChecked(options[i].label),
-                implied: isImplied(options[i].label),
-                onTap: () => onTap(options[i].label),
-                borderRadius: _radiusFor(i, options.length),
-              ),
-            ),
-            if (i < options.length - 1)
-              VerticalDivider(
-                width: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static BorderRadius _radiusFor(int i, int total) {
-    const r = Radius.circular(16);
-    if (total == 1) return BorderRadius.circular(16);
-    if (i == 0) return const BorderRadius.only(topLeft: r, bottomLeft: r);
-    if (i == total - 1) return const BorderRadius.only(topRight: r, bottomRight: r);
-    return BorderRadius.zero;
-  }
-}
-
 class _OptionRow extends StatelessWidget {
   const _OptionRow({
     required this.options,
-    required this.isChecked,
-    required this.isDisabled,
+    required this.selected,
     required this.onTap,
     this.small = false,
   });
 
   final List<_DietaryOption> options;
-  final bool Function(String) isChecked;
-  final bool Function(String) isDisabled;
+  final List<String> selected;
   final void Function(String) onTap;
   final bool small;
 
@@ -449,8 +345,8 @@ class _OptionRow extends StatelessWidget {
             child: DietaryOptionButton(
               label: options[i].label,
               icon: options[i].icon,
-              checked: isChecked(options[i].label),
-              disabled: isDisabled(options[i].label),
+              checked: selected.contains(options[i].label),
+              disabled: false,
               onTap: () => onTap(options[i].label),
               small: small,
             ),
@@ -466,74 +362,13 @@ class _OptionRow extends StatelessWidget {
 // Button widgets
 // ---------------------------------------------------------------------------
 
-class _ConnectedOptionButton extends StatelessWidget {
-  const _ConnectedOptionButton({
-    required this.label,
-    required this.icon,
-    required this.checked,
-    required this.implied,
-    required this.onTap,
-    required this.borderRadius,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool checked;
-  final bool implied;
-  final VoidCallback onTap;
-  final BorderRadius borderRadius;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    final Color cardColor = implied
-        ? colorScheme.primaryContainer
-        : checked
-            ? colorScheme.primary
-            : colorScheme.surfaceContainerHighest;
-
-    final Color contentColor = implied
-        ? colorScheme.onPrimaryContainer
-        : checked
-            ? colorScheme.onPrimary
-            : colorScheme.onSurfaceVariant;
-
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: Material(
-        color: cardColor,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 32, color: contentColor),
-                  const SizedBox(height: 8),
-                  Text(
-                    label,
-                    style: TextStyle(color: contentColor, fontSize: 13),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-    );
-  }
-}
-
 /// A rounded, icon-led selectable card button. Used for the dietary
 /// restriction row below and reused as-is by the meal-plan style selector
 /// (lib/features/recipes/pages/meal_plan_flow.dart) so both pickers share the
 /// same playful visual language.
 class DietaryOptionButton extends StatelessWidget {
   const DietaryOptionButton({
+    super.key,
     required this.label,
     required this.icon,
     required this.checked,

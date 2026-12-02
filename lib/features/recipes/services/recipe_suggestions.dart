@@ -157,8 +157,7 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
       final nb = cb != null && cb.isAfter(newCutoff) && !bCooked;
       if (na != nb) return na ? -1 : 1;
       if (na && nb) {
-        return (cb?.millisecondsSinceEpoch ?? 0)
-            .compareTo(ca?.millisecondsSinceEpoch ?? 0);
+        return cb.compareTo(ca);
       }
       // Then by "cook again" score.
       final c = (scores[b.id] ?? 0).compareTo(scores[a.id] ?? 0);
@@ -332,7 +331,7 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
           final translations = data['translations'] as Map?;
           translatedText = (translations?.values ?? const []).expand((t) => [
                 ((t as Map?)?['name'] ?? '').toString().toLowerCase(),
-                ...((t as Map?)?['tags'] as List? ?? const []).map((e) => e.toString().toLowerCase()),
+                ...(t?['tags'] as List? ?? const []).map((e) => e.toString().toLowerCase()),
               ]).toList();
         } catch (_) {}
         final dietary = _lowerStringList(data['dietary']);
@@ -689,12 +688,12 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
             // matched separately via [canonicalDietaryLabel].
             final docDietary =
                 (data['dietary'] as List? ?? const []).map((e) => e.toString()).toList();
-            final matchesTag = (String q) {
+            bool matchesTag(String q) {
               if (docTags.contains(q)) return true;
               final canonical = canonicalDietaryLabel(q);
               return canonical != null &&
                   docDietary.any((d) => d.toLowerCase() == canonical.toLowerCase());
-            };
+            }
             if (!tags.every(matchesTag)) continue;
           }
           final recipeTokens =

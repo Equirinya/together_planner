@@ -24,7 +24,7 @@ import 'package:couple_planner/features/recipes/widgets/swipe_card.dart' show Sw
 ///     --dart-define=TESTER_EMAIL=... \
 ///     --dart-define=TESTER_PASSWORD=... \
 ///     --dart-define=DEVICE_LABEL=iphone \
-///     -d <device-id>
+///     -d DEVICE_ID
 ///
 /// Quote the password. Windows shells eat `!`, `^`, `&`, `%` and `$` from an
 /// unquoted --dart-define, and the only symptom is a "wrong password" error
@@ -136,7 +136,7 @@ void main() {
     }
     // The recipe page is a CustomScrollView, so the grid is a SliverGrid —
     // there is no GridView anywhere on this page. Scoping to it keeps the
-    // calendar carousel's plan cards (also RecipeCards) out of the matches.
+    // day carousel's plan cards (also RecipeCards) out of the matches.
     final grid = find.byType(SliverGrid);
     await _waitFor(tester, find.descendant(of: grid, matching: find.byType(RecipeCard)),
         describe: 'recipe grid', timeout: const Duration(seconds: 60));
@@ -162,12 +162,12 @@ void main() {
     await _pumpFor(tester, const Duration(seconds: 2));
 
     // ── 7. Add to cooking plan ──────────────────────────────────────────────
-    // Drag the first recipe onto the calendar carousel to capture the dialog
+    // Drag the first recipe onto the day carousel to capture the dialog
     // that follows, then drag the new plan onto the delete zone to undo it.
     _section('add to plan');
     final carousel = find.byType(CarouselView);
     if (carousel.evaluate().isEmpty) {
-      debugPrint('skipping: no calendar carousel on the recipe page.');
+      debugPrint('skipping: no day carousel on the recipe page.');
     } else {
       final firstCard = find.descendant(of: grid, matching: find.byType(RecipeCard)).first;
       await _longPressDragTo(tester, firstCard, tester.getCenter(carousel));

@@ -201,10 +201,22 @@ class _SettleUpPageState extends State<SettleUpPage> {
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            figure('You paid', totals.paid),
-            figure('Your share', totals.share),
+            Row(
+              children: [
+                figure('You paid', totals.paid),
+                figure('Your share', totals.share),
+              ],
+            ),
+            if (ctx.settledAt != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Since everyone settled up on ${moneyDateLabel(ctx.settledAt!)}',
+                style: TextStyle(fontSize: 12, color: scheme.outline),
+              ),
+            ],
           ],
         ),
       ),
@@ -456,7 +468,9 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
   @override
   Widget build(BuildContext context) {
     final ctx = widget.ctx;
-    final people = ctx.directory.selectable;
+    // A hidden member may still have a balance to settle, so whoever is
+    // already picked keeps a row even when `selectable` leaves them out.
+    final people = {...ctx.directory.selectable, _from, _to}.toList();
     final amount = ctx.format.parse(_amountCtrl.text) ?? 0;
     final valid = amount > 0 && _from != _to;
 

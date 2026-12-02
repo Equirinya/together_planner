@@ -26,7 +26,6 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
 
   final _functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
   final Set<String> _regenerating = {};
-  final Set<String> _regeneratingTags = {};
 
   final List<QueryDocumentSnapshot<Map<String, dynamic>>> _docs = [];
   final _scrollController = ScrollController();
@@ -107,26 +106,6 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
       if (mounted) messenger.showSnackBar(SnackBar(content: Text('Could not generate image: $e')));
     } finally {
       if (mounted) setState(() => _regenerating.remove(recipeId));
-    }
-  }
-
-  Future<void> _regenerateTags(String recipeId) async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _regeneratingTags.add(recipeId));
-    try {
-      final res = await _functions
-          .httpsCallable('recipes-regeneratePublicRecipeTags')
-          .call({'recipeId': recipeId});
-      final dietary = (res.data as Map)['dietary'] as List?;
-      if (mounted) {
-        messenger.showSnackBar(
-          SnackBar(content: Text('Dietary tags: ${dietary?.isEmpty ?? true ? 'none' : dietary!.join(', ')}')),
-        );
-      }
-    } catch (e) {
-      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Could not regenerate tags: $e')));
-    } finally {
-      if (mounted) setState(() => _regeneratingTags.remove(recipeId));
     }
   }
 
@@ -305,7 +284,6 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
                   if (tags.isNotEmpty) tags.join(', '),
                 ];
                 final isRegenerating = _regenerating.contains(d.id);
-                // final isRegeneratingTags = _regeneratingTags.contains(d.id);
 
                 return ListTile(
                   leading: ClipRRect(
@@ -336,17 +314,6 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _ResolveIngredientsButton(recipeId: d.id, functions: _functions),
-                      // IconButton(
-                      //   icon: isRegeneratingTags
-                      //       ? const SizedBox(
-                      //           width: 20,
-                      //           height: 20,
-                      //           child: CircularProgressIndicator(strokeWidth: 2),
-                      //         )
-                      //       : const Icon(Icons.local_dining),
-                      //   tooltip: 'Regenerate dietary tags',
-                      //   onPressed: isRegeneratingTags ? null : () => _regenerateTags(d.id),
-                      // ),
                       if (!(image?.isNotEmpty ?? false))
                         IconButton(
                           icon: isRegenerating

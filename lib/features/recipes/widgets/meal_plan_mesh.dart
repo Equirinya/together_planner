@@ -38,7 +38,7 @@ class MealPlanMesh extends StatelessWidget {
           colors: colorsOf(colorScheme),
           options: AnimatedMeshGradientOptions(speed: speed),
         ),
-        if (isDark) Container(color: Colors.black.withOpacity(0.1)),
+        if (isDark) Container(color: Colors.black.withValues(alpha: 0.1)),
       ],
     );
   }

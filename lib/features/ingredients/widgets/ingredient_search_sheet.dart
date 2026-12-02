@@ -710,7 +710,7 @@ class _SuggestionTile extends StatelessWidget {
         suggestion.displayName.isEmpty ? '?' : suggestion.displayName,
         style: isDone
             ? TextStyle(
-          color: cs.onSurface.withOpacity(0.5),
+          color: cs.onSurface.withValues(alpha: 0.5),
           decoration: TextDecoration.lineThrough,
         )
             : null,
@@ -729,7 +729,7 @@ class _SuggestionTile extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
-            color: cs.primary.withOpacity(0.1),
+            color: cs.primary.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: textWidget,

@@ -119,7 +119,13 @@ class _AddExpensePageState extends State<AddExpensePage> {
         _shareCtrls[e.key] = TextEditingController(text: _formatInput(_mode, e.value));
       }
     } else {
-      _selected.addAll(_people);
+      // A member hidden from splitting (possibly you) gets no row on a new
+      // expense: they are neither split with nor the default payer.
+      final selectable = ctx.directory.selectable;
+      if (!selectable.contains(_payer) && selectable.isNotEmpty) {
+        _payer = selectable.first;
+      }
+      _selected.addAll(selectable);
     }
     _amountCtrl.addListener(_onAmountChanged);
     _descriptionFocus.addListener(_onDescriptionFocusChange);
@@ -141,8 +147,13 @@ class _AddExpensePageState extends State<AddExpensePage> {
     super.dispose();
   }
 
-  /// Rebuilds for the live preview of the split.
-  void _onAmountChanged() => setState(() {});
+  /// Rebuilds for the live preview of the split, and refills the fields the
+  /// user left to the app once they have started distributing.
+  void _onAmountChanged() {
+    if (_typedShares.isNotEmpty) _fillShares();
+    if (_typedPayers.isNotEmpty) _fillPayers();
+    setState(() {});
+  }
 
   /// Fills the category in from the description as the user moves on.
   ///
@@ -279,11 +290,72 @@ class _AddExpensePageState extends State<AddExpensePage> {
     }
   }
 
+  // ── autofill ──────────────────────────────────────────────────────────────
+
+  /// Fields the user has typed in. Every other field fills itself with what
+  /// the typed ones leave over, split evenly, so the last person never has to
+  /// be worked out by hand.
+  final Set<String> _typedShares = {};
+  final Set<String> _typedPayers = {};
+
+  void _onShareTyped(String id) {
+    _typedShares.add(id);
+    _fillShares(except: id);
+    setState(() {});
+  }
+
+  void _onPayerTyped(String id) {
+    _typedPayers.add(id);
+    _fillPayers(except: id);
+    setState(() {});
+  }
+
+  void _fillShares({String? except}) {
+    if (_mode == SplitMode.exact) {
+      _fillRest(_selected, _typedShares, _ctrlFor, _amount, except,
+          (text) => ctx.format.parse(text) ?? 0, ctx.format.toInput);
+    } else if (_mode == SplitMode.percent) {
+      _fillRest(_selected, _typedShares, _ctrlFor, 10000, except,
+          (text) => ((double.tryParse(text.trim().replaceAll(',', '.')) ?? 0) * 100).round(),
+          (value) => (value / 100).toStringAsFixed(2));
+    }
+  }
+
+  void _fillPayers({String? except}) {
+    if (!_multiPayer) return;
+    _fillRest(_people, _typedPayers, (id) => _payerCtrls.putIfAbsent(id, () => TextEditingController()),
+        _amount, except, (text) => ctx.format.parse(text) ?? 0, ctx.format.toInput);
+  }
+
+  /// Splits what [total] minus the typed fields leaves evenly over the fields
+  /// nobody typed in. Nothing is filled when the typed fields already exceed it.
+  void _fillRest(
+    Iterable<String> ids,
+    Set<String> typed,
+    TextEditingController Function(String id) ctrlFor,
+    int total,
+    String? except,
+    int Function(String text) parse,
+    String Function(int value) format,
+  ) {
+    final open = [for (final id in ids) if (!typed.contains(id) && id != except) id];
+    if (open.isEmpty) return;
+    var rest = total;
+    for (final id in ids) {
+      if (!open.contains(id)) rest -= parse(ctrlFor(id).text);
+    }
+    final even = rest > 0 ? splitByWeights(rest, {for (final id in open) id: 1}) : const <String, int>{};
+    for (final id in open) {
+      ctrlFor(id).text = rest < 0 ? '' : format(even[id] ?? 0);
+    }
+  }
+
   // ── actions ───────────────────────────────────────────────────────────────
 
   void _setMode(SplitMode mode) {
     setState(() {
       _mode = mode;
+      _typedShares.clear();
       _seedShareControllers();
     });
   }
@@ -321,6 +393,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
   void _toggleMultiPayer(bool value) {
     setState(() {
       _multiPayer = value;
+      _typedPayers.clear();
       // Deliberately no pre-filled total on the first payer: it would be one
       // more amount to tap into and correct. The counter under the rows says
       // how much is still unaccounted for.
@@ -415,6 +488,8 @@ class _AddExpensePageState extends State<AddExpensePage> {
         category: _category,
         note: _noteCtrl.text,
         imagePath: imagePath,
+        previous: widget.entry,
+        settledAt: ctx.settledAt,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
@@ -702,7 +777,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                       prefixText: '${ctx.format.symbol} ',
                       hintText: ctx.format.toInput(0),
                     ),
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) => _onPayerTyped(id),
                   ),
                 ),
               ],
@@ -765,7 +840,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                 format: ctx.format,
                 textAlign: TextAlign.end,
                 decoration: decoration,
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => _onShareTyped(id),
               )
             : TextField(
                 controller: _ctrlFor(id),
@@ -790,7 +865,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                   ),
                 ],
                 decoration: decoration,
-                onChanged: (_) => setState(() {}),
+                onChanged: (_) => _onShareTyped(id),
               ),
       );
     }
@@ -812,7 +887,9 @@ class _AddExpensePageState extends State<AddExpensePage> {
             }
           } else {
             _selected.remove(id);
+            _typedShares.remove(id);
           }
+          if (_typedShares.isNotEmpty) _fillShares();
         });
       },
       title: Text(ctx.nameFor(id)),

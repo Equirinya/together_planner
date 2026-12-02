@@ -403,7 +403,7 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
                       child: OutlinedButton.icon(
                         onPressed: () async {
                           await _confirmDelete(context, widget.id);
-                          if (mounted) Navigator.of(context).pop();
+                          if (context.mounted) Navigator.of(context).pop();
                         },
                         icon: const Icon(Icons.delete),
                         label: const Text('Delete'),

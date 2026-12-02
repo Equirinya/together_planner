@@ -69,18 +69,14 @@ void main() {
       return changes;
     }
 
-    testWidgets('picking vegan drops the diets it implies', (tester) async {
+    testWidgets('each diet is a plain toggle that leaves the others alone', (tester) async {
       final changes = await pump(tester, ['Vegetarian', 'Halal']);
       await tester.tap(find.text('Vegan'));
-      expect(changes.last, ['Halal', 'Vegan']);
-    });
-
-    testWidgets('tapping an implied diet switches down to it', (tester) async {
-      final changes = await pump(tester, ['Vegan']);
+      expect(changes.last, ['Vegetarian', 'Halal', 'Vegan']);
       await tester.tap(find.text('Vegetarian'));
-      expect(changes.last, ['Vegetarian']);
+      expect(changes.last, ['Halal', 'Vegan']);
       await tester.tap(find.text('Pescatarian'));
-      expect(changes.last, ['Pescatarian']);
+      expect(changes.last, ['Halal', 'Vegan', 'Pescatarian']);
     });
 
     testWidgets('tapping a selected diet removes it', (tester) async {

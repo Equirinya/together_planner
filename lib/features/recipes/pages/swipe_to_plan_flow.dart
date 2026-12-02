@@ -286,6 +286,123 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
       );
     }
 
+    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    final cards = Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Row(
+            children: [
+              Text(
+                '$_done of $_total',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+              const Spacer(),
+              Text(
+                'Swipe up to love it',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium
+                    ?.copyWith(color: colorScheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: AppinioSwiper(
+            controller: _controller,
+            cardCount: _remaining.length,
+            loop: false,
+            backgroundCardCount: _remaining.length >= 3 ? 2 : 0,
+            backgroundCardOffset: const Offset(0, 32),
+            maxAngle: 12,
+            threshold: kSwipeThresholdPx,
+            // All four directions are permitted, including down — not because
+            // down means anything, but because disallowing it clamps the
+            // card's *movement* on that axis, so after dragging up you could
+            // no longer pull back toward centre. Down is neutralised below
+            // instead, where it costs nothing.
+            swipeOptions: const SwipeOptions.all(),
+            // Pixel offsets, so the badge is computed from the same geometry
+            // the user sees and the swiper resolves against.
+            // Strength is measured off the raw pixel distance rather than the
+            // swiper's own progress value, which grew at different rates per
+            // direction — "Yes" arrived almost immediately while "No" and
+            // "Love it" stayed nearly invisible. Distance over the same
+            // threshold is symmetric by construction.
+            onCardPositionChanged: (position) {
+              _drag.value = SwipeDragState(
+                choice: swipeChoiceForOffset(position.offset),
+                strength: (position.offset.distance / kSwipeThresholdPx).clamp(0.0, 1.0),
+                index: position.index,
+              );
+            },
+            // Fires the moment the swipe is committed, carrying the direction
+            // the card is about to travel — so the vote recorded is by
+            // definition the one the animation is showing.
+            onSwipeEnd: (previousIndex, targetIndex, activity) {
+              if (activity is! Swipe) return;
+              _resetDragState();
+              final choice = swipeChoiceForAxis(activity.direction);
+              // Downward has no verdict attached, so a card that leaves that
+              // way is put straight back. Cheaper than forbidding the
+              // direction, which would also freeze the drag itself.
+              if (choice == null) {
+                if (!_undoingDownSwipe) {
+                  _undoingDownSwipe = true;
+                  _controller.unswipe().whenComplete(() => _undoingDownSwipe = false);
+                }
+                return;
+              }
+              if (previousIndex < 0 || previousIndex >= _remaining.length) return;
+              _record(_remaining[previousIndex], choice);
+            },
+            onSwipeCancelled: (_) => _resetDragState(),
+            onEnd: _finish,
+            cardBuilder: (context, index) => Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: SwipeCardView(
+                card: _remaining[index],
+                index: index,
+                drag: _drag,
+                onTap: () => _openPreview(_remaining[index]),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    final buttons = <Widget>[
+      _SwipeButton(
+        icon: Icons.close_rounded,
+        color: colorScheme.error,
+        tooltip: 'No',
+        onTap: _finishing
+            ? null
+            : () => _swipeByButton(SwipeChoice.dislike),
+      ),
+      _SwipeButton(
+        icon: Icons.favorite,
+        color: colorScheme.tertiary,
+        tooltip: 'Love it',
+        large: true,
+        onTap: _finishing
+            ? null
+            : () => _swipeByButton(SwipeChoice.love),
+      ),
+      _SwipeButton(
+        icon: Icons.check_rounded,
+        color: Colors.green.shade600,
+        tooltip: 'Yes',
+        onTap: _finishing
+            ? null
+            : () => _swipeByButton(SwipeChoice.like),
+      ),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Swipe to Plan'),
@@ -298,127 +415,32 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
           ),
         ),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Row(
-              children: [
-                Text(
-                  '$_done of $_total',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelLarge
-                      ?.copyWith(color: colorScheme.onSurfaceVariant),
-                ),
-                const Spacer(),
-                Text(
-                  'Swipe up to love it',
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(color: colorScheme.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: AppinioSwiper(
-              controller: _controller,
-              cardCount: _remaining.length,
-              loop: false,
-              backgroundCardCount: _remaining.length >= 3 ? 2 : 0,
-              backgroundCardOffset: const Offset(0, 32),
-              maxAngle: 12,
-              threshold: kSwipeThresholdPx,
-              // All four directions are permitted, including down — not because
-              // down means anything, but because disallowing it clamps the
-              // card's *movement* on that axis, so after dragging up you could
-              // no longer pull back toward centre. Down is neutralised below
-              // instead, where it costs nothing.
-              swipeOptions: const SwipeOptions.all(),
-              // Pixel offsets, so the badge is computed from the same geometry
-              // the user sees and the swiper resolves against.
-              // Strength is measured off the raw pixel distance rather than the
-              // swiper's own progress value, which grew at different rates per
-              // direction — "Yes" arrived almost immediately while "No" and
-              // "Love it" stayed nearly invisible. Distance over the same
-              // threshold is symmetric by construction.
-              onCardPositionChanged: (position) {
-                _drag.value = SwipeDragState(
-                  choice: swipeChoiceForOffset(position.offset),
-                  strength: (position.offset.distance / kSwipeThresholdPx).clamp(0.0, 1.0),
-                  index: position.index,
-                );
-              },
-              // Fires the moment the swipe is committed, carrying the direction
-              // the card is about to travel — so the vote recorded is by
-              // definition the one the animation is showing.
-              onSwipeEnd: (previousIndex, targetIndex, activity) {
-                if (activity is! Swipe) return;
-                _resetDragState();
-                final choice = swipeChoiceForAxis(activity.direction);
-                // Downward has no verdict attached, so a card that leaves that
-                // way is put straight back. Cheaper than forbidding the
-                // direction, which would also freeze the drag itself.
-                if (choice == null) {
-                  if (!_undoingDownSwipe) {
-                    _undoingDownSwipe = true;
-                    _controller.unswipe().whenComplete(() => _undoingDownSwipe = false);
-                  }
-                  return;
-                }
-                if (previousIndex < 0 || previousIndex >= _remaining.length) return;
-                _record(_remaining[previousIndex], choice);
-              },
-              onSwipeCancelled: (_) => _resetDragState(),
-              onEnd: _finish,
-              cardBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: SwipeCardView(
-                  card: _remaining[index],
-                  index: index,
-                  drag: _drag,
-                  onTap: () => _openPreview(_remaining[index]),
-                ),
+      body: landscape
+          // Card on the left, buttons stacked on the right.
+          ? SafeArea(
+              top: false,
+              child: Row(
+                children: [
+                  Expanded(child: cards),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 24, 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [buttons[1], buttons[2], buttons[0]],
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ),
-          SafeArea(
-            minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            )
+          : Column(
               children: [
-                _SwipeButton(
-                  icon: Icons.close_rounded,
-                  color: colorScheme.error,
-                  tooltip: 'No',
-                  onTap: _finishing
-                      ? null
-                      : () => _swipeByButton(SwipeChoice.dislike),
-                ),
-                _SwipeButton(
-                  icon: Icons.favorite,
-                  color: colorScheme.tertiary,
-                  tooltip: 'Love it',
-                  large: true,
-                  onTap: _finishing
-                      ? null
-                      : () => _swipeByButton(SwipeChoice.love),
-                ),
-                _SwipeButton(
-                  icon: Icons.check_rounded,
-                  color: Colors.green.shade600,
-                  tooltip: 'Yes',
-                  onTap: _finishing
-                      ? null
-                      : () => _swipeByButton(SwipeChoice.like),
+                Expanded(child: cards),
+                SafeArea(
+                  minimum: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: buttons),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
@@ -444,7 +466,7 @@ class _SwipeButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: color.withOpacity(onTap == null ? 0.05 : 0.14),
+        color: color.withValues(alpha: onTap == null ? 0.05 : 0.14),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -455,7 +477,7 @@ class _SwipeButton extends StatelessWidget {
             child: Icon(
               icon,
               size: large ? 32 : 26,
-              color: onTap == null ? color.withOpacity(0.35) : color,
+              color: onTap == null ? color.withValues(alpha: 0.35) : color,
             ),
           ),
         ),
@@ -575,7 +597,7 @@ class _ParticipantChip extends StatelessWidget {
         docRef: FirebaseFirestore.instance.collection('users_public').doc(uid),
         builder: (data) => Text((data['username'] ?? 'Member').toString()),
       ),
-      backgroundColor: done ? colorScheme.primaryContainer.withOpacity(0.4) : null,
+      backgroundColor: done ? colorScheme.primaryContainer.withValues(alpha: 0.4) : null,
       side: done ? BorderSide.none : null,
     );
   }
@@ -661,7 +683,13 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
   void _onDragUpdate(DragUpdateDetails details) {
     final box = _viewportKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    final dy = box.globalToLocal(details.globalPosition).dy;
+    final local = box.globalToLocal(details.globalPosition);
+    // In landscape the pool sits beside the days; only the days scroll.
+    if (local.dx < 0 || local.dx > box.size.width) {
+      _stopAutoScroll();
+      return;
+    }
+    final dy = local.dy;
 
     double overshoot = 0;
     if (dy < _autoScrollEdge) {
@@ -1059,6 +1087,106 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     final participantCount = widget.session.participants.length;
     final nothingLiked = _slots.every((s) => s == null) && _pool.isEmpty;
 
+    final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+    // Extra bottom room while the approve bar is there, so the last row can
+    // grow to two lines without hiding behind the button.
+    final bottomPadding = readOnly ? 24.0 : 96.0;
+
+    // ── The days: fixed frames, recipes move between them
+    final days = [
+      for (var i = 0; i < dates.length; i++)
+        DragTarget<String>(
+          onWillAcceptWithDetails: (_) => !readOnly,
+          onAcceptWithDetails: (d) => _move(d.data, i),
+          builder: (context, candidate, rejected) {
+            final cardId = _slots[i];
+            final ranked = cardId == null ? null : _rankedFor(cardId);
+            return SwipeDaySlot(
+              date: dates[i],
+              highlighted: candidate.isNotEmpty,
+              child: ranked == null
+                  ? SwipeEmptySlot(canDrag: !readOnly)
+                  : readOnly
+                      ? SwipeResultTile(
+                          ranked: ranked,
+                          maxScore: maxScore,
+                          participantCount: participantCount,
+                          borderRadius: _slotCardRadius,
+                          onTap: () => _openPreview(ranked.card),
+                        )
+                      : _draggableTile(
+                          cardId: cardId!,
+                          ranked: ranked,
+                          maxScore: maxScore,
+                          // Flush to the frame's left, right and
+                          // bottom, so only the bottom corners
+                          // round.
+                          borderRadius: _slotCardRadius,
+                        ),
+            );
+          },
+        ),
+    ];
+
+    // ── Everything else the group liked. Also a drop target, so
+    //    dragging a recipe down here takes it off its day.
+    final pool = DragTarget<String>(
+      onWillAcceptWithDetails: (_) => !readOnly,
+      onAcceptWithDetails: (d) => _move(d.data, null),
+      builder: (context, candidate, rejected) {
+        if (_pool.isEmpty && candidate.isEmpty && !landscape) {
+          return const SizedBox(height: 8);
+        }
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          margin: const EdgeInsets.only(top: 6),
+          padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
+          decoration: BoxDecoration(
+            color: candidate.isNotEmpty
+                ? colorScheme.surfaceContainerHighest
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _PoolHeader(count: _pool.length, readOnly: readOnly),
+              if (_pool.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
+                  child: Text(
+                    'Drop a recipe here to take it off its day',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                ),
+              for (final cardId in _pool)
+                if (_rankedFor(cardId) case final ranked?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: readOnly
+                        ? SwipeResultTile(
+                            ranked: ranked,
+                            maxScore: maxScore,
+                            participantCount: participantCount,
+                            dimmed: true,
+                            onTap: () => _openPreview(ranked.card),
+                          )
+                        : _draggableTile(
+                            cardId: cardId,
+                            ranked: ranked,
+                            maxScore: maxScore,
+                            dimmed: true,
+                          ),
+                  ),
+            ],
+          ),
+        );
+      },
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text(readOnly ? 'The plan' : 'Results'),
@@ -1085,111 +1213,44 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
                     'plan. Start another round whenever you like.',
               ),
             )
+          else if (landscape)
+            // Days on the left, the rest of the liked recipes on the right.
+            Expanded(
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        key: _viewportKey,
+                        controller: _scrollController,
+                        padding: EdgeInsets.fromLTRB(10, 12, 5, bottomPadding),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: days),
+                      ),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(5, 6, 10, bottomPadding),
+                        child: pool,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
           else
             Expanded(
               child: SingleChildScrollView(
                 key: _viewportKey,
                 controller: _scrollController,
                 // Narrow side padding so the day frames get as much width as
-                // possible; extra bottom room while the approve bar is there,
-                // so the last row can grow to two lines without hiding behind
-                // the button.
-                padding: EdgeInsets.fromLTRB(10, 12, 10, readOnly ? 24 : 96),
+                // possible.
+                padding: EdgeInsets.fromLTRB(10, 12, 10, bottomPadding),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // ── The days: fixed frames, recipes move between them
-                    for (var i = 0; i < dates.length; i++)
-                      DragTarget<String>(
-                        onWillAcceptWithDetails: (_) => !readOnly,
-                        onAcceptWithDetails: (d) => _move(d.data, i),
-                        builder: (context, candidate, rejected) {
-                          final cardId = _slots[i];
-                          final ranked = cardId == null ? null : _rankedFor(cardId);
-                          return SwipeDaySlot(
-                            date: dates[i],
-                            highlighted: candidate.isNotEmpty,
-                            child: ranked == null
-                                ? SwipeEmptySlot(canDrag: !readOnly)
-                                : readOnly
-                                    ? SwipeResultTile(
-                                        ranked: ranked,
-                                        maxScore: maxScore,
-                                        participantCount: participantCount,
-                                        borderRadius: _slotCardRadius,
-                                        onTap: () => _openPreview(ranked.card),
-                                      )
-                                    : _draggableTile(
-                                        cardId: cardId!,
-                                        ranked: ranked,
-                                        maxScore: maxScore,
-                                        // Flush to the frame's left, right and
-                                        // bottom, so only the bottom corners
-                                        // round.
-                                        borderRadius: _slotCardRadius,
-                                      ),
-                          );
-                        },
-                      ),
-                    // ── Everything else the group liked. Also a drop target, so
-                    //    dragging a recipe down here takes it off its day.
-                    DragTarget<String>(
-                      onWillAcceptWithDetails: (_) => !readOnly,
-                      onAcceptWithDetails: (d) => _move(d.data, null),
-                      builder: (context, candidate, rejected) {
-                        if (_pool.isEmpty && candidate.isEmpty) {
-                          return const SizedBox(height: 8);
-                        }
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          margin: const EdgeInsets.only(top: 6),
-                          padding: const EdgeInsets.fromLTRB(0, 4, 0, 4),
-                          decoration: BoxDecoration(
-                            color: candidate.isNotEmpty
-                                ? colorScheme.surfaceContainerHighest
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _PoolHeader(count: _pool.length, readOnly: readOnly),
-                              if (_pool.isEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 18),
-                                  child: Text(
-                                    'Drop a recipe here to take it off its day',
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ),
-                              for (final cardId in _pool)
-                                if (_rankedFor(cardId) case final ranked?)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: readOnly
-                                        ? SwipeResultTile(
-                                            ranked: ranked,
-                                            maxScore: maxScore,
-                                            participantCount: participantCount,
-                                            dimmed: true,
-                                            onTap: () => _openPreview(ranked.card),
-                                          )
-                                        : _draggableTile(
-                                            cardId: cardId,
-                                            ranked: ranked,
-                                            maxScore: maxScore,
-                                            dimmed: true,
-                                          ),
-                                  ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ],
+                  children: [...days, pool],
                 ),
               ),
             ),
@@ -1338,14 +1399,21 @@ class _DraggableRecipeTileState extends State<_DraggableRecipeTile> {
   /// anchor therefore only sets the starting x, and [_xCorrection] cancels out
   /// each frame's horizontal movement — leaving `left` constant at
   /// [_pinnedLeft] no matter where the finger goes.
+  ///
+  /// In landscape the days and the pool sit side by side, so there the card
+  /// follows the finger on both axes instead.
   Offset _horizontalPin(Draggable<Object> _, BuildContext __, Offset position) {
     _startX = position.dx;
     _xCorrection.value = 0;
+    _freeDrag = MediaQuery.orientationOf(context) == Orientation.landscape;
+    if (_freeDrag) return Offset(_cardSize.width / 2, _cardSize.height / 2);
     return Offset(position.dx - _pinnedLeft, _cardSize.height / 2);
   }
 
+  bool _freeDrag = false;
+
   void _onDragUpdate(DragUpdateDetails details) {
-    _xCorrection.value = _startX - details.globalPosition.dx;
+    if (!_freeDrag) _xCorrection.value = _startX - details.globalPosition.dx;
     widget.onDragUpdate(details);
   }
 
@@ -1441,7 +1509,7 @@ class _CommittedBanner extends StatelessWidget {
     final approver = session.approvedBy;
     return Container(
       width: double.infinity,
-      color: colorScheme.primaryContainer.withOpacity(0.5),
+      color: colorScheme.primaryContainer.withValues(alpha: 0.5),
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
       child: Row(
         children: [
@@ -1449,12 +1517,12 @@ class _CommittedBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: approver == null
-                ? const Text('This plan has been added to your calendar.')
+                ? const Text('This plan has been added to your meal plan.')
                 : LoadDocumentBuilder(
                     docRef: FirebaseFirestore.instance.collection('users_public').doc(approver),
                     builder: (data) => Text(
                       '${data['username'] ?? 'Someone'} confirmed this plan. '
-                      'It\'s already in your calendar.',
+                      'It\'s already in your meal plan.',
                     ),
                   ),
           ),

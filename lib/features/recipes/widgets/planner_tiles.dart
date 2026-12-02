@@ -176,7 +176,7 @@ class _PlannerTilesState extends State<PlannerTiles> {
                             Divider(
                               height: 1,
                               thickness: 1,
-                              color: meshForeground.withOpacity(0.18),
+                              color: meshForeground.withValues(alpha: 0.18),
                               indent: 24,
                               endIndent: 24,
                             ),

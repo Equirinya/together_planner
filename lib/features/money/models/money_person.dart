@@ -51,7 +51,9 @@ class MoneyDirectory {
     required List<String> memberUids,
     required List<MoneyPerson> people,
     required Map<String, String> usernames,
+    Set<String> hiddenMembers = const {},
   })  : memberUids = List.unmodifiable(memberUids),
+        hiddenMembers = Set.unmodifiable(hiddenMembers),
         _usernames = usernames,
         _people = {for (final p in people) p.id: p};
 
@@ -60,6 +62,13 @@ class MoneyDirectory {
 
   /// Active full members of the group.
   final List<String> memberUids;
+
+  /// Members who take no part in money splitting. Like an archived
+  /// placeholder they are left out of new expenses, while their history and
+  /// any open balance stay put.
+  final Set<String> hiddenMembers;
+
+  bool isHidden(String uid) => hiddenMembers.contains(uid);
 
   final Map<String, MoneyPerson> _people;
   final Map<String, String> _usernames;
@@ -101,11 +110,12 @@ class MoneyDirectory {
     return id == myUid ? 'You' : 'Someone';
   }
 
-  /// Everyone who can be put on a new expense: the active members, plus the
-  /// placeholders that are neither archived nor already claimed (a claimed
-  /// placeholder is represented by the member who claimed it).
+  /// Everyone who can be put on a new expense: the active members who are not
+  /// hidden, plus the placeholders that are neither archived nor already
+  /// claimed (a claimed placeholder is represented by the member who claimed
+  /// it).
   List<String> get selectable {
-    final out = <String>[...memberUids];
+    final out = memberUids.where((uid) => !isHidden(uid)).toList();
     final ghosts = _people.values
         .where((p) => !p.archived && !p.isClaimed)
         .map((p) => p.id)

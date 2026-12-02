@@ -141,7 +141,7 @@ class SwipeResultTile extends StatelessWidget {
                             color: colorScheme.surfaceContainerHighest,
                             child: Icon(
                               Icons.restaurant_menu,
-                              color: colorScheme.onSurfaceVariant.withOpacity(0.5),
+                              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
                             ),
                           ),
                   ),
@@ -239,7 +239,7 @@ class SwipeDaySlot extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: highlighted
-            ? colorScheme.primaryContainer.withOpacity(0.35)
+            ? colorScheme.primaryContainer.withValues(alpha: 0.35)
             : colorScheme.surfaceContainerLowest,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(

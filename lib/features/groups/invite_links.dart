@@ -29,7 +29,7 @@ const String kRecipeLinkBase = 'https://equirinya.github.io/together_planner/rec
 
 String buildRecipeShareLink(String groupId, String recipeId) => '$kRecipeLinkBase?g=$groupId&r=$recipeId';
 
-/// Link to a single public recipe (…?p=<publicId>), letting anyone with the app
+/// Link to a single public recipe (`…?p=<publicId>`), letting anyone with the app
 /// preview and save it into their own recipes.
 String buildPublicRecipeShareLink(String publicId) => '$kRecipeLinkBase?p=$publicId';
 

@@ -9,6 +9,30 @@
 #create Provisioning Profile: Distribution/App Store Connect then [Convert]::ToBase64String([IO.File]::ReadAllBytes("AppName.mobileprovision")) | Out-File "AppName_base64.txt"
 #create App in App Store Connect
 
+### the same on linux (no mac or windows needed):
+#1. key and certificate signing request (keep distribution.key private, never commit it):
+#   openssl genrsa -out distribution.key 2048
+#   openssl req -new -key distribution.key -out distribution.csr -subj "/emailAddress=YOUR_APPLE_ID_EMAIL/CN=YOUR_NAME/C=DE"
+#2. https://developer.apple.com/account/resources/certificates/add -> Apple Distribution -> upload distribution.csr -> download distribution.cer
+#3. turn it into a .p12 with a password (the 3DES/SHA1 options keep it importable by the macOS keychain on the runner;
+#   OpenSSL 3's default AES encryption can fail there with "MAC verification failed"):
+#   openssl x509 -inform DER -in distribution.cer -out distribution.pem
+#   openssl pkcs12 -export -inkey distribution.key -in distribution.pem -out distribution.p12 -name "Apple Distribution" \
+#     -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -passout pass:YOUR_P12_PASSWORD
+#   check it: openssl pkcs12 -in distribution.p12 -nokeys -passin pass:YOUR_P12_PASSWORD | openssl x509 -noout -subject -enddate
+#4. base64 without line breaks (what BUILD_CERTIFICATE_BASE64 and the two BUILD_PROVISION_PROFILE_* secrets expect):
+#   base64 -w0 distribution.p12 > distribution_base64.txt
+#   base64 -w0 App.mobileprovision > App_base64.txt
+#   base64 -w0 ShareExtension.mobileprovision > ShareExtension_base64.txt
+#5. optionally set the secrets and variables straight from the shell with the github cli (gh auth login first):
+#   gh secret set BUILD_CERTIFICATE_BASE64 < distribution_base64.txt
+#   gh secret set BUILD_PROVISION_PROFILE_BASE64 < App_base64.txt
+#   gh secret set BUILD_PROVISION_PROFILE_SHARE_BASE64 < ShareExtension_base64.txt
+#   gh secret set P12_PASSWORD --body "YOUR_P12_PASSWORD"
+#   gh secret set KEYCHAIN_PASSWORD --body "$(openssl rand -base64 24)"
+#6. start the build: gh workflow run ios.yml --ref master   (follow it with: gh run watch)
+#   delete the local .key/.p12/base64 files afterwards or keep them somewhere safe; the .cer expires after a year
+
 
 ### necessary github action repository secrets:
 #TEAM_ID: https://appstoreconnect.apple.com/access/users
@@ -45,7 +69,7 @@
 #PRODUCT_BUNDLE_IDENTIFIER = ; #set
 #DEVELOPMENT_TEAM = "";
 #"DEVELOPMENT_TEAM[sdk=iphoneos*]" = ; #set
-#IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+#IPHONEOS_DEPLOYMENT_TARGET = 15.0;  #also the platform in ios/Podfile
 #PROVISIONING_PROFILE_SPECIFIER = "";
 #"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = ""; #set
 
@@ -64,9 +88,12 @@ jobs:
       contents: write
 
     steps:
-      # Step 1: Checkout Code
+      # Step 1: Checkout Code. The firebase submodule is private and not
+      # needed to build the app, so it is left out.
       - name: Checkout Repository
         uses: actions/checkout@v6
+        with:
+          submodules: false
 
       # Step 2: Set up Flutter SDK
       - name: Set up Flutter SDK
@@ -90,6 +117,11 @@ jobs:
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
           security create-keychain -p "$KEYCHAIN_PASSWORD" $RUNNER_TEMP/app-signing.keychain-db
+          # A new keychain locks itself after 5 minutes without use. Once the
+          # archive runs past that, codesign waits for a password dialog no one
+          # can answer and the build hangs until the timeout. Keep it unlocked
+          # for 6 hours instead.
+          security set-keychain-settings -lut 21600 $RUNNER_TEMP/app-signing.keychain-db
           security unlock-keychain -p "$KEYCHAIN_PASSWORD" $RUNNER_TEMP/app-signing.keychain-db
           security list-keychain -d user -s $RUNNER_TEMP/app-signing.keychain-db
 

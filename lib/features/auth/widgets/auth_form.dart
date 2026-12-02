@@ -331,7 +331,7 @@ class _AuthFormState extends State<AuthForm> {
               const SizedBox(height: 12),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.error.withOpacity(0.5),
+                  color: theme.colorScheme.error.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Padding(

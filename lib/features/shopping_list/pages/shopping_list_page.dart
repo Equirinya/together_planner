@@ -19,7 +19,6 @@ import 'package:flutter/services.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // =============================================================================
@@ -50,12 +49,6 @@ class _ShoppingListPageState extends State<ShoppingListPage>
   /// marked done by someone else) and are still shrinking away. Keyed by id,
   /// dropped once the shrink animation finishes (see _AnimatedShoppingItem).
   final Map<String, Map<String, dynamic>> _removingItems = {};
-
-  /// How often a mark-done on an item has failed and put it back. It is part
-  /// of the row's key, so a restored row is a *new* row: its Dismissible would
-  /// otherwise still be sitting in its dismissed state, off-screen, leaving
-  /// nothing but the green background behind.
-  final Map<String, int> _restoreCount = {};
 
   /// False until the first snapshot has been rendered. Rows built after that
   /// are genuine arrivals and expand in (see _AnimatedShoppingItem); the ones
@@ -284,7 +277,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
   /// A swipe-away. The row leaves the screen at once, but the write is held
   /// back by [_undoCommitDelay] so that the two cheap ways out of a mistake —
   /// tapping Undo, or the app going away — cost nothing at all.
-  void _markDone(Map<String, dynamic> item) {
+  void _markDone(Map<String, dynamic> item, DismissDirection direction) {
     final id = item['id'] as String;
     // Hiding it locally takes it straight out of _activeItems(), so it has to
     // be handed to _removingItems in the same breath — otherwise our own
@@ -294,6 +287,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
       _removingItems[id] = item;
       _pendingRemovals[id] = _PendingRemoval(
         timer: Timer(_undoCommitDelay, () => _commitRemoval(id)),
+        direction: direction,
       );
       _undoBatch.add(id);
       _undoToken++;
@@ -328,14 +322,13 @@ class _ShoppingListPageState extends State<ShoppingListPage>
     }
   }
 
-  /// Puts a row back on the list locally, as a *new* row (see [_restoreCount])
-  /// so it grows in rather than reappearing mid-swipe.
+  /// Puts a row back on the list locally. The caller has already dropped it
+  /// from [_pendingRemovals], so it is drawn as a normal, swipeable item again.
   void _restoreRow(String id) {
     if (!mounted) return;
     setState(() {
       _optimisticallyHidden.remove(id);
       _removingItems.remove(id);
-      _restoreCount.update(id, (n) => n + 1, ifAbsent: () => 1);
     });
   }
 
@@ -464,7 +457,9 @@ class _ShoppingListPageState extends State<ShoppingListPage>
           child: display.isEmpty
               ? const EmptyShoppingList()
               : ListView(
-            padding: const EdgeInsets.only(bottom: 88),
+            // Room for the add-item bar plus the undo prompt above it, so the
+            // last items can always be scrolled clear of both.
+            padding: EdgeInsets.only(bottom: 148 + MediaQuery.paddingOf(context).bottom),
             children: [
               for (final cat in sortedCats) ...[
                 if (showHeaders) _headerRow(cat, groups[cat]!),
@@ -533,23 +528,24 @@ class _ShoppingListPageState extends State<ShoppingListPage>
 
   Widget _itemRow(Map<String, dynamic> item) {
     final id = item['id'] as String;
-    // A row restored after a failed mark-done is deliberately a different row
-    // (see _restoreCount), so it gets a fresh Dismissible and expands in again.
-    final rowId = '$id#${_restoreCount[id] ?? 0}';
+    final removing = _removingItems.containsKey(id);
     return _AnimatedShoppingItem(
-      key: ValueKey(rowId),
-      present: !_removingItems.containsKey(id),
-      animateIn: _isArrival(rowId),
+      key: ValueKey(id),
+      present: !removing,
+      animateIn: _isArrival(id),
       onRemoved: () => setState(() {
         _removingItems.remove(id);
-        _knownRows.remove(rowId);
+        _knownRows.remove(id);
       }),
       child: _ShoppingItem(
         item: item,
         groupId: widget.groupId,
         lang: _lang,
         isNew: _isNew(item),
-        onMarkDone: () => _markDone(item),
+        // Only our own swipe shows the green bar while collapsing; an item a
+        // partner checked off just shrinks away.
+        swipedTo: removing ? _pendingRemovals[id]?.direction : null,
+        onMarkDone: (direction) => _markDone(item, direction),
         onQuantityChanged: (u, q) => _updateQuantity(item, u, q),
       ),
     );
@@ -566,9 +562,10 @@ class _ShoppingListPageState extends State<ShoppingListPage>
 /// delay ([timer] alive, [committed] false), or written and merely still
 /// undoable from the prompt ([timer] null, [committed] true).
 class _PendingRemoval {
-  _PendingRemoval({required this.timer});
+  _PendingRemoval({required this.timer, required this.direction});
 
   Timer? timer;
+  final DismissDirection direction;
   bool committed = false;
 }
 
@@ -721,9 +718,11 @@ class _AnimatedShoppingItemState extends State<_AnimatedShoppingItem>
   @override
   void initState() {
     super.initState();
-    // A row is always mounted while it is still on the list; leaving only ever
-    // happens later, via didUpdateWidget.
-    _controller.forward();
+    // Normally a row is mounted while it is on the list and leaves later, via
+    // didUpdateWidget. But the list rebuilds rows that scrolled out of view,
+    // and one rebuilt mid-removal has to finish leaving, or it would stay
+    // forever.
+    widget.present ? _controller.forward() : _controller.reverse();
   }
 
   @override
@@ -744,7 +743,7 @@ class _AnimatedShoppingItemState extends State<_AnimatedShoppingItem>
   Widget build(BuildContext context) {
     return SizeTransition(
       sizeFactor: _progress,
-      axisAlignment: -1, // collapse towards the top, like a list row should
+      alignment: AlignmentDirectional.topStart, // collapse towards the top, like a list row should
       child: FadeTransition(opacity: _progress, child: widget.child),
     );
   }
@@ -756,11 +755,11 @@ class _AnimatedShoppingItemState extends State<_AnimatedShoppingItem>
 
 class _ShoppingItem extends StatelessWidget {
   const _ShoppingItem({
-    super.key,
     required this.item,
     required this.groupId,
     required this.lang,
     required this.isNew,
+    required this.swipedTo,
     required this.onMarkDone,
     required this.onQuantityChanged,
   });
@@ -769,7 +768,11 @@ class _ShoppingItem extends StatelessWidget {
   final String groupId;
   final String lang;
   final bool isNew;
-  final VoidCallback onMarkDone;
+
+  /// Set while the item collapses after being swiped away here: which way it
+  /// went, so the green bar keeps its check mark on the same side.
+  final DismissDirection? swipedTo;
+  final void Function(DismissDirection direction) onMarkDone;
   final Future<void> Function(String unitId, num? qty) onQuantityChanged;
 
   @override
@@ -777,68 +780,85 @@ class _ShoppingItem extends StatelessWidget {
     final q = readQuantity(item['quantity']);
     final cs = Theme.of(context).colorScheme;
 
+    final tile = Container(
+      decoration: isNew
+          ? BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            cs.secondaryContainer.withValues(alpha: 0.0),
+            cs.secondaryContainer.withValues(alpha: 0.3),
+          ],
+        ),
+      )
+          : null,
+      child: ListTile(
+        onLongPress: () => _showRecipeSources(context),
+        leading: Avatar(
+          ingredientId: (item['ingredientId'] ?? kUnknownIngredient).toString(),
+        ),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text((item['displayName'] ?? item['id'] ?? '').toString()),
+            ),
+            if (isNew) ...[
+              const SizedBox(width: 8),
+              Text('new', style: TextStyle(color: cs.secondary)),
+            ],
+          ],
+        ),
+        subtitle: (item['description'] as String?)?.isNotEmpty == true
+            ? Text(item['description'] as String)
+            : null,
+        // The quantity/unit editor is opened from the right end whether or
+        // not there is a quantity yet.
+        trailing: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openQuantityEditor(context, q?.unitId, q?.qty),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: q == null
+                ? const SizedBox(width: 32, height: 32)
+                : Text(
+              '${fmtQty(q.qty)} '
+                  '${UnitsCache.instance.display(q.unitId, lang, q.qty)}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    // After a swipe the row shows the green bar until it has collapsed. It is
+    // drawn here, from [swipedTo], instead of leaving the dismissed
+    // Dismissible on screen: that one stays green for as long as it is in the
+    // tree, so any row that outlived its swipe got stuck as a green bar that
+    // never went away. The invisible tile keeps the row at its height.
+    final swipedTo = this.swipedTo;
+    if (swipedTo != null) {
+      return Stack(
+        children: [
+          Visibility.maintain(visible: false, child: tile),
+          Positioned.fill(
+            child: _doneBg(swipedTo == DismissDirection.startToEnd
+                ? Alignment.centerLeft
+                : Alignment.centerRight),
+          ),
+        ],
+      );
+    }
+
     return Dismissible(
       key: ValueKey('dismiss_${item['id']}'),
       direction: DismissDirection.horizontal,
       background: _doneBg(Alignment.centerLeft),
       secondaryBackground: _doneBg(Alignment.centerRight),
-      // Let the swipe run to completion and leave it there. A dismissed
-      // Dismissible that isn't taken out of the tree stays slid off-screen
-      // with its background filling the row, which is exactly the state we
-      // want to hold while the row collapses. resizeDuration is null because
-      // the collapsing is _AnimatedShoppingItem's job, not Dismissible's —
+      // The collapse is _AnimatedShoppingItem's job, not Dismissible's,
       // otherwise both would animate the height and fight each other.
       resizeDuration: null,
-      onDismissed: (_) => onMarkDone(),
-      child: Container(
-        decoration: isNew
-            ? BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          gradient: LinearGradient(
-            colors: [
-              cs.secondaryContainer.withValues(alpha: 0.0),
-              cs.secondaryContainer.withValues(alpha: 0.3),
-            ],
-          ),
-        )
-            : null,
-        child: ListTile(
-          onLongPress: () => _showRecipeSources(context),
-          leading: Avatar(
-            ingredientId: (item['ingredientId'] ?? kUnknownIngredient).toString(),
-          ),
-          title: Row(
-            children: [
-              Flexible(
-                child: Text((item['displayName'] ?? item['id'] ?? '').toString()),
-              ),
-              if (isNew) ...[
-                const SizedBox(width: 8),
-                Text('new', style: TextStyle(color: cs.secondary)),
-              ],
-            ],
-          ),
-          subtitle: (item['description'] as String?)?.isNotEmpty == true
-              ? Text(item['description'] as String)
-              : null,
-          // The quantity/unit editor is opened from the right end whether or
-          // not there is a quantity yet.
-          trailing: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _openQuantityEditor(context, q?.unitId, q?.qty),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: q == null
-                  ? const SizedBox(width: 32, height: 32)
-                  : Text(
-                '${fmtQty(q.qty)} '
-                    '${UnitsCache.instance.display(q.unitId, lang, q.qty)}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-          ),
-        ),
-      ),
+      onDismissed: onMarkDone,
+      child: tile,
     );
   }
 

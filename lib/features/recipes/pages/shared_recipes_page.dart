@@ -243,23 +243,29 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
               ),
             ),
             if (_groupPickerExpanded)
-              for (final gid in targets)
-                RadioListTile<String>(
-                  value: gid,
-                  groupValue: _destGroupId,
-                  title: LoadDocumentBuilder(
-                    docRef: _db.collection('groups').doc(gid),
-                    builder: (data) => Text((data['name'] ?? 'Group').toString()),
-                  ),
-                  onChanged: (v) {
-                    if (v == null) return;
-                    setState(() {
-                      _destGroupId = v;
-                      _groupPickerExpanded = false;
-                    });
-                    _subscribeDest(v);
-                  },
+              RadioGroup<String>(
+                groupValue: _destGroupId,
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    _destGroupId = v;
+                    _groupPickerExpanded = false;
+                  });
+                  _subscribeDest(v);
+                },
+                child: Column(
+                  children: [
+                    for (final gid in targets)
+                      RadioListTile<String>(
+                        value: gid,
+                        title: LoadDocumentBuilder(
+                          docRef: _db.collection('groups').doc(gid),
+                          builder: (data) => Text((data['name'] ?? 'Group').toString()),
+                        ),
+                      ),
+                  ],
                 ),
+              ),
           ],
         ),
       ),

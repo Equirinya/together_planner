@@ -46,7 +46,7 @@ class EntryDetailPage extends StatelessWidget {
     );
     if (confirmed != true) return;
     try {
-      await ctx.repo.deleteEntry(entry);
+      await ctx.repo.deleteEntry(entry, settledAt: ctx.settledAt);
       if (context.mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!context.mounted) return;
@@ -115,6 +115,7 @@ class EntryDetailPage extends StatelessWidget {
                       ),
                     ),
                   ]),
+                if (entry.edits.isNotEmpty) _history(context),
                 _meta(context),
               ],
             ),
@@ -233,6 +234,69 @@ class EntryDetailPage extends StatelessWidget {
         style: TextStyle(fontSize: 12, color: scheme.outline),
       ),
     );
+  }
+
+  /// Every edit, newest first, each with the fields it changed.
+  Widget _history(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    const labels = {
+      'description': 'Name',
+      'amount': 'Amount',
+      'date': 'Date',
+      'category': 'Category',
+      'note': 'Note',
+      'paidBy': 'Paid by',
+      'owes': 'Split',
+    };
+    return MoneySection('EDIT HISTORY', children: [
+      for (var i = entry.edits.length - 1; i >= 0; i--)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${ctx.nameFor(entry.edits[i].by)} · ${moneyDateLabel(entry.edits[i].at)}, '
+                '${TimeOfDay.fromDateTime(entry.edits[i].at).format(context)}',
+                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+              ),
+              for (final field in entry.edits[i].before.keys)
+                Text(
+                  field == 'image'
+                      ? (entry.edits[i].before[field] == null
+                          ? 'Photo added'
+                          : entry.valueAfterEdit(i, field) == null
+                              ? 'Photo removed'
+                              : 'Photo replaced')
+                      : '${labels[field] ?? field}: '
+                          '${_historyValue(field, entry.edits[i].before[field])} → '
+                          '${_historyValue(field, entry.valueAfterEdit(i, field))}',
+                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                ),
+            ],
+          ),
+        ),
+    ]);
+  }
+
+  String _historyValue(String field, Object? value) {
+    if (value == null || value == '') return '–';
+    switch (field) {
+      case 'amount':
+        return ctx.format.format((value as num).round());
+      case 'date':
+        return moneyDateLabel(value as DateTime);
+      case 'category':
+        return moneyCategory(value as String)?.label ?? value;
+      case 'paidBy':
+      case 'owes':
+        return [
+          for (final e in (value as Map).entries)
+            '${ctx.nameFor(ctx.resolve(e.key.toString()))} ${ctx.format.format((e.value as num).round())}',
+        ].join(', ');
+      default:
+        return value.toString();
+    }
   }
 
   Widget _actionBar(BuildContext context) {
