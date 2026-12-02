@@ -39,6 +39,10 @@ class UnitsCache {
     }
   }
 
+  /// Lets tests fill the cache without Firestore.
+  @visibleForTesting
+  void putForTest(UnitModel unit) => _units[unit.id] = unit;
+
   UnitModel? byId(String? id) => id == null ? null : _units[id];
   List<UnitModel> get all => _units.values.toList();
 
