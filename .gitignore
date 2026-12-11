@@ -311,3 +311,7 @@ storage.rules
 .firebaserc
 firebase.json
 #lib/firebase_options.dart
+
+# Local research and reports, not part of the repo
+/research_notes/
+/reports/
