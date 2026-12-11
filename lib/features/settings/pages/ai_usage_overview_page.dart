@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/widgets/load_builders.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 // Standard-tier Gemini API list prices, used only to turn the raw token/image
 // counts in `ai_usage/{month}` into a rough USD estimate for this page.
@@ -87,7 +87,7 @@ class _AiUsageOverviewPageState extends State<AiUsageOverviewPage> {
       _error = null;
     });
     try {
-      final snap = await FirebaseFirestore.instance.collection('ai_usage').orderBy('month').get();
+      final snap = await firestore.collection('ai_usage').orderBy('month').get();
       final availableMonths = snap.docs.map((d) => d.id).toList();
       final targetMonth = month ?? (availableMonths.isNotEmpty ? availableMonths.last : null);
       final matches = snap.docs.where((d) => d.id == targetMonth);
@@ -257,7 +257,7 @@ class _BreakdownSection extends StatelessWidget {
 Widget _userLabel(String uid) {
   if (uid == 'unknown') return const Text('Unknown');
   return LoadDocumentBuilder(
-    docRef: FirebaseFirestore.instance.collection('users_public').doc(uid),
+    docRef: firestore.collection('users_public').doc(uid),
     builder: (data) => Text((data['username'] ?? uid).toString()),
   );
 }

@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/models/money_person.dart';
 import 'package:couple_planner/features/money/models/split_mode.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Firestore access for one group's money feature. Everything that knows about
 /// documents lives here; the models, the balance engine and the settlement
@@ -16,9 +16,9 @@ class MoneyRepository {
   MoneyRepository(this.groupId);
 
   final String groupId;
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db = firestore;
 
-  String get uid => FirebaseAuth.instance.currentUser?.uid ?? '';
+  String get uid => auth.currentUser?.uid ?? '';
 
   DocumentReference<Map<String, dynamic>> get groupRef =>
       _db.collection('groups').doc(groupId);

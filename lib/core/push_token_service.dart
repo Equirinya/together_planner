@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:app_settings/app_settings.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Everything to do with getting this device's FCM token onto
 /// `users/{uid}.fcmTokens`, in one place so every entry point that can end up
@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 class PushTokenService {
   PushTokenService._();
 
-  static FirebaseFirestore get _db => FirebaseFirestore.instance;
+  static FirebaseFirestore get _db => firestore;
 
   /// True when the OS has granted (or provisionally granted) notifications.
   /// Never prompts.
@@ -125,7 +125,7 @@ class PushTokenService {
   ///
   /// Safe to call repeatedly: `arrayUnion` is idempotent.
   static Future<void> storeForCurrentUser() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return;
     final token = await fetchToken();
     if (token == null) return;

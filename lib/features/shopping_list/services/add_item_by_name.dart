@@ -7,13 +7,13 @@
 // which owns the write itself. Nothing about the merge rule, the document
 // shape or the contribution attribution is restated here.
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:couple_planner/features/ingredients/ingredient_parser.dart';
 import 'package:couple_planner/features/ingredients/models/ingredients.dart';
 import 'package:couple_planner/features/ingredients/services/ingredient_index.dart';
 import 'package:couple_planner/features/ingredients/services/item_writer.dart';
 import 'package:couple_planner/features/ingredients/services/units_cache.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 export 'package:couple_planner/features/ingredients/services/item_writer.dart'
     show AddItemOutcome, AddItemResult;
@@ -31,12 +31,11 @@ Future<AddItemResult> addShoppingItemByName(
   String text, {
   required String groupId,
   required String lang,
-  FirebaseFirestore? firestore,
 }) async {
   final raw = text.trim();
   if (raw.isEmpty) return const AddItemResult(AddItemOutcome.failed);
 
-  final db = firestore ?? FirebaseFirestore.instance;
+  final db = firestore;
   final listRef =
       db.collection('groups').doc(groupId).collection('shopping_list');
 

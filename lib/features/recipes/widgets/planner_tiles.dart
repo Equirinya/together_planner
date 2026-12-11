@@ -47,10 +47,6 @@ class PlannerTiles extends StatefulWidget {
 
   static const double _halfHeight = 88;
 
-  /// Total height, so callers can reason about the day cell's growth.
-  static double heightFor({bool swipe = true, bool mealPlanner = true}) =>
-      (swipe ? _halfHeight : 0) + (mealPlanner ? _halfHeight : 0);
-
   @override
   State<PlannerTiles> createState() => _PlannerTilesState();
 }
@@ -115,11 +111,12 @@ class _PlannerTilesState extends State<PlannerTiles> {
     // like the recipe cards.
     final fullContentWidth = smallerdim / widget.crossAxisCount - 8;
     final meshForeground = MealPlanMesh.foregroundOf(colorScheme);
-    final height = PlannerTiles.heightFor(
-      swipe: widget.showSwipe,
-      mealPlanner: widget.showMealPlanner,
-    );
-    if (height == 0) return const SizedBox.shrink();
+    if (!widget.showSwipe && !widget.showMealPlanner) return const SizedBox.shrink();
+    // In landscape the day cell is short and wide, so the two halves sit side
+    // by side at the height of one; upright they are stacked.
+    final sideBySide = size.width > size.height;
+    final bothShown = widget.showSwipe && widget.showMealPlanner;
+    final height = PlannerTiles._halfHeight * (bothShown && !sideBySide ? 2 : 1);
 
     return SizedBox(
       width: double.infinity,
@@ -161,18 +158,26 @@ class _PlannerTilesState extends State<PlannerTiles> {
                     ),
                     Material(
                       color: Colors.transparent,
-                      child: Column(
+                      child: Flex(
+                        direction: sideBySide ? Axis.horizontal : Axis.vertical,
                         children: [
                           if (widget.showSwipe)
                             _TileHalf(
-                              height: PlannerTiles._halfHeight,
                               icon: MdiIcons.gestureSwipeHorizontal,
                               label: _swipeLabel,
                               foreground: meshForeground,
                               showDot: _swipeDot,
                               onTap: widget.onTapSwipe,
                             ),
-                          if (widget.showSwipe && widget.showMealPlanner)
+                          if (bothShown && sideBySide)
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: meshForeground.withValues(alpha: 0.18),
+                              indent: 16,
+                              endIndent: 16,
+                            ),
+                          if (bothShown && !sideBySide)
                             Divider(
                               height: 1,
                               thickness: 1,
@@ -182,8 +187,6 @@ class _PlannerTilesState extends State<PlannerTiles> {
                             ),
                           if (widget.showMealPlanner)
                             _TileHalf(
-                              height: PlannerTiles._halfHeight -
-                                  (widget.showSwipe ? 1 : 0),
                               icon: MdiIcons.chefHat,
                               label: 'Smart Meal\nPlanner',
                               foreground: meshForeground,
@@ -205,7 +208,6 @@ class _PlannerTilesState extends State<PlannerTiles> {
 
 class _TileHalf extends StatelessWidget {
   const _TileHalf({
-    required this.height,
     required this.icon,
     required this.label,
     required this.foreground,
@@ -213,7 +215,6 @@ class _TileHalf extends StatelessWidget {
     this.showDot = false,
   });
 
-  final double height;
   final IconData icon;
   final String label;
   final Color foreground;
@@ -222,8 +223,8 @@ class _TileHalf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
+    // Takes its half of the card (the Flex above splits it evenly).
+    return Expanded(
       child: InkWell(
         onTap: onTap,
         child: Center(

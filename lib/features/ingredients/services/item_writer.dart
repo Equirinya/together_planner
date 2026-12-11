@@ -177,7 +177,9 @@ Future<void> _resolveAfterUse(
   String lang,
 ) async {
   if (s.ingredientId == kPendingIngredient) {
-    await resolvePendingItem(ref, s.displayName, lang);
+    // Shopping-list items are resolved by a server trigger; elsewhere (a
+    // recipe's ingredients) the app still asks the function itself.
+    await resolvePendingItem(ref, s.displayName, lang, useFunction: ref.parent.id != 'shopping_list');
     return;
   }
   final id = await IngredientIndex.instance

@@ -11,11 +11,11 @@
 // long-press dialog.
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 const String kManualQuantitiesField = 'manualQuantities';
 
-String? _currentUid() => FirebaseAuth.instance.currentUser?.uid;
+String? _currentUid() => auth.currentUser?.uid;
 
 /// The document data for a brand-new item that [uid] is adding by hand.
 /// An item added without a quantity still records the user (with an empty

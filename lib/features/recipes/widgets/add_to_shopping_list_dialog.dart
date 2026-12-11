@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:couple_planner/features/recipes/servings.dart';
 import 'package:flutter/cupertino.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -11,6 +12,7 @@ import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/ingredients/services/units_cache.dart' show UnitsCache;
 import 'package:couple_planner/features/ingredients/models/categories.dart' show categoryRank;
 import 'package:couple_planner/features/recipes/widgets/ingredient_row_tile.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Immutable snapshot of a recipe ingredient used to (pre)load the shopping
 /// list dialog: id, localised name, base quantities, default add flag and
@@ -47,12 +49,9 @@ class AddToShoppingListDialog extends StatefulWidget {
   final DocumentReference<Map<String, dynamic>> group;
   final String recipeId;
   final DocumentReference<Map<String, dynamic>> planRef;
-  final int recipeServings;
-  // The recipe's own base serving count that its ingredient quantities are
-  // calibrated to. Kept as a separate double from [recipeServings] (an int,
-  // used only to seed the selector) because a recipe can have a fractional
-  // base like 0.5 — flooring that to an int before scaling would silently
-  // double every quantity.
+  // How many servings the recipe's stored amounts are for. A double: a base
+  // like 0.5 is real, and rounding it before scaling would double every amount.
+  // The selector starts at it, rounded to a whole count of at least 1.
   final double baseServings;
   final List<IngPreload> preloadedRows;
 
@@ -61,7 +60,6 @@ class AddToShoppingListDialog extends StatefulWidget {
     required this.group,
     required this.recipeId,
     required this.planRef,
-    required this.recipeServings,
     required this.baseServings,
     required this.preloadedRows,
   });
@@ -73,7 +71,7 @@ class AddToShoppingListDialog extends StatefulWidget {
 class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
   bool saving = false;
   late final int _initialServings =
-      widget.recipeServings < 1 ? 1 : widget.recipeServings;
+      widget.baseServings < 1 ? 1 : widget.baseServings.round();
   late int servings = _initialServings;
   final List<_IngRow> _rows = [];
 
@@ -174,7 +172,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
       final description = (ing.data()['description'] ?? '').toString();
 
       final ingDoc =
-      await FirebaseFirestore.instance.collection('ingredients').doc(id).get();
+      await firestore.collection('ingredients').doc(id).get();
       final ingData = ingDoc.data();
       final category = (ingData?['category'] ?? '').toString();
       final rawUnit = (ingData?['defaultUnit'] ?? '').toString();
@@ -226,15 +224,8 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
   }
 
   void _rescale() {
-    // Guard against only a genuinely invalid (zero/negative) base — a
-    // fractional base like 0.5 is real and must not be rounded up to 1,
-    // or every quantity would be scaled by half of what it should be.
-    final base = widget.baseServings <= 0 ? 1.0 : widget.baseServings;
-    final ratio = servings / base;
     for (final row in _rows) {
-      row.cur = row.base.map(
-            (k, v) => MapEntry(k, v == null ? null : ((v * ratio) * 100).round() / 100.0),
-      );
+      row.cur = scaleQuantity(row.base, widget.baseServings, servings.toDouble());
     }
   }
 
@@ -266,7 +257,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     ]);
 
     // Apply every shopping-list write and the plan update as one atomic batch.
-    final batch = FirebaseFirestore.instance.batch();
+    final batch = firestore.batch();
     final itemIds = <String>[];
     final quantities = <Map<String, num>>[];
     for (int i = 0; i < pending.length; i++) {

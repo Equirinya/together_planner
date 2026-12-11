@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:animations/animations.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,6 +10,7 @@ import 'package:couple_planner/features/recipes/pages/recipe_detail.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_card.dart' show RecipeCard;
 import 'package:couple_planner/features/recipes/services/copy_group_recipe.dart';
 import 'package:couple_planner/features/recipes/services/delete_recipe.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Browses another group's recipes (as a recipe viewer) and lets the user add
 /// any of them to their own active group. A filled round check marks recipes
@@ -31,8 +31,8 @@ class SharedRecipesPage extends StatefulWidget {
 }
 
 class _SharedRecipesPageState extends State<SharedRecipesPage> {
-  final _db = FirebaseFirestore.instance;
-  final String _uid = FirebaseAuth.instance.currentUser!.uid;
+  final _db = firestore;
+  final String _uid = auth.currentUser!.uid;
 
   String? _destGroupId;
   List<String> _memberGroupIds = [];

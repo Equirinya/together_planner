@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -10,6 +9,7 @@ import 'package:couple_planner/features/groups/invite_links.dart' as invites;
 import 'package:couple_planner/core/widgets/load_builders.dart';
 import 'package:couple_planner/features/auth/pages/onboarding_page.dart' show kOnboardingFeatures, FeatureSpec;
 import 'package:couple_planner/features/money/services/money_format.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Shows the invite-type picker and, if confirmed, creates and shares the link.
 /// Can be called from any page that knows the [groupId].
@@ -19,10 +19,10 @@ Future<void> showGroupInvitePicker(BuildContext context, String groupId) async {
     builder: (context) => const _InviteTypeDialog(),
   );
   if (recipeViewer == null || !context.mounted) return;
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = auth.currentUser?.uid;
   if (uid == null) return;
   try {
-    final db = FirebaseFirestore.instance;
+    final db = firestore;
     final ref = db.collection('groups').doc(groupId).collection('invites').doc();
     await ref.set({
       'createdAt': FieldValue.serverTimestamp(),
@@ -53,10 +53,10 @@ Future<void> showGroupInvitePicker(BuildContext context, String groupId) async {
 /// invite-type picker. Used by the recipe-viewer education hint so the user can
 /// invite a viewer in one tap instead of sharing single recipes repeatedly.
 Future<void> shareRecipeViewerInvite(BuildContext context, String groupId) async {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = auth.currentUser?.uid;
   if (uid == null) return;
   try {
-    final db = FirebaseFirestore.instance;
+    final db = firestore;
     final ref = db.collection('groups').doc(groupId).collection('invites').doc();
     await ref.set({
       'createdAt': FieldValue.serverTimestamp(),
@@ -156,8 +156,8 @@ class GroupSettingsPage extends StatefulWidget {
 }
 
 class _GroupSettingsPageState extends State<GroupSettingsPage> {
-  final _db = FirebaseFirestore.instance;
-  final String _uid = FirebaseAuth.instance.currentUser!.uid;
+  final _db = firestore;
+  final String _uid = auth.currentUser!.uid;
 
   StreamSubscription? _groupSub;
   StreamSubscription? _membersSub;
@@ -731,7 +731,7 @@ class _Username extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LoadDocumentBuilder(
-      docRef: FirebaseFirestore.instance.collection('users_public').doc(uid),
+      docRef: firestore.collection('users_public').doc(uid),
       builder: (data) => Text((data['username'] ?? 'Member').toString()),
     );
   }

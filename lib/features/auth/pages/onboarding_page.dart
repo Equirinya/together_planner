@@ -21,6 +21,7 @@ import 'package:couple_planner/features/settings/dietary_preferences.dart';
 import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/firebase_options.dart';
 import 'package:couple_planner/features/auth/widgets/auth_form.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 // Hosted on GitHub Pages (see /docs). jekyll-relative-links serves these as .html.
 const String _termsUrl = 'https://equirinya.github.io/together_planner/terms.html';
@@ -129,7 +130,7 @@ class _WelcomePageState extends State<WelcomePage> {
       _joinInvite = true;
       if (!committedToGroup) _joinOnly = true;
     });
-    if (!_loading && FirebaseAuth.instance.currentUser != null) _finish();
+    if (!_loading && auth.currentUser != null) _finish();
   }
 
   @override
@@ -158,8 +159,8 @@ class _WelcomePageState extends State<WelcomePage> {
 
   void _goLogin() {
     _authSub?.cancel();
-    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) async {
-      if (FirebaseAuth.instance.currentUser != null) {
+    _authSub = auth.authStateChanges().listen((user) async {
+      if (auth.currentUser != null) {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('userCreated', true);
         _authSub?.cancel();
@@ -180,7 +181,7 @@ class _WelcomePageState extends State<WelcomePage> {
       return 'Please enter your password.';
     }
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(email: email, password: password);
+      await auth.signInWithEmailAndPassword(email: email, password: password);
     } on FirebaseAuthException catch (e) {
       switch (e.code) {
         case 'user-not-found':
@@ -307,10 +308,10 @@ class _WelcomePageState extends State<WelcomePage> {
   /// disabled share button) if this fails.
   Future<void> _prepareInviteLink() async {
     final groupId = _newGroupId;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (groupId == null || uid == null) return;
     try {
-      final ref = FirebaseFirestore.instance
+      final ref = firestore
           .collection('groups')
           .doc(groupId)
           .collection('invites')
@@ -371,7 +372,6 @@ class _WelcomePageState extends State<WelcomePage> {
       await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     }
 
-    final auth = FirebaseAuth.instance;
 
     // Default flow: no email/password. Create a throwaway anonymous account the
     // user can later upgrade (add an email + password) from the profile page.
@@ -402,7 +402,7 @@ class _WelcomePageState extends State<WelcomePage> {
     }
     if (uid == null) return 'Could not complete sign up. Please try again.';
 
-    final db = FirebaseFirestore.instance;
+    final db = firestore;
     final username = _usernameCtrl.text.trim();
 
     // Name is display-only now: no usernames directory claim, no uniqueness.

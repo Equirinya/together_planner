@@ -7,6 +7,7 @@ import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/models/split_mode.dart';
 import 'package:couple_planner/features/money/pages/add_expense_page.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 /// One expense or recorded payment in full.
 ///
@@ -71,7 +72,7 @@ class EntryDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(_isSettlement ? 'Payment' : 'Expense')),
-      body: Column(
+      body: ReadableWidth(child: Column(
         children: [
           Expanded(
             child: ListView(
@@ -122,7 +123,7 @@ class EntryDetailPage extends StatelessWidget {
           ),
           if (_canEdit) _actionBar(context),
         ],
-      ),
+      )),
     );
   }
 

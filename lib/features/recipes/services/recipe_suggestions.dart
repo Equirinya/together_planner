@@ -10,6 +10,7 @@ import 'package:couple_planner/features/recipes/pages/recipe_page.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/settings/dietary_preferences.dart' show canonicalDietaryLabel, dietarySynonyms;
+import 'package:couple_planner/core/firebase.dart';
 
 /// Ranking of the group's own recipes (via the cooking-plan usage history)
 /// and generation of search-time suggestions (public recipe matches + AI name
@@ -398,10 +399,6 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
 
   // ── AI suggestions ─────────────────────────────────────────────────────────
 
-  static final _urlRe = RegExp(r'https?://\S+', caseSensitive: false);
-
-  String? extractUrl(String s) => _urlRe.firstMatch(s)?.group(0);
-
   /// Whether AI name/url idea tiles may be generated or shown at all: the
   /// user's plan must include search ideas, and they must still have
   /// generation quota left. Dragging/tapping such a tile triggers a real
@@ -446,7 +443,14 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
       if (url != null) {
         setState(() {
           suggestions = [
-            RecipeSuggestion(kind: SuggestionKind.url, title: '', url: url, loading: true),
+            RecipeSuggestion(
+              kind: SuggestionKind.url,
+              title: '',
+              url: url,
+              // Text typed next to the link is the user's request for it.
+              prompt: q.replaceFirst(url, '').trim(),
+              loading: true,
+            ),
           ];
           publicSuggestions = [];
           suggestionsLoading = false;
@@ -551,7 +555,7 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
     }.toList();
     if (tokens.isEmpty) return const [];
     try {
-      final snap = await FirebaseFirestore.instance
+      final snap = await firestore
           .collection('recipe_idea_cache')
           .where('searchTokens', arrayContainsAny: tokens.take(10).toList())
           .limit(20)
@@ -640,7 +644,7 @@ mixin RecipeSuggestionsMixin on State<RecipePage> {
       if (tokens.isEmpty) return [];
       final lang = LanguageService.instance.code.value;
       final tokenSet = tokens.toSet();
-      final col = FirebaseFirestore.instance
+      final col = firestore
           .collection('public_recipes')
           .where('searchTokens', arrayContainsAny: tokens.take(10).toList())
           .orderBy(FieldPath.documentId);

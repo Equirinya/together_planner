@@ -7,6 +7,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 
 import 'package:couple_planner/features/ingredients/models/ingredients.dart';
 import 'package:couple_planner/features/ingredients/ingredient_parser.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 const String _kFunctionsRegion = 'europe-west1';
 const String _kResolveFn = 'ingredients-resolveShoppingItem';
@@ -38,7 +39,7 @@ class IngredientIndex extends ChangeNotifier {
   static final IngredientIndex instance = IngredientIndex._();
 
   CollectionReference<Map<String, dynamic>> get _col =>
-      FirebaseFirestore.instance.collection('ingredients');
+      firestore.collection('ingredients');
 
   final Map<String, List<MatchedIngredient>> _results = {}; // key: lang|query
   final Set<String> _serverFresh = {}; // keys already server-confirmed this session
@@ -115,7 +116,9 @@ class IngredientIndex extends ChangeNotifier {
   /// `suggest: false` one is only accepted once every shorter candidate has
   /// been tried — so "Kühlschrank" resolves to the fridge, while "Kühl" prefers
   /// anything shoppable it can find first.
-  Future<String> resolveByName(String displayName, String lang) async {
+  /// With [useFunction] false nothing is asked of the cloud function, and an
+  /// unmatched name comes back as [kPendingIngredient].
+  Future<String> resolveByName(String displayName, String lang, {bool useFunction = true}) async {
     String? weakFallback;
     for (final cand in subsetCandidates(displayName)) {
       final matches = await match(cand, lang, includeUnsuggested: true);
@@ -126,6 +129,7 @@ class IngredientIndex extends ChangeNotifier {
       weakFallback ??= matches.first.id;
     }
     if (weakFallback != null) return weakFallback;
+    if (!useFunction) return kPendingIngredient;
     try {
       final fromFn = await resolveViaFunction(displayName, lang);
       final id = fromFn.isEmpty ? '' : fromFn.first.ingredientId;
@@ -260,11 +264,17 @@ final Set<String> _resolvingPending = {};
 /// list snapshot listener so items pending from a previous session (or added
 /// by the other user) get resolved too. Safe to call repeatedly.
 ///
+/// With [useFunction] false only the local match is tried and an unmatched
+/// item is left pending. Shopping-list items use that while they are new: the
+/// `resolvePendingShoppingItem` trigger resolves them on the server, even when
+/// the app is closed, so asking the function as well would do the work twice.
+///
 /// ⚠ Requires "ingredientId" in the update rule's changedKeys().hasOnly([...]).
 Future<void> resolvePendingItem(
     DocumentReference<Map<String, dynamic>> ref,
     String displayName,
-    String lang) async {
+    String lang,
+    {bool useFunction = true}) async {
   if (!_resolvingPending.add(ref.id)) return;
   try {
     // The item's stored displayName and quantity are authoritative — a name may
@@ -272,7 +282,8 @@ Future<void> resolvePendingItem(
     // 630"), not an amount — so resolution only fills in the ingredientId (and
     // category), leaving name and quantity untouched. resolveByName already
     // tries progressively shorter substrings, so the full name still matches.
-    final id = await IngredientIndex.instance.resolveByName(displayName, lang);
+    final id = await IngredientIndex.instance.resolveByName(displayName, lang, useFunction: useFunction);
+    if (id == kPendingIngredient) return;
     final updates = <String, dynamic>{
       'ingredientId': id,
     };

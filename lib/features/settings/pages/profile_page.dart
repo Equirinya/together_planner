@@ -7,6 +7,7 @@ import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/features/ai/pages/ai_plan_page.dart';
 import 'package:couple_planner/features/auth/widgets/auth_form.dart';
 import 'package:couple_planner/features/groups/invite_links.dart' as account;
+import 'package:couple_planner/core/firebase.dart';
 
 /// Profile & account management. Lets the user change the name others see and —
 /// for the default anonymous accounts — upgrade to a real email + password
@@ -20,7 +21,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  final _db = FirebaseFirestore.instance;
+  final _db = firestore;
 
   final TextEditingController _nameCtrl = TextEditingController();
   String _initialName = '';
@@ -49,7 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
     super.dispose();
   }
 
-  User? get _user => FirebaseAuth.instance.currentUser;
+  User? get _user => auth.currentUser;
 
   bool get _isAnonymous => _user?.isAnonymous ?? true;
 
@@ -193,7 +194,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       ),
     );
-    if (confirmed == true) await FirebaseAuth.instance.signOut();
+    if (confirmed == true) await auth.signOut();
   }
 
   Future<void> _deleteAccount() async {
@@ -252,7 +253,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     try {
       await account.deleteAccount(deleteOwnedRecipes: deleteRecipes);
-      await FirebaseAuth.instance.signOut();
+      await auth.signOut();
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       Navigator.pop(context); // dismiss the progress indicator
@@ -399,7 +400,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
   /// Links the entered credential onto the current anonymous user, keeping the
   /// same uid. Returns `null` on success or a user-facing error message.
   Future<String?> _link(String email, String password) async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = auth.currentUser;
     if (user == null) return 'Please restart the app and try again.';
     try {
       final cred = EmailAuthProvider.credential(email: email, password: password);

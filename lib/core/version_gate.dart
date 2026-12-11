@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Fallback store links, used when `config/app` doesn't override them.
 const String _kIosAppId = '6758244336';
@@ -79,7 +80,7 @@ class _VersionGateState extends State<VersionGate> {
   }
 
   void _watchConfig() {
-    _configSub = FirebaseFirestore.instance
+    _configSub = firestore
         .collection('config')
         .doc('app')
         .snapshots()

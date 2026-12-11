@@ -11,6 +11,7 @@ import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/models/split_mode.dart';
 import 'package:couple_planner/features/money/services/split_calculator.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 /// Create or edit one expense.
 ///
@@ -516,7 +517,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
       // scroll view inside the body means it rides the shrinking viewport
       // instead, landing directly above the keyboard on every platform
       // (Scaffold.resizeToAvoidBottomInset is on by default).
-      body: Column(
+      body: ReadableWidth(child: Column(
         children: [
           Expanded(
             child: ListView(
@@ -573,7 +574,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
           ),
           _actionBar(problem),
         ],
-      ),
+      )),
     );
   }
 

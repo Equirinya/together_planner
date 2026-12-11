@@ -7,6 +7,7 @@ import 'package:couple_planner/core/widgets/storage_image.dart';
 import 'package:couple_planner/features/ingredients/models/ingredients.dart' show kPendingIngredient, kUnknownIngredient;
 import 'package:couple_planner/features/recipes/models/recipe_category.dart';
 import 'package:couple_planner/features/recipes/pages/recipe_detail.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Lists every generated public recipe (global, server-managed), newest
 /// first, for moderation by users with `editPublicRecipes`. Tapping one opens
@@ -66,7 +67,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
-    var query = FirebaseFirestore.instance
+    var query = firestore
         .collection('public_recipes')
         .orderBy('createdAt', descending: true)
         .limit(_pageSize);
@@ -385,7 +386,7 @@ class _ResolveIngredientsButtonState extends State<_ResolveIngredientsButton> {
   Future<void> _checkUnresolved() async {
     if (mounted) setState(() => _checking = true);
     try {
-      final snap = await FirebaseFirestore.instance
+      final snap = await firestore
           .collection('public_recipes')
           .doc(widget.recipeId)
           .collection('ingredients')

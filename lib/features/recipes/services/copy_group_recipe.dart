@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Largest recipe image we are willing to pull down and re-upload.
 const int _kMaxImageBytes = 20 * 1024 * 1024;
@@ -16,7 +17,7 @@ Future<String> copyGroupRecipe({
   required String sourceRecipeId,
   required String uid,
 }) async {
-  final db = FirebaseFirestore.instance;
+  final db = firestore;
   final sourceRef = db.doc('groups/$sourceGroupId/recipes/$sourceRecipeId');
   final sourceSnap = await sourceRef.get();
   if (!sourceSnap.exists) throw StateError('Recipe not found.');

@@ -3,12 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:couple_planner/core/widgets/load_builders.dart';
 import 'package:couple_planner/features/recipes/pages/shared_recipes_page.dart';
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Shown as a full-bleed overlay behind the search bar once the recipes
 /// stream has confirmed the group has no recipes and the user isn't
@@ -106,7 +106,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
       color: hintColor,
       fontStyle: FontStyle.italic,
     );
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     // Reserve space at the bottom for the search bar/+ button row so the
     // message and arrow never sit underneath it.
     const bottomReserved = 76.0;
@@ -179,7 +179,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
                   ],
                   if (uid != null)
                     FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      future: FirebaseFirestore.instance
+                      future: firestore
                           .collection('users')
                           .doc(uid)
                           .collection('groups')
@@ -260,7 +260,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
               ListTile(
                 leading: const Icon(Icons.group_outlined),
                 title: LoadDocumentBuilder(
-                  docRef: FirebaseFirestore.instance.collection('groups').doc(id),
+                  docRef: firestore.collection('groups').doc(id),
                   builder: (data) => Text((data['name'] ?? 'Group').toString()),
                 ),
                 onTap: () => Navigator.pop(context, id),

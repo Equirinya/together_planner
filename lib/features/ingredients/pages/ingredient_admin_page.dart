@@ -8,9 +8,10 @@ import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/ingredients/models/categories.dart' show kCategories;
 import 'package:couple_planner/features/ingredients/services/units_cache.dart' show UnitsCache;
 import 'package:couple_planner/features/ingredients/widgets/avatar.dart' show Avatar;
+import 'package:couple_planner/core/firebase.dart';
 
 DocumentReference<Map<String, dynamic>> _ingRef(String id) =>
-    FirebaseFirestore.instance.collection('ingredients').doc(id);
+    firestore.collection('ingredients').doc(id);
 
 Future<bool> _confirmDelete(BuildContext context, String id) async {
   final ok = await showDialog<bool>(
@@ -125,7 +126,7 @@ class _IngredientAdminPageState extends State<IngredientAdminPage> {
   Future<void> _loadMore() async {
     if (_loading || !_hasMore) return;
     setState(() => _loading = true);
-    var query = FirebaseFirestore.instance
+    var query = firestore
         .collection('ingredients')
         .orderBy('createdAt', descending: true)
         .limit(_pageSize);

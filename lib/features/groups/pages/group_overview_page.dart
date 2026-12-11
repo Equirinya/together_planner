@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 
@@ -16,6 +15,7 @@ import 'package:couple_planner/features/settings/pages/ai_usage_overview_page.da
 import 'package:couple_planner/features/settings/pages/dietary_preferences_page.dart';
 import 'package:couple_planner/features/settings/pages/profile_page.dart';
 import 'package:couple_planner/features/settings/pages/settings_page.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Lists the groups the user belongs to: tap to make one active, open its
 /// settings, or create a new group.
@@ -44,7 +44,7 @@ class GroupOverviewPage extends StatefulWidget {
 }
 
 class _GroupOverviewPageState extends State<GroupOverviewPage> {
-  final _db = FirebaseFirestore.instance;
+  final _db = firestore;
   late List<String> _groupIds;
   StreamSubscription? _groupsSub;
 
@@ -52,7 +52,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
   void initState() {
     super.initState();
     _groupIds = List<String>.from(widget.groupIds);
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid != null) {
       _groupsSub = _db
           .collection('users')
@@ -210,7 +210,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
   /// A section listing the groups whose recipes the user may view (shown only
   /// when non-empty). Tapping one opens its recipes to browse and add.
   List<Widget> _buildRecipeViewerSection() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return const [];
     return [
       StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(

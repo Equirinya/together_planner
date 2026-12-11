@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 
 /// What the user chose in the create-recipe menu.
@@ -16,16 +17,20 @@ class CreateRecipeResult {
 /// creation (from a photo or from text/a link) is offered underneath as a
 /// secondary option, only when the user's plan allows recipe generation.
 class CreateRecipeSheet extends StatefulWidget {
-  const CreateRecipeSheet({super.key, required this.access});
+  const CreateRecipeSheet({super.key, required this.access, this.initialText = ''});
 
   final AiAccess access;
+
+  /// What was typed in the recipe search, so a search with no match can become
+  /// the new recipe's name (or its AI prompt) without typing it again.
+  final String initialText;
 
   @override
   State<CreateRecipeSheet> createState() => _CreateRecipeSheetState();
 }
 
 class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initialText.trim());
   String? _textError;
 
   @override
@@ -60,6 +65,10 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
     final insets = MediaQuery.of(context).viewInsets.bottom;
+    final canUseAi = widget.access.canGenerateRecipes && AiFeatureSettings.generationEnabled.value;
+    // A pasted link turns the sheet into a single "from website" button: a
+    // blank recipe named after a URL is never what was meant.
+    final hasLink = canUseAi && extractUrl(_controller.text) != null;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + insets),
@@ -73,57 +82,43 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
             controller: _controller,
             autofocus: true,
             textInputAction: TextInputAction.done,
-            onChanged: (_) {
-              if (_textError != null) setState(() => _textError = null);
-            },
-            onSubmitted: (_) => _createBlank(),
+            // Rebuilt on every change so the buttons follow a pasted link.
+            onChanged: (_) => setState(() => _textError = null),
+            onSubmitted: (_) =>
+                hasLink ? _createWithAi(CreateRecipeType.text) : _createBlank(),
             decoration: InputDecoration(
-              labelText: 'Name',
+              labelText: canUseAi ? 'Name, idea or link' : 'Name',
               hintText: "e.g. Grandma's lasagna",
               errorText: _textError,
             ),
           ),
           const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: _createBlank,
-            icon: const Icon(Icons.add),
-            label: const Text('Create recipe'),
-          ),
-          if (widget.access.canGenerateRecipes && AiFeatureSettings.generationEnabled.value) ...[
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                Expanded(child: Divider(color: cs.outlineVariant)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'or use AI',
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: cs.onSurfaceVariant),
-                  ),
-                ),
-                Expanded(child: Divider(color: cs.outlineVariant)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (!widget.access.hasGenerationQuota)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  "You've used all your AI generations for this month.",
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: cs.onSurfaceVariant),
-                ),
+          if (canUseAi && !widget.access.hasGenerationQuota)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                "You've used all your AI generations for this month.",
+                style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
+            ),
+          // A link: one button, the recipe comes from the page.
+          if (hasLink)
+            FilledButton.icon(
+              onPressed: widget.access.hasGenerationQuota
+                  ? () => _createWithAi(CreateRecipeType.text)
+                  : null,
+              icon: const Icon(Icons.public),
+              label: const Text('Create recipe from website'),
+            )
+          // Otherwise the typed text either names an empty recipe or is what
+          // the AI writes one from, side by side; photos go under the AI one.
+          else if (canUseAi) ...[
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: widget.access.hasGenerationQuota
-                        ? () => _createWithAi(CreateRecipeType.photo)
-                        : null,
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('From photos'),
+                  child: FilledButton(
+                    onPressed: _createBlank,
+                    child: const Text('Create empty recipe', textAlign: TextAlign.center),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -133,12 +128,33 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                         ? () => _createWithAi(CreateRecipeType.text)
                         : null,
                     icon: const Icon(Icons.auto_awesome_outlined),
-                    label: const Text('From text'),
+                    label: const Text('Create with AI', textAlign: TextAlign.center),
                   ),
                 ),
               ],
             ),
-          ],
+            const SizedBox(height: 4),
+            // Under "Create with AI", as its other way in: from photos.
+            Row(
+              children: [
+                const Spacer(),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: widget.access.hasGenerationQuota
+                        ? () => _createWithAi(CreateRecipeType.photo)
+                        : null,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('From photos'),
+                  ),
+                ),
+              ],
+            ),
+          ] else
+            FilledButton(
+              onPressed: _createBlank,
+              child: const Text('Create empty recipe'),
+            ),
         ],
       ),
     );

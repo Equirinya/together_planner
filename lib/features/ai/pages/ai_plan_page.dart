@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Shows the signed-in user their current AI plan: the tier they're on, how
 /// much of their monthly generation quota is left, and the full feature/tier
@@ -25,14 +25,14 @@ class AiPlanPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
 
     return Scaffold(
       appBar: AppBar(title: const Text('AI plan')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: uid == null
             ? null
-            : FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+            : firestore.collection('users').doc(uid).snapshots(),
         builder: (context, snapshot) {
           final access = AiAccess.fromUserData(snapshot.data?.data());
           return ListView(

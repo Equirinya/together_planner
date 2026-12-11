@@ -1,7 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Per-category push notification opt-outs.
 ///
@@ -97,9 +96,9 @@ class NotificationFeatureSettings {
   /// Mirrors the whole map onto the user profile. No-op while signed out; the
   /// next [syncFromUserDoc] after sign-in backfills it.
   static Future<void> _pushToFirestore() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return;
-    await FirebaseFirestore.instance
+    await firestore
         .collection('users')
         .doc(uid)
         .update({kFirestoreField: toMap()}).catchError((_) {});

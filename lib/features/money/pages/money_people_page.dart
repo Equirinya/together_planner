@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:couple_planner/features/money/money_context.dart';
 import 'package:couple_planner/features/money/models/money_person.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 /// Who can appear on an expense: the group's members, plus placeholders for
 /// people who have no account yet.
@@ -144,7 +145,7 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
         icon: const Icon(Icons.person_add_alt),
         label: const Text('Add person'),
       ),
-      body: ListView(
+      body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: [
           const _Header('Members'),
@@ -167,7 +168,7 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
             ),
           for (final person in ghosts) _personTile(person),
         ],
-      ),
+      )),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:couple_planner/features/recipes/services/adopt_public_recipe.dar
 import 'package:couple_planner/features/recipes/services/meal_plan_service.dart';
 import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
 import 'package:couple_planner/features/recipes/widgets/meal_plan_widgets.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Read-only recipe preview, shown from a proposed meal-plan day or a swipe
 /// card so people can check what a dish actually is before deciding. Shared by
@@ -190,7 +191,7 @@ void openOwnRecipePreview(
   String? image,
 }) {
   final recipeDoc = source == MealPlanSource.newIdea
-      ? FirebaseFirestore.instance.collection('public_recipes').doc(recipeId)
+      ? firestore.collection('public_recipes').doc(recipeId)
       : groupDoc.collection('recipes').doc(recipeId);
   _showSheet(
     context,

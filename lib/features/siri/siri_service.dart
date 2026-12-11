@@ -29,6 +29,7 @@ import 'package:intelligence/intelligence.dart';
 import 'package:intelligence/model/representable.dart';
 
 import 'package:couple_planner/core/language.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Add free text to the shopping list. Suffix is the spoken item, so the whole
 /// payload reads `shopping:2 litres milk`.
@@ -130,7 +131,7 @@ class SiriService {
       return;
     }
 
-    final group = FirebaseFirestore.instance.collection('groups').doc(groupId);
+    final group = firestore.collection('groups').doc(groupId);
     // From the start of today rather than `now`, so a meal planned for this
     // evening doesn't drop off the moment the app is opened after it.
     final now = DateTime.now();

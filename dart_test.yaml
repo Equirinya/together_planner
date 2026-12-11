@@ -1,0 +1,3 @@
+tags:
+  golden:
+    skip: "Screenshots, redrawn on demand: flutter test test/golden --tags golden --run-skipped --update-goldens"

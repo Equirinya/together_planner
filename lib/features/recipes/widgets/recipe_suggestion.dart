@@ -19,11 +19,16 @@ enum SuggestionKind {
 
 /// A single search suggestion. Mutable because a link's title and loading flag
 /// are filled in asynchronously after the tile first appears.
+/// The first web link in [s], or null.
+String? extractUrl(String s) =>
+    RegExp(r'https?://\S+', caseSensitive: false).firstMatch(s)?.group(0);
+
 class RecipeSuggestion {
   RecipeSuggestion({
     required this.kind,
     required this.title,
     this.url,
+    this.prompt = '',
     this.publicId,
     this.publicImage,
     this.loading = false,
@@ -32,6 +37,9 @@ class RecipeSuggestion {
   final SuggestionKind kind;
   String title;
   final String? url;
+  /// For a link: what the user typed next to it ("make it vegan"), sent to the
+  /// generation as their request. Empty when there was nothing else.
+  final String prompt;
   final String? publicId;
   final String? publicImage;
   bool loading;

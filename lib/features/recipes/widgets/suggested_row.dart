@@ -12,6 +12,7 @@ import 'package:couple_planner/features/recipes/pages/recipe_detail.dart';
 import 'package:couple_planner/features/recipes/services/recipe_suggestions.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// SharedPreferences keys backing the per-user dismissal state of the
 /// "suggested for you" row. Public so the settings page's "reset dismissed
@@ -106,7 +107,7 @@ mixin SuggestedRowMixin on RecipeSuggestionsMixin {
   /// down so they resurface less often, without affecting other members.
   Future<void> loadSuggestedRow() async {
     try {
-      final col = FirebaseFirestore.instance.collection('public_recipes');
+      final col = firestore.collection('public_recipes');
       final now = DateTime.now();
       final dayKey = '${now.year}-${now.month}-${now.day}';
       // A group with no recipes and no cooking plans yet has no usage signal to

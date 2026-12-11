@@ -18,8 +18,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 // =============================================================================
 // Page
@@ -35,7 +36,7 @@ class ShoppingListPage extends StatefulWidget {
 
 class _ShoppingListPageState extends State<ShoppingListPage>
     with WidgetsBindingObserver {
-  final _db = FirebaseFirestore.instance;
+  final _db = firestore;
 
   late final String _lang;
 
@@ -259,13 +260,19 @@ class _ShoppingListPageState extends State<ShoppingListPage>
       // in front of the user (see _recordSeen).
       _recordSeen();
       // Resolve any pending items (new arrivals and pre-existing ones).
-      // De-duplication is handled inside resolvePendingItem.
+      // De-duplication is handled inside resolvePendingItem. New items are
+      // resolved on the server, so only a local match is tried for them; one
+      // still pending after a minute (the trigger failed, or it predates it)
+      // gets the cloud function as before.
       for (final item in _currentItems) {
         if (item['ingredientId'] == kPendingIngredient) {
+          final createdAt = (item['createdAt'] as Timestamp?)?.toDate();
           resolvePendingItem(
             _listRef.doc(item['id'] as String),
             (item['displayName'] ?? '').toString(),
             _lang,
+            useFunction: createdAt != null &&
+                DateTime.now().difference(createdAt) > const Duration(minutes: 1),
           );
         }
       }
@@ -451,7 +458,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
 
     const showHeaders = true;
 
-    return Stack(
+    return ReadableWidth(child: Stack(
       children: [
         Positioned.fill(
           child: display.isEmpty
@@ -507,7 +514,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
             ),
           ),
       ],
-    );
+    ));
   }
 
   /// A category header, which shrinks away in step with its last item: it
@@ -958,8 +965,8 @@ class _RecipeSourcesDialog extends StatelessWidget {
   /// Resolves each contributing uid to its public username. The signed-in user
   /// is shown as "You" without a lookup.
   Future<List<_ManualSource>> _loadManual() async {
-    final me = FirebaseAuth.instance.currentUser?.uid;
-    final db = FirebaseFirestore.instance;
+    final me = auth.currentUser?.uid;
+    final db = firestore;
     final entries = manual.entries.toList();
     return Future.wait(entries.map((e) async {
       if (e.key == me) {
@@ -976,7 +983,7 @@ class _RecipeSourcesDialog extends StatelessWidget {
   }
 
   Future<List<_RecipeSource>> _load() async {
-    final db = FirebaseFirestore.instance;
+    final db = firestore;
     final group = db.collection('groups').doc(groupId);
     final plansSnap = await group
         .collection('cooking_plan')

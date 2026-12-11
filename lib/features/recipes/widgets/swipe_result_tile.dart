@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import 'package:couple_planner/core/date_utils.dart';
 import 'package:couple_planner/core/widgets/load_builders.dart';
 import 'package:couple_planner/core/widgets/storage_image.dart';
 import 'package:couple_planner/features/recipes/services/swipe_session_service.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Minimum height for a result row, so the list reads as a steady column of
 /// similar cards. Deliberately a *minimum*, not a fixed height: a two-line
@@ -416,7 +416,7 @@ class _MemberAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return LoadDocumentBuilder(
-      docRef: FirebaseFirestore.instance.collection('users_public').doc(uid),
+      docRef: firestore.collection('users_public').doc(uid),
       builder: (data) {
         final name = (data['username'] ?? '?').toString();
         final initial = name.isEmpty ? '?' : name.characters.first.toUpperCase();

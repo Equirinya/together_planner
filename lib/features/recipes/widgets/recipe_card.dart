@@ -305,13 +305,24 @@ class RecipeCard extends StatelessWidget {
               ),
               child: !cropContent
                   ? _content(context, color)
-                  : OverflowBox(
-                minWidth: fullContentWidth,
-                maxWidth: fullContentWidth,
-                minHeight: fullContentHeight,
-                maxHeight: fullContentHeight,
-                alignment: Alignment.center,
-                child: _content(context, color),
+                  : LayoutBuilder(
+                // Cropping is for the narrow peek columns at the carousel's
+                // edges. A card only a little narrower than the content (wide
+                // screens, landscape) fits it instead, or every title would
+                // lose its first letters.
+                builder: (context, constraints) {
+                  final width = constraints.maxWidth >= fullContentWidth * 0.8
+                      ? constraints.maxWidth
+                      : fullContentWidth;
+                  return OverflowBox(
+                    minWidth: width,
+                    maxWidth: width,
+                    minHeight: fullContentHeight,
+                    maxHeight: fullContentHeight,
+                    alignment: Alignment.center,
+                    child: _content(context, color),
+                  );
+                },
               ),
             ),
           ),

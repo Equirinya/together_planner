@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +6,7 @@ import 'package:couple_planner/core/widgets/storage_image.dart';
 import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/features/recipes/pages/shared_recipes_page.dart';
 import 'package:couple_planner/features/auth/pages/onboarding_page.dart' show kOnboardingFeatures, FeatureSpec;
+import 'package:couple_planner/core/firebase.dart';
 
 /// Landing screen shown when a user opens an invite link. It previews the group
 /// (name, features, members) without joining, then lets the user join.
@@ -353,7 +353,7 @@ class _RecipeCardsBackgroundState extends State<_RecipeCardsBackground> {
 
   Future<void> _load() async {
     try {
-      final snap = await FirebaseFirestore.instance
+      final snap = await firestore
           .collection('groups')
           .doc(widget.groupId)
           .collection('recipes')

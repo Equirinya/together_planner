@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import 'package:couple_planner/features/ingredients/models/ingredients.dart' show kPendingIngredient, kUnknownIngredient;
+import 'package:couple_planner/core/firebase.dart';
 
 /// Largest public image we are willing to pull down and re-upload.
 const int _kMaxImageBytes = 20 * 1024 * 1024;
@@ -28,7 +29,7 @@ class PublicRecipePreload {
 /// await the result on drop so that [adoptPublicRecipeFromPreload] can write to
 /// Firestore immediately.
 Future<PublicRecipePreload> preloadPublicRecipe(String publicRecipeId) async {
-  final db = FirebaseFirestore.instance;
+  final db = firestore;
   final publicRef = db.doc('public_recipes/$publicRecipeId');
 
   // Start ingredient fetch before awaiting the recipe doc so both run in parallel.
@@ -64,7 +65,7 @@ Future<({String recipeId, Future<void> imageUpload})> adoptPublicRecipeFromPrelo
   required String uid,
   required String lang,
 }) async {
-  final db = FirebaseFirestore.instance;
+  final db = firestore;
   final p = preload.data;
 
   final recipeRef = db.collection('groups/$groupId/recipes').doc();

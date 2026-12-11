@@ -1,9 +1,9 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import 'package:couple_planner/core/animated_background.dart';
 import 'package:couple_planner/features/auth/pages/onboarding_page.dart' show onboardingTheme, FeatureBubbleField, kOnboardingFeatures;
 import 'package:couple_planner/features/groups/invite_links.dart' show createGroup;
+import 'package:couple_planner/core/firebase.dart';
 
 /// Onboarding-styled screen for creating an additional group: the animated
 /// background and the floating feature bubbles, reused from onboarding. Pops
@@ -46,7 +46,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
   /// of which the old fire-and-forget version needed.
   Future<void> _create() async {
     if (_busy) return;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return;
     setState(() => _busy = true);
 

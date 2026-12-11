@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -25,6 +24,7 @@ import 'package:couple_planner/features/recipes/widgets/meal_plan_widgets.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_preview_sheet.dart';
 import 'package:couple_planner/features/settings/dietary_preferences.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Style presets a meal plan can be steered by, on top of dietary
 /// preferences. Deliberately overlaps the themes the public-recipe corpus is
@@ -292,10 +292,10 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
 
   Future<void> _load() async {
     final prefsFuture = SharedPreferences.getInstance();
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     final dietaryFuture = uid == null
         ? Future.value(<String>[])
-        : FirebaseFirestore.instance
+        : firestore
             .collection('users')
             .doc(uid)
             .get()
@@ -362,7 +362,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
   /// into the deck. Style and notes are deliberately not sent: they exist to
   /// steer generation, and there is nothing to steer here.
   Future<void> _startSwiping() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null || _starting) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_kPrefDays, _days);
@@ -516,7 +516,8 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          childAspectRatio: 1.05,
+          // Wider tiles in landscape, where the column is wide but short.
+          childAspectRatio: landscape ? 1.8 : 1.05,
           children: [
             for (final style in kMealPlanStyles)
               DietaryOptionButton(
@@ -549,7 +550,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
             uid: uid,
             checked: _participants.contains(uid),
             // The person setting this up is always in it.
-            locked: uid == FirebaseAuth.instance.currentUser?.uid,
+            locked: uid == auth.currentUser?.uid,
             onChanged: (v) => setState(() {
               v ? _participants.add(uid) : _participants.remove(uid);
             }),
@@ -686,7 +687,7 @@ class _ParticipantTile extends StatelessWidget {
                 Expanded(
                   child: LoadDocumentBuilder(
                     docRef:
-                        FirebaseFirestore.instance.collection('users_public').doc(uid),
+                        firestore.collection('users_public').doc(uid),
                     builder: (data) => Text(
                       locked
                           ? '${(data['username'] ?? 'Member')} (you)'
@@ -804,7 +805,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
   final Set<String> _shownLower = {};
 
   String get _lang => LanguageService.instance.code.value;
-  String get _uid => FirebaseAuth.instance.currentUser!.uid;
+  String get _uid => auth.currentUser!.uid;
   List<MealPlanSlot> get _activeSlots => (_slots ?? []).where((s) => !s.removed).toList();
 
   /// Whether the extra is part of this plan. [_extra] can be non-null with the
@@ -1663,7 +1664,7 @@ class _Thumbnail extends StatelessWidget {
     // until the plan is confirmed; only `own` slots are already a group
     // recipe (`images` list) at this point.
     final docRef = isNewIdea
-        ? FirebaseFirestore.instance.collection('public_recipes').doc(recipeId)
+        ? firestore.collection('public_recipes').doc(recipeId)
         : groupDoc.collection('recipes').doc(recipeId);
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
       stream: docRef.snapshots(),

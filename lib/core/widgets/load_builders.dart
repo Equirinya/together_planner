@@ -34,11 +34,12 @@ class LoadDocumentBuilder extends StatelessWidget {
         if (snapshot.hasError) {
           return const Icon(Icons.warning_rounded);
         }
-        if (!snapshot.hasData || snapshot.data == null) {
-          return const Icon(Icons.error_outline_rounded);
-        }
-        _memoryCache[docRef.path] = _CacheEntry(snapshot.data!.data()!, DateTime.now());
-        return builder(snapshot.data!.data()!);
+        // A missing document (say, a member without a public profile) has no
+        // data at all, which must not take the whole row down with it.
+        final data = snapshot.data?.data();
+        if (data == null) return const Icon(Icons.error_outline_rounded);
+        _memoryCache[docRef.path] = _CacheEntry(data, DateTime.now());
+        return builder(data);
       },
     );
   }

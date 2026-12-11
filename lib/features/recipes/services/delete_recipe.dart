@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Deleting a recipe and everything hanging off it.
 ///
@@ -39,9 +40,8 @@ Future<void> _deleteAll(
 Future<void> deleteGroupRecipe({
   required String groupId,
   required String recipeId,
-  FirebaseFirestore? firestore,
 }) async {
-  final db = firestore ?? FirebaseFirestore.instance;
+  final db = firestore;
   final groupRef = db.collection('groups').doc(groupId);
   final recipeRef = groupRef.collection('recipes').doc(recipeId);
 
@@ -63,9 +63,8 @@ Future<void> deleteGroupRecipe({
 /// Requires the caller to have `editPublicRecipes`.
 Future<void> deletePublicRecipe({
   required String publicRecipeId,
-  FirebaseFirestore? firestore,
 }) async {
-  final db = firestore ?? FirebaseFirestore.instance;
+  final db = firestore;
   final publicRef = db.collection('public_recipes').doc(publicRecipeId);
 
   final ings = await publicRef.collection('ingredients').get();

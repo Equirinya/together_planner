@@ -5,13 +5,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
+import 'package:couple_planner/features/recipes/servings.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_card.dart';
 import 'package:couple_planner/features/recipes/widgets/suggested_row.dart';
 import 'package:couple_planner/features/recipes/widgets/add_to_shopping_list_dialog.dart';
@@ -27,6 +27,7 @@ import 'package:couple_planner/features/settings/recipe_suggestion_notifier.dart
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/settings/recipe_feature_settings.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Lets a parent widget (the bottom-nav host) query whether the recipe page's
 /// search is currently active and clear it, so a system back press can close
@@ -135,7 +136,7 @@ class _RecipePageState extends State<RecipePage>
   bool get _showSwipeTile {
     final session = _swipeSession;
     if (session != null) {
-      return session.isParticipant(FirebaseAuth.instance.currentUser?.uid ?? '');
+      return session.isParticipant(auth.currentUser?.uid ?? '');
     }
     return RecipeFeatureSettings.swipeToPlanEnabled.value && recipes.isNotEmpty;
   }
@@ -330,7 +331,7 @@ class _RecipePageState extends State<RecipePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.controller?._clearSearch = _clearSearch;
-    groupDoc = FirebaseFirestore.instance.collection('groups').doc(widget.groupId);
+    groupDoc = firestore.collection('groups').doc(widget.groupId);
 
     final cookingPlanStream = groupDoc
         .collection('cooking_plan')
@@ -431,7 +432,7 @@ class _RecipePageState extends State<RecipePage>
     final prefs = await SharedPreferences.getInstance();
     _suggestionsEnabled = prefs.getBool('recipe_suggestions_enabled') ?? true;
     _suggestionsOnTop = prefs.getBool('recipe_suggestions_on_top') ?? false;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     // Fetch dietary prefs and the suggested row concurrently rather than
     // sequentially, so the row's own network round trips overlap the
     // preference read. `dietaryReady` hands the row that read, which it awaits
@@ -463,7 +464,7 @@ class _RecipePageState extends State<RecipePage>
   Future<void> _loadDietaryPreferences(String uid) async {
     try {
       final d =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
+          await firestore.collection('users').doc(uid).get();
       dietary = List<String>.from(d.data()?['dietaryPreferences'] ?? []);
     } catch (_) {}
   }
@@ -722,14 +723,15 @@ class _RecipePageState extends State<RecipePage>
     );
 
     if (data.reference.parent.id == 'recipes') {
-      final servings = (data.data()?['servings'] ?? 2) as num;
+      // A recipe without a count is planned for the default (see servings.dart).
+      final servings = amountsServingsOf(data.data());
       // Create the document reference synchronously and write without awaiting,
       // so the dialog can open immediately instead of waiting for the write.
       final planRef = groupDoc.collection('cooking_plan').doc();
       planRef.set({
         'recipe': data.id,
         'plannedFor': ts,
-        'servings': servings,
+        'servings': servingsForStore(servings),
       });
       // Note: we deliberately don't touch the recipe's `lastUsedAt` field
       // here. Ranking derives "last used" live from the cooking_plan
@@ -750,8 +752,7 @@ class _RecipePageState extends State<RecipePage>
               group: groupDoc,
               recipeId: data.id,
               planRef: planRef,
-              recipeServings: servings.round().clamp(1, 1 << 30),
-              baseServings: servings.toDouble(),
+              baseServings: servings,
               preloadedRows: rows,
             ),
           );
@@ -780,7 +781,7 @@ class _RecipePageState extends State<RecipePage>
     final snaps = await Future.wait([
       for (final id in itemIds) groupDoc.collection('shopping_list').doc(id).get(),
     ]);
-    final batch = FirebaseFirestore.instance.batch();
+    final batch = firestore.batch();
     for (int i = 0; i < snaps.length; i++) {
       final itemSnap = snaps[i];
       if (!itemSnap.exists) continue;
@@ -1239,7 +1240,7 @@ class _RecipePageState extends State<RecipePage>
                               showSwipe: _showSwipeTile,
                               showMealPlanner: _showMealPlannerTile,
                               swipeSession: _swipeSession,
-                              uid: FirebaseAuth.instance.currentUser?.uid,
+                              uid: auth.currentUser?.uid,
                               onTapMealPlanner: () => _openMealPlanFlow(day),
                               onTapSwipe: () => _openSwipeFlow(day),
                             ),

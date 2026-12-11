@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:couple_planner/features/ingredients/models/ingredients.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 // =============================================================================
 // Unit cache (snapshot listener serves the offline cache first → instant)
@@ -20,7 +21,7 @@ class UnitsCache {
   Future<void> ensureLoaded() async {
     if (_loaded) return;
     _loaded = true;
-    _sub ??= FirebaseFirestore.instance
+    _sub ??= firestore
         .collection('units')
         .snapshots()
         .listen(_apply, onError: (Object e) => debugPrint('Units cache listener error: $e'));

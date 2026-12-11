@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:couple_planner/core/widgets/storage_image.dart';
 import 'package:couple_planner/features/ingredients/models/ingredients.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 // =============================================================================
 // Avatar (shared by list rows and suggestion tiles)
@@ -39,7 +40,7 @@ class Avatar extends StatelessWidget {
     }
 
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
+      stream: firestore
           .collection('ingredients')
           .doc(ingredientId)
           .snapshots(),

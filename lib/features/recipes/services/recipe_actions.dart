@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -15,9 +14,11 @@ import 'package:couple_planner/features/recipes/services/adopt_public_recipe.dar
 import 'package:couple_planner/features/recipes/services/recipe_photos.dart';
 import 'package:couple_planner/features/recipes/services/recipe_suggestions.dart';
 import 'package:couple_planner/features/recipes/widgets/create_recipe_sheet.dart';
+import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/recipes/widgets/generating_dialog.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/ai/ai_errors.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Acting on suggestions (tap / drag to save / drag onto a day) and creating
 /// recipes (blank / text / photo / link) for the recipe page. Mixed into
@@ -83,7 +84,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
   }) => {
         'name': name,
         'description': '',
-        'creator': FirebaseAuth.instance.currentUser!.uid,
+        'creator': auth.currentUser!.uid,
         'createdAt': FieldValue.serverTimestamp(),
         'lastUsedAt': null,
         'preparationTime': 0,
@@ -134,6 +135,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     if (s.kind == SuggestionKind.url) {
       data['source'] = 'url';
       data['url'] = s.url;
+      if (s.prompt.isNotEmpty) data['prompt'] = s.prompt;
     } else {
       data['source'] = 'name';
       data['prompt'] = s.title;
@@ -170,7 +172,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
       return;
     }
 
-    if (s.kind == SuggestionKind.url && s.url != null) {
+    if (s.kind == SuggestionKind.url && s.url != null && s.prompt.isEmpty) {
       final existing = _findRecipeIdByUrl(s.url!);
       if (existing != null) {
         _pushDetail(existing);
@@ -303,7 +305,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
           groupId: widget.groupId,
           publicRecipeId: s.publicId!,
           preload: preload,
-          uid: FirebaseAuth.instance.currentUser!.uid,
+          uid: auth.currentUser!.uid,
           lang: LanguageService.instance.code.value,
         );
         _resolveAdoptedTile(key, result.recipeId);
@@ -442,7 +444,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
         groupId: widget.groupId,
         publicRecipeId: s.publicId!,
         preload: preload,
-        uid: FirebaseAuth.instance.currentUser!.uid,
+        uid: auth.currentUser!.uid,
         lang: LanguageService.instance.code.value,
       );
       recipeId = result.recipeId;
@@ -510,11 +512,19 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
   }
 
   Future<void> openCreateMenu() async {
+    // A link in the search bar needs no menu: make the recipe from the page,
+    // with any other text in the bar as the user's request.
+    if (extractUrl(searchQuery) != null &&
+        widget.access.canGenerateRecipes &&
+        AiFeatureSettings.generationEnabled.value) {
+      _createFromText(searchQuery);
+      return;
+    }
     final result = await showModalBottomSheet<CreateRecipeResult>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => CreateRecipeSheet(access: widget.access),
+      builder: (_) => CreateRecipeSheet(access: widget.access, initialText: searchQuery),
     );
     if (result == null || !mounted) return;
     switch (result.type) {
@@ -534,7 +544,8 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     final t = text.trim();
     if (t.isEmpty) return;
     final url = extractUrl(t);
-    if (url != null) {
+    final prompt = url == null ? '' : t.replaceFirst(url, '').trim();
+    if (url != null && prompt.isEmpty) {
       final existing = _findRecipeIdByUrl(url);
       if (existing != null) {
         if (mounted) _pushDetail(existing);
@@ -553,7 +564,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     _callStaged(
       ref.id,
       url != null
-          ? RecipeSuggestion(kind: SuggestionKind.url, title: t, url: url)
+          ? RecipeSuggestion(kind: SuggestionKind.url, title: t, url: url, prompt: prompt)
           : RecipeSuggestion(kind: SuggestionKind.name, title: t),
     ).ignore();
   }

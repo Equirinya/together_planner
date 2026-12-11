@@ -1,10 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:couple_planner/features/settings/dietary_preferences.dart';
 import 'package:couple_planner/features/settings/recipe_suggestion_notifier.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Settings screen to view and edit the user's dietary preferences, stored in
 /// their private profile (users/{uid}.dietaryPreferences).
@@ -16,12 +16,12 @@ class DietaryPreferencesPage extends StatefulWidget {
 }
 
 class _DietaryPreferencesPageState extends State<DietaryPreferencesPage> {
-  final String _uid = FirebaseAuth.instance.currentUser!.uid;
+  final String _uid = auth.currentUser!.uid;
   List<String> _prefs = [];
   bool _loading = true;
 
   DocumentReference<Map<String, dynamic>> get _userRef =>
-      FirebaseFirestore.instance.collection('users').doc(_uid);
+      firestore.collection('users').doc(_uid);
 
   @override
   void initState() {

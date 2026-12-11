@@ -4,6 +4,7 @@ import 'package:couple_planner/features/money/money_context.dart';
 import 'package:couple_planner/features/money/models/money_category.dart';
 import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/pages/entry_detail_page.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 /// One person's balance and every entry they appear in.
 class PersonDetailPage extends StatelessWidget {
@@ -28,7 +29,7 @@ class PersonDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(name)),
-      body: ListView(
+      body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           Card(
@@ -66,7 +67,7 @@ class PersonDetailPage extends StatelessWidget {
             ),
           for (final entry in entries) _tile(context, entry),
         ],
-      ),
+      )),
     );
   }
 
@@ -105,11 +106,14 @@ class PersonDetailPage extends StatelessWidget {
         (net > 0 ? '+' : '') + ctx.format.format(net),
         style: TextStyle(
           fontWeight: FontWeight.w600,
+          // A payment only evens things out, so it is blue, not green or red.
           color: net == 0
               ? null
-              : (net > 0
-                  ? Colors.green.shade700
-                  : Theme.of(context).colorScheme.error),
+              : settlement
+                  ? Colors.blue.shade700
+                  : (net > 0
+                      ? Colors.green.shade700
+                      : Theme.of(context).colorScheme.error),
         ),
       ),
       onTap: () => Navigator.of(context).push(

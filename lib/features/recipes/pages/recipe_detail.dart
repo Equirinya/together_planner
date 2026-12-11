@@ -17,6 +17,7 @@ import 'package:couple_planner/features/recipes/services/adopt_public_recipe.dar
 import 'package:couple_planner/features/recipes/services/copy_group_recipe.dart';
 import 'package:couple_planner/features/recipes/services/delete_recipe.dart';
 import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
+import 'package:couple_planner/features/recipes/servings.dart';
 import 'package:couple_planner/features/recipes/services/recipe_share_education.dart';
 import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/features/groups/pages/group_settings_page.dart' show shareRecipeViewerInvite;
@@ -30,11 +31,11 @@ import 'package:flutter/material.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 // =============================================================================
 // Image rotation (runs in a background isolate via compute)
@@ -177,44 +178,29 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   late int prepHour;
   late int prepMinute;
 
-  // ── servings / scaling ────────────────────────────────────────────────────
-  // Fractional counts are supported (0.25 / 0.5 / 0.75 / 1.5) via the stepper
-  // ladder in [_nextServings] / [_prevServings].
-  double servings = 2;
-  // False when the recipe has no meaningful serving count (a cake, a loaf): the
-  // stored `servings` is null and the servings/scaling controls are hidden.
-  bool _hasServings = true;
-  // The count in effect when the stepper was last stepped down past 0.25 into
-  // "–". Lets plus resume where it left off instead of jumping to 1.
+  // ── servings ──────────────────────────────────────────────────────────────
+  // The recipe's own count as stored; null means none (shown as "–"). In edit
+  // mode the stepper changes it directly.
+  double? _recipeServings;
+  // The count before the stepper last went down into "–", so plus resumes
+  // there instead of starting at 1.
   double? _clearedServings;
-  double? _baseServings;
+  // The count the stored ingredient amounts are for. Follows the document
+  // outside edit mode. While editing it stays at the count editing started
+  // with, so a changed count offers "Scale amounts" (and, once scaled, every
+  // further step rescales).
+  double _amountsServings = kDefaultServings;
   bool _autoScale = false;
-  // True once the user has changed the recipe's own count on this page. Until
-  // then [_baseServings] keeps following the document (see [_applyData]); after
-  // it, the base is frozen so the stepper display-scales against it.
-  bool _userSetServings = false;
-
-  // When opened from a cooking plan, the plan's own serving count. It overrides
-  // the recipe's default as the displayed [servings] and is what the stepper
-  // writes back to (see [_setServings]); ingredient amounts are display-scaled
-  // by [servings] / [_baseServings] in view mode. Null means the plan had no
-  // stored count yet, so the recipe's default is shown until the user picks one.
+  // Opened from a cooking plan: the plan's count. Outside edit mode this is
+  // the count shown, the amounts are shown scaled to it, and the stepper
+  // writes it back to the plan.
   double? _planServings;
-  bool get _isPlanView => widget.planRef != null;
-  // The plan override is active only while viewing. Entering edit mode edits the
-  // shared recipe itself, so the recipe's own serving count is shown and saved
-  // there, and the plan count is restored on leaving edit.
-  bool get _planActive => _isPlanView && !edit;
 
-  // View-mode multiplier applied to displayed ingredient amounts so a plan (or
-  // any adjusted count) shows quantities scaled from the recipe's base
-  // servings. 1.0 whenever the shown count equals the base, so the normal
-  // recipe view is unchanged.
-  double get _displayScale {
-    final base = _baseServings;
-    if (!_hasServings || base == null || base <= 0) return 1.0;
-    return servings / base;
-  }
+  // The count on screen: the plan's in a plan view (outside edit mode), else
+  // the recipe's own.
+  double? get _shownServings => widget.planRef != null && !edit
+      ? _planServings ?? _recipeServings ?? kDefaultServings
+      : _recipeServings;
 
   // ── ingredients (live stream) ─────────────────────────────────────────────
   List<Map<String, dynamic>> ingredients = [];
@@ -320,7 +306,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   }
 
   void _bindLocalRefs(String id) {
-    docRef = FirebaseFirestore.instance
+    docRef = firestore
         .collection('groups')
         .doc(widget.groupId)
         .collection('recipes')
@@ -362,33 +348,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     totalMinute = (data['time'] ?? 0) % 60;
     prepHour = ((data['preparationTime'] ?? 0) / 60).floor();
     prepMinute = (data['preparationTime'] ?? 0) % 60;
-    _hasServings = data['servings'] != null;
-    // A null count means "–": keep the value we already had rather than
-    // snapping back to the 2 default, so a cleared stepper doesn't silently
-    // reset its position (and its scale factor) under us.
-    servings = ((data['servings'] ?? servings) as num).toDouble();
-    // The stored ingredient quantities always correspond to the document's own
-    // count, so the base follows the document until the user changes the count
-    // here (or is editing) — from then on it stays put, which is what makes the
-    // stepper display-scale the amounts.
-    //
-    // It must not be locked on the first snapshot alone: a shared/generated
-    // recipe is seeded with a placeholder count (2) and only receives its real
-    // count (e.g. 4) part-way through generation. Pinning the base to the
-    // placeholder made every amount show as realCount/2 — doubled — until the
-    // page was closed and reopened.
-    if (_hasServings && (_baseServings == null || (!_userSetServings && !edit))) {
-      _baseServings = servings;
-    }
-    // In a plan view the shown count follows the plan, not the recipe default.
-    // `_baseServings` above still captures the recipe's own count (the amounts
-    // the stored ingredient quantities correspond to), so ingredients scale
-    // correctly against it. Runs on every stream update to keep the plan count
-    // pinned even as the recipe doc changes underneath.
-    if (_planActive && _planServings != null) {
-      servings = _planServings!;
-      _hasServings = true;
-    }
+    _recipeServings = (data['servings'] as num?)?.toDouble();
+    // The stored amounts are for the document's count, which can still change
+    // during generation (a placeholder 2, then the real count). While editing,
+    // the count editing started with is kept instead (see [_amountsServings]).
+    if (!edit) _amountsServings = _recipeServings ?? kDefaultServings;
 
     nameController ??= TextEditingController(text: data['name']);
     descriptionController ??=
@@ -420,7 +384,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   /// the page for a read-only preview. Mirrors the localization done when
   /// adopting so the previewed content matches what gets saved.
   Future<void> _loadPublicPreview() async {
-    final publicRef = FirebaseFirestore.instance.doc('public_recipes/$_publicId');
+    final publicRef = firestore.doc('public_recipes/$_publicId');
     final snap = await publicRef.get();
     if (!snap.exists || !mounted) return;
     final p = snap.data()!;
@@ -473,9 +437,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   /// Loads the signed-in user's own dietary preferences, used to decide which
   /// of a public recipe's [dietary] labels are worth calling out as chips.
   Future<void> _loadUserDietaryPrefs() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return;
-    final snap = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+    final snap = await firestore.collection('users').doc(uid).get();
     final prefs = List<String>.from(snap.data()?['dietaryPreferences'] ?? []);
     if (mounted) setState(() => _userDietaryPrefs = prefs);
   }
@@ -484,7 +448,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   /// read-only preview. Mirrors what [copyGroupRecipe] writes, so the previewed
   /// content matches what gets saved.
   Future<void> _loadSharedPreview() async {
-    final sourceRef = FirebaseFirestore.instance
+    final sourceRef = firestore
         .collection('groups')
         .doc(_sharedGroupId)
         .collection('recipes')
@@ -529,7 +493,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
   Future<void> _loadDestGroupName() async {
     try {
-      final snap = await FirebaseFirestore.instance
+      final snap = await firestore
           .collection('groups')
           .doc(widget.groupId)
           .get();
@@ -552,7 +516,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           groupId: widget.groupId,
           sourceGroupId: _sharedGroupId!,
           sourceRecipeId: widget.recipeId,
-          uid: FirebaseAuth.instance.currentUser!.uid,
+          uid: auth.currentUser!.uid,
         );
       } else {
         final preload = await preloadPublicRecipe(_publicId!);
@@ -560,13 +524,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           groupId: widget.groupId,
           publicRecipeId: _publicId!,
           preload: preload,
-          uid: FirebaseAuth.instance.currentUser!.uid,
+          uid: auth.currentUser!.uid,
           lang: lang,
         );
         newId = result.recipeId;
         await result.imageUpload; // wait for image before switching the page
       }
-      final newRef = FirebaseFirestore.instance
+      final newRef = firestore
           .collection('groups')
           .doc(widget.groupId)
           .collection('recipes')
@@ -662,7 +626,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         final id = (d.data()['ingredientId'] ?? '').toString();
         if (id.isEmpty) return null;
         try {
-          return await FirebaseFirestore.instance.collection('ingredients').doc(id).get();
+          return await firestore.collection('ingredients').doc(id).get();
         } catch (_) {
           return null;
         }
@@ -710,101 +674,41 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     setState(() {});
   }
 
-  // ── servings / scaling ────────────────────────────────────────────────────
+  // ── servings ──────────────────────────────────────────────────────────────
 
-  // Servings ladder: quarter steps below 1, a half step up to 1.5, then whole
-  // numbers. Stepping down past 0.25 clears the count (null → "–").
-  double _nextServings(double v) {
-    if (v < 0.5) return 0.5;
-    if (v < 0.75) return 0.75;
-    if (v < 1) return 1.0;
-    if (v < 1.5) return 1.5;
-    if (v < 2) return 2.0;
-    // floor+1 (not round) so the up/down ladder stays symmetric for values
-    // that aren't whole: 2.5 → 3 → 2, never 2.5 → 4.
-    return v.floorToDouble() + 1;
-  }
-
-  double? _prevServings(double v) {
-    if (v <= 0.25) return null; // clear to "–"
-    if (v <= 0.5) return 0.25;
-    if (v <= 0.75) return 0.5;
-    if (v <= 1) return 0.75;
-    if (v <= 1.5) return 1.0;
-    if (v <= 2) return 1.5;
-    return v.ceilToDouble() - 1;
-  }
-
-  // Plus from "–" restores the count we cleared from (so stepping all the way
-  // down and back up retraces the same ladder), falling back to 1 if the page
-  // opened with no count at all.
-  void _incrementServings() => _setServings(
-      _hasServings ? _nextServings(servings) : (_clearedServings ?? 1.0));
-
-  void _decrementServings() {
-    if (!_hasServings) return;
-    _setServings(_prevServings(servings));
-  }
-
-  // Whole counts are stored as int (so other consumers keep seeing an int),
-  // fractional ones as double.
-  num _servingsForStore(double v) => v == v.roundToDouble() ? v.toInt() : v;
-
-  // Formats a count for display: "2", "0.5", "0.25", "1.5" (no trailing ".0").
-  String _formatServings(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toString();
-
-  void _setServings(double? newVal) {
-    // Plan view: the count belongs to the cooking plan, not the recipe. Persist
-    // to the plan doc and display-scale the amounts; never touch the recipe's
-    // own default or its stored ingredient quantities. A "–" (null) clear isn't
-    // offered here — a plan always cooks for some number of people — so a null
-    // is treated as clearing back to no override.
-    if (_planActive) {
-      final v = (newVal ?? 1).clamp(0.25, 999).toDouble();
-      if (v == servings) return;
-      setState(() {
-        servings = v;
-        _planServings = v;
-        _hasServings = true;
-      });
-      widget.planRef!.update({'servings': _servingsForStore(v)});
+  void _stepServings({required bool up}) {
+    final shown = _shownServings;
+    // Plan view: the count belongs to the plan, not the recipe. Only the plan
+    // doc changes; the amounts are scaled on screen. A plan always cooks for
+    // some number of people, so there is no "–" here.
+    if (widget.planRef != null && !edit) {
+      final v = up ? nextServings(shown!) : prevServings(shown!);
+      if (v == null) return;
+      setState(() => _planServings = v);
+      widget.planRef!.update({'servings': servingsForStore(v)});
       return;
     }
-    // Null clears the count: the recipe has no meaningful serving count (shown
-    // as "–"), stored as null.
-    if (newVal == null) {
-      if (!_hasServings) return;
-      setState(() {
-        _clearedServings = servings;
-        _hasServings = false;
-        _userSetServings = true;
-      });
-      docRef.update({'servings': null});
-      return;
-    }
-    final v = newVal.clamp(0.25, 999).toDouble();
-    if (_hasServings && v == servings) return;
+    if (!up && shown == null) return;
+    // Plus from "–" resumes the count it was cleared from (or 1); minus past
+    // 0.25 clears the count to "–" (stored as null).
+    final double? v = !up
+        ? prevServings(shown!)
+        : shown == null
+            ? (_clearedServings ?? 1.0)
+            : nextServings(shown);
     setState(() {
-      servings = v;
-      _hasServings = true;
-      _clearedServings = null;
-      _userSetServings = true;
+      if (v == null) _clearedServings = shown;
+      _recipeServings = v;
     });
-    docRef.update({'servings': _servingsForStore(v)});
-    if (_autoScale &&
-        ingredients.isNotEmpty &&
-        _baseServings != null &&
-        v != _baseServings) {
+    docRef.update({'servings': v == null ? null : servingsForStore(v)});
+    if (v != null && _autoScale && ingredients.isNotEmpty && v != _amountsServings) {
       _applyScale(v);
     }
   }
 
   Future<void> _applyScale(double target) async {
-    final base = _baseServings;
-    if (base == null || base == 0) return;
-    final factor = target / base;
-    final batch = FirebaseFirestore.instance.batch();
+    final factor = target / _amountsServings;
+    final batch = firestore.batch();
     for (final ing in ingredients) {
       final raw = ing['quantity'];
       if (raw == null) continue;
@@ -815,11 +719,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       batch.update(ingredientsRef.doc(ing['id'] as String), {'quantity': scaled});
     }
     await batch.commit();
-    _baseServings = target;
+    _amountsServings = target;
   }
 
   Future<void> _clearIngredients() async {
-    final batch = FirebaseFirestore.instance.batch();
+    final batch = firestore.batch();
     for (final ing in ingredients) {
       batch.delete(ingredientsRef.doc(ing['id'] as String));
     }
@@ -907,7 +811,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           .toList() ??
           steps,
       'images': images,
-      'servings': _hasServings ? _servingsForStore(servings) : null,
+      'servings': _recipeServings == null ? null : servingsForStore(_recipeServings!),
       'ingredients': ingredients
           .map((ing) => {
         'name': ing['displayName'] ?? ing['ingredientId'] ?? '',
@@ -995,7 +899,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       // list, and a plain overwrite would race with any concurrent image edit.
       // The transaction keeps the image at its current position and stays safe
       // against concurrent writes.
-      await FirebaseFirestore.instance.runTransaction((tx) async {
+      await firestore.runTransaction((tx) async {
         final snap = await tx.get(docRef);
         final current = List<String>.from(snap.data()?['images'] ?? const []);
         final i = current.indexOf(path);
@@ -1156,7 +1060,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         steps: editedSteps,
         origins: editedOrigins,
       ),
-      'servings': _hasServings ? _servingsForStore(servings) : null,
+      'servings': _recipeServings == null ? null : servingsForStore(_recipeServings!),
     });
     if (_isRecipeEmpty()) {
       await update;
@@ -1173,14 +1077,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     // save carry that count over to the plan as well. Without this the plan's
     // stale override is re-pinned by [_applyData] the moment we leave edit and
     // the just-edited count appears to snap back / be uneditable.
-    if (_isPlanView && _hasServings) {
-      _planServings = servings;
-      widget.planRef!.update({'servings': _servingsForStore(servings)});
+    if (widget.planRef != null && _recipeServings != null) {
+      _planServings = _recipeServings;
+      widget.planRef!.update({'servings': servingsForStore(_recipeServings!)});
     }
     setState(() {
       edit = false;
       _autoScale = false;
-      _baseServings = servings;
+      _amountsServings = _recipeServings ?? kDefaultServings;
     });
     _loadRecipe();
   }
@@ -1288,6 +1192,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
     final bool hasIngredients = ingredients.isNotEmpty;
     final bool hasSteps = steps.any((s) => s.isNotEmpty);
+    final showIngredients = edit || hasIngredients || _pending.contains('ingredients');
+    final showSteps = edit || hasSteps || _pending.contains('steps');
 
     return PopScope(
       canPop: !edit,
@@ -1410,16 +1316,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             IconButton(
               icon: const Icon(Icons.edit),
               onPressed: () {
+                // Editing acts on the recipe, so its own count is shown (see
+                // [_shownServings]), and the amounts are for that count.
                 setState(() {
-                  // In a plan view the shown count is the plan's; editing acts
-                  // on the recipe, so switch back to the recipe's own count
-                  // (kept in _baseServings) before entering edit.
-                  if (_isPlanView && _baseServings != null) {
-                    servings = _baseServings!;
-                  }
                   edit = true;
                   _autoScale = false;
-                  _baseServings = servings;
+                  _amountsServings = _recipeServings ?? kDefaultServings;
                 });
               },
             ),
@@ -1537,15 +1439,21 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
             const SizedBox(height: 12),
 
-            // ── Ingredients + servings (hidden in view mode when empty) ──
-            if (edit || hasIngredients || _pending.contains('ingredients'))
-              _ingredientsSection(),
-
-            if (edit || hasIngredients || _pending.contains('ingredients'))
-              const SizedBox(height: 20),
-
-            // ── Steps (hidden in view mode when empty) ───────────────────
-            if (edit || hasSteps || _pending.contains('steps')) _stepsSection(),
+            // ── Ingredients + servings, then steps (each hidden in view mode
+            //    when empty). Side by side on a wide screen.
+            if (MediaQuery.sizeOf(context).width >= 840 && showIngredients && showSteps)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: _ingredientsSection()),
+                  Expanded(child: _stepsSection()),
+                ],
+              )
+            else ...[
+              if (showIngredients) _ingredientsSection(),
+              if (showIngredients) const SizedBox(height: 20),
+              if (showSteps) _stepsSection(),
+            ],
 
             const SizedBox(height: 32),
           ],
@@ -1678,16 +1586,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
   Widget _ingredientsSection() {
     final cs = Theme.of(context).colorScheme;
-    // `edit` alone is enough to exclude the plan-view stepper: while editing,
-    // [_planActive] is false, so `servings` and [_baseServings] are both the
-    // recipe's own numbers and scaling acts on the recipe as it should. Gating
-    // on !_isPlanView as well hid the button for good on any recipe reached
-    // through a cooking plan.
+    final shown = _shownServings;
+    final isPlanView = widget.planRef != null;
     final showScaleButton = edit &&
-        _hasServings &&
+        _recipeServings != null &&
+        _recipeServings != _amountsServings &&
         !_autoScale &&
-        _baseServings != null &&
-        servings != _baseServings &&
         ingredients.isNotEmpty;
 
     return Padding(
@@ -1741,7 +1645,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 // once the count is known and set — hidden while the recipe is
                 // still generating (servings arrive with the title) and when the
                 // recipe has no meaningful serving count.
-                if (edit || _isPlanView)
+                if (edit || isPlanView)
                 // Edit mode (or a plan view): stepper + optional scale button.
                 // In a plan view the stepper adjusts the plan's own count and
                 // the amounts below rescale live; the scale-to-recipe button
@@ -1764,16 +1668,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                               icon: const Icon(Icons.remove),
                               // Steps down the ladder; past 0.25 it clears the
                               // count to "–". Disabled once already cleared.
-                              onPressed:
-                                  _hasServings ? _decrementServings : null,
+                              onPressed: shown == null
+                                  ? null
+                                  : () => _stepServings(up: false),
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 12),
                               child: Text(
-                                  _hasServings
-                                      ? _formatServings(servings)
-                                      : "–",
+                                  shown == null ? "–" : formatServings(shown),
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleLarge),
@@ -1781,7 +1684,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                             IconButton.filledTonal(
                               icon: const Icon(Icons.add),
                               // From "–", plus starts the count at 1.
-                              onPressed: _incrementServings,
+                              onPressed: () => _stepServings(up: true),
                             ),
                           ],
                         ),
@@ -1792,9 +1695,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                             child: FilledButton.tonalIcon(
                               icon: const Icon(Icons.straighten),
                               label: Text(
-                                  "Scale amounts to ${_formatServings(servings)} servings"),
+                                  "Scale amounts to ${formatServings(_recipeServings!)} servings"),
                               onPressed: () async {
-                                await _applyScale(servings);
+                                await _applyScale(_recipeServings!);
                                 if (mounted) setState(() => _autoScale = true);
                               },
                             ),
@@ -1802,12 +1705,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       ],
                     ),
                   )
-                else if (_hasServings && !_pending.contains('title'))
+                else if (_recipeServings != null && !_pending.contains('title'))
                 // View mode: "🍽 2 Servings" as a ListTile
                   ListTile(
                     leading: const Icon(Icons.restaurant_menu),
                     title: Text(
-                      '${_formatServings(servings)} ${servings == 1 ? 'Serving' : 'Servings'}',
+                      '${formatServings(_recipeServings!)} ${_recipeServings == 1 ? 'Serving' : 'Servings'}',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
@@ -1820,8 +1723,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   // rendered above it (view mode hides that row when there's
                   // no known serving count).
                   if (edit ||
-                      _isPlanView ||
-                      (_hasServings && !_pending.contains('title')))
+                      isPlanView ||
+                      (_recipeServings != null && !_pending.contains('title')))
                     Divider(
                         height: 1,
                         indent: 16,
@@ -1833,10 +1736,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       ing: ingredients[i],
                       lang: lang,
                       editMode: edit,
-                      // View-mode amounts scale to the shown servings (1.0 for a
-                      // normal recipe; the plan's ratio in a plan view). Edit
-                      // mode always shows the raw stored quantity.
-                      scale: _displayScale,
+                      // A plan view shows the amounts scaled to the plan's
+                      // count. Elsewhere they are shown as stored (edit mode
+                      // ignores the scale anyway).
+                      scale: isPlanView && !edit ? shown! / _amountsServings : 1.0,
                       onQuantityTap: () =>
                           _openQuantityEditor(ingredients[i]),
                       onRemove: () => _removeIngredient(

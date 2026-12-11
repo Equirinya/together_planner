@@ -18,6 +18,7 @@ import 'package:couple_planner/features/settings/recipe_suggestion_notifier.dart
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/settings/recipe_feature_settings.dart';
 import 'package:couple_planner/features/settings/notification_feature_settings.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 // GitHub Pages (see /docs).
 const String _homeUrl = 'https://equirinya.github.io/together_planner/';
@@ -48,7 +49,7 @@ class SettingsPage extends StatelessWidget {
     final showGeneration = access.canEnhanceText || access.canGenerateImage;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
+      body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 128),
         children: [
           _SectionHeader('Preferences'),
@@ -165,7 +166,7 @@ class SettingsPage extends StatelessWidget {
             },
           ),
         ],
-      ),
+      )),
     );
   }
 }

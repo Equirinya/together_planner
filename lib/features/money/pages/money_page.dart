@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,6 +16,8 @@ import 'package:couple_planner/features/money/services/balance_engine.dart';
 import 'package:couple_planner/features/money/services/money_format.dart';
 import 'package:couple_planner/features/money/services/money_repository.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
+import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 /// The Money tab: a summary of where everyone stands, plus the group's
 /// activity. Every other money screen is pushed from here.
@@ -66,7 +67,7 @@ class _MoneyPageState extends State<MoneyPage> {
   /// banner. Per device, same idea as the recipe feature's local settings.
   bool _claimDismissed = false;
 
-  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
+  String get _uid => auth.currentUser?.uid ?? '';
 
   String get _claimPrefKey => 'money_claim_dismissed_${widget.groupId}';
 
@@ -253,7 +254,7 @@ class _MoneyPageState extends State<MoneyPage> {
         icon: const Icon(Icons.add),
         label: const Text('Expense'),
       ),
-      body: ListView(
+      body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: [
           if (claimable.isNotEmpty) _claimBanner(claimable),
@@ -261,7 +262,7 @@ class _MoneyPageState extends State<MoneyPage> {
           _summaryCard(ctx),
           ..._activity(ctx),
         ],
-      ),
+      )),
     );
   }
 
@@ -499,7 +500,8 @@ class _MoneyPageState extends State<MoneyPage> {
     }
 
     // Below the title: the total and who put it in. On the right: what the
-    // entry did to your balance, green when it went up and red when down.
+    // entry did to your balance, green when it went up and red when down. A
+    // payment you sent or received only evens things out, so it is blue.
     final payers = entry.paidBy.keys.map(ctx.resolve).toSet();
     final String subtitle = settlement
         ? ctx.format.format(entry.amount)
@@ -521,9 +523,14 @@ class _MoneyPageState extends State<MoneyPage> {
     } else {
       myLabel = 'your share';
     }
-    final myColor = !involved || mine == 0
-        ? scheme.outline
-        : (mine > 0 ? Colors.green.shade700 : scheme.error);
+    final Color myColor;
+    if (!involved || mine == 0) {
+      myColor = scheme.outline;
+    } else if (settlement) {
+      myColor = Colors.blue.shade700;
+    } else {
+      myColor = mine > 0 ? Colors.green.shade700 : scheme.error;
+    }
 
     // Somebody else's expense still belongs in the group's history, and is
     // still worth opening, but it should not read as something that concerns

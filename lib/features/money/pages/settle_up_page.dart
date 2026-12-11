@@ -7,6 +7,7 @@ import 'package:couple_planner/features/money/pages/person_detail_page.dart';
 import 'package:couple_planner/features/money/services/balance_engine.dart';
 import 'package:couple_planner/features/money/services/settlement_solver.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
+import 'package:couple_planner/core/widgets/readable_width.dart';
 
 /// Shows the shortest set of payments that clears every balance, and lets a
 /// payment be recorded once it has actually happened.
@@ -117,7 +118,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settle up')),
-      body: ListView(
+      body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _myTotals(),
@@ -162,7 +163,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
             onTap: _busy ? null : _recordManual,
           ),
         ],
-      ),
+      )),
     );
   }
 

@@ -6,6 +6,8 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/recipes/services/adopt_public_recipe.dart';
 import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
+import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/features/recipes/servings.dart';
 import 'package:couple_planner/features/recipes/widgets/add_to_shopping_list_dialog.dart'
     show AddToShoppingListDialogState, IngPreload;
 
@@ -191,7 +193,7 @@ String startNewIdeaGeneration({
   required int servings,
   required String lang,
 }) {
-  final ref = FirebaseFirestore.instance.collection('public_recipes').doc();
+  final ref = firestore.collection('public_recipes').doc();
   _functions.httpsCallable('recipes-generatePublicRecipeStaged').call(<String, dynamic>{
     'recipeId': ref.id,
     'prompt': name,
@@ -274,7 +276,7 @@ Future<List<MealPlanCommittedSlot>> commitMealPlan({
         final publicRecipeId = slot.recipeId ??
             startNewIdeaGeneration(name: slot.name, servings: people, lang: lang);
         await _awaitIngredientsReady(
-            FirebaseFirestore.instance.collection('public_recipes').doc(publicRecipeId));
+            firestore.collection('public_recipes').doc(publicRecipeId));
         final ideaPreloadFuture =
             publicPreloads?[publicRecipeId] ?? preloadPublicRecipe(publicRecipeId);
         final ideaPreload = await ideaPreloadFuture;
@@ -343,17 +345,11 @@ class MealPlanRecipeSection {
     required this.rows,
   });
 
-  /// Rescales every row's [MealPlanIngredientRow.cur] from [base] to
-  /// [servings], mirroring AddToShoppingListDialogState's `_rescale`.
+  /// Rescales every row's [MealPlanIngredientRow.cur] from [baseServings] to
+  /// [servings].
   void rescale() {
-    // Only guard against a genuinely invalid (zero/negative) base — a
-    // fractional base like 0.5 is real and must not be rounded up to 1.
-    final base = baseServings <= 0 ? 1.0 : baseServings;
-    final ratio = servings / base;
     for (final row in rows) {
-      row.cur = row.base.map(
-        (k, v) => MapEntry(k, v == null ? null : ((v * ratio) * 100).round() / 100.0),
-      );
+      row.cur = scaleQuantity(row.base, baseServings, servings.toDouble());
     }
   }
 }
@@ -382,7 +378,7 @@ Future<List<MealPlanRecipeSection>> loadShoppingSections({
       recipeName: (data['name'] ?? '').toString(),
       images: List<String>.from(data['images'] ?? const []),
       planRef: c.planRef,
-      baseServings: (data['servings'] as num?)?.toDouble() ?? 2,
+      baseServings: amountsServingsOf(data),
       servings: people,
       rows: [
         for (final p in preload)
@@ -442,7 +438,7 @@ Future<void> applyIngredientContributions({
     for (final id in ids) group.collection('shopping_list').where('ingredientId', isEqualTo: id).get(),
   ]);
 
-  final batch = FirebaseFirestore.instance.batch();
+  final batch = firestore.batch();
   final itemRefFor = <String, DocumentReference<Map<String, dynamic>>>{};
   for (int i = 0; i < ids.length; i++) {
     final id = ids[i];
@@ -491,7 +487,7 @@ Future<void> applyIngredientContributions({
 /// keep the count the flow was started with.
 Future<void> saveSectionServings(List<MealPlanRecipeSection> sections) async {
   if (sections.isEmpty) return;
-  final batch = FirebaseFirestore.instance.batch();
+  final batch = firestore.batch();
   for (final section in sections) {
     batch.update(section.planRef, {'servings': section.servings});
   }

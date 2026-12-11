@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
 import 'package:couple_planner/features/recipes/services/meal_plan_service.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Swipe to Plan: the group votes a meal plan into existence instead of the AI
 /// proposing one.
@@ -587,7 +588,7 @@ Future<bool> claimSwipeApproval({
   required String uid,
   required List<String> assignment,
 }) async {
-  return FirebaseFirestore.instance.runTransaction<bool>((tx) async {
+  return firestore.runTransaction<bool>((tx) async {
     final snap = await tx.get(session.ref);
     final status = _statusFrom(snap.data()?['status'] as String?);
     if (status != SwipeSessionStatus.ready) return false;

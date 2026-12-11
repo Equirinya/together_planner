@@ -62,26 +62,28 @@ class StepperRow extends StatelessWidget {
       ],
     );
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
+    // A Material rather than a coloured box, so the footer's switch tile can
+    // show its tap ripple on it.
+    return Material(
+      color: colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: footer == null
+            ? stepper
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  stepper,
+                  Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
+                  footer!,
+                ],
+              ),
       ),
-      child: footer == null
-          ? stepper
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                stepper,
-                Divider(
-                  height: 1,
-                  thickness: 1,
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
-                ),
-                footer!,
-              ],
-            ),
     );
   }
 }

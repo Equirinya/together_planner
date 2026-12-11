@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:appinio_swiper/appinio_swiper.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
@@ -16,6 +15,7 @@ import 'package:couple_planner/features/recipes/widgets/meal_plan_widgets.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_preview_sheet.dart';
 import 'package:couple_planner/features/recipes/widgets/swipe_card.dart';
 import 'package:couple_planner/features/recipes/widgets/swipe_result_tile.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 /// Swipe to Plan, end to end.
 ///
@@ -40,7 +40,7 @@ class SwipeToPlanFlow extends StatefulWidget {
 }
 
 class _SwipeToPlanFlowState extends State<SwipeToPlanFlow> {
-  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
+  String get _uid => auth.currentUser?.uid ?? '';
 
   /// Guards [_leaveCancelled] against firing on every rebuild of the stream.
   bool _leaving = false;
@@ -594,7 +594,7 @@ class _ParticipantChip extends StatelessWidget {
         color: done ? colorScheme.primary : colorScheme.onSurfaceVariant,
       ),
       label: LoadDocumentBuilder(
-        docRef: FirebaseFirestore.instance.collection('users_public').doc(uid),
+        docRef: firestore.collection('users_public').doc(uid),
         builder: (data) => Text((data['username'] ?? 'Member').toString()),
       ),
       backgroundColor: done ? colorScheme.primaryContainer.withValues(alpha: 0.4) : null,
@@ -658,7 +658,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
 
   StreamSubscription<List<SwipeVote>>? _votesSub;
 
-  String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
+  String get _uid => auth.currentUser?.uid ?? '';
   String get _lang => LanguageService.instance.code.value;
 
   int get _filledDays => _slots.where((s) => s != null).length;
@@ -1519,7 +1519,7 @@ class _CommittedBanner extends StatelessWidget {
             child: approver == null
                 ? const Text('This plan has been added to your meal plan.')
                 : LoadDocumentBuilder(
-                    docRef: FirebaseFirestore.instance.collection('users_public').doc(approver),
+                    docRef: firestore.collection('users_public').doc(approver),
                     builder: (data) => Text(
                       '${data['username'] ?? 'Someone'} confirmed this plan. '
                       'It\'s already in your meal plan.',

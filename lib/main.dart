@@ -31,6 +31,8 @@ import 'package:couple_planner/features/money/pages/money_page.dart';
 import 'package:couple_planner/features/groups/pages/join_group_page.dart';
 import 'package:couple_planner/features/groups/pages/group_overview_page.dart';
 import 'package:couple_planner/features/groups/pages/create_group_page.dart';
+import 'package:couple_planner/features/groups/widgets/group_quick_switch.dart';
+import 'package:couple_planner/features/groups/group_switch_education.dart';
 import 'package:couple_planner/features/settings/pages/settings_page.dart';
 import 'package:couple_planner/features/settings/pages/profile_page.dart';
 import 'package:couple_planner/features/settings/pages/notification_info_page.dart';
@@ -45,6 +47,7 @@ import 'package:couple_planner/core/animated_background.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/features/siri/siri_service.dart';
 import 'package:couple_planner/features/shopping_list/services/add_item_by_name.dart';
+import 'package:couple_planner/core/firebase.dart';
 
 // ---------------------------------------------------------------------------
 // Feature registry
@@ -72,7 +75,7 @@ void main() async {
   SystemTheme.fallbackColor = const Color(0xFF2E7D5B);
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  FirebaseFirestore.instance.settings = const Settings(persistenceEnabled: true, cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED);
+  firestore.settings = const Settings(persistenceEnabled: true, cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED);
   await LanguageService.instance.load();
   await AiFeatureSettings.load();
   await RecipeFeatureSettings.load();
@@ -104,8 +107,8 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: _buildTheme(SystemTheme.accentColor.accent, Brightness.light),
-      darkTheme: _buildTheme(SystemTheme.accentColor.dark, Brightness.dark),
+      theme: buildAppTheme(SystemTheme.accentColor.accent, Brightness.light),
+      darkTheme: buildAppTheme(SystemTheme.accentColor.dark, Brightness.dark),
       // Wraps the whole app: an installed version below
       // `config/app.minRequiredVersion` never reaches HomePage.
       home: const VersionGate(child: HomePage()),
@@ -115,7 +118,7 @@ class _MyAppState extends State<MyApp> {
 
 /// Expressive Material You theme: green-seeded tonal palette with soft, rounded
 /// surfaces. Pages keep using default widgets, so the feel is set here once.
-ThemeData _buildTheme(Color seed, Brightness brightness) {
+ThemeData buildAppTheme(Color seed, Brightness brightness) {
   final scheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
   // Light mode reads brightest on the top surface tone; dark keeps the dim one.
   final Color background =
@@ -180,7 +183,21 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
-  final Set<int> _visitedIndices = {};
+  // Tabs are built the first time they are shown, so startup only builds the
+  // one on screen. A few seconds later the others are built in the background,
+  // one at a time, so switching to them later is instant. Keyed by feature
+  // (not index) because the enabled features can change.
+  final Set<String> _builtTabs = {};
+  Timer? _buildTabsTimer;
+
+  void _buildNextTab() {
+    _buildTabsTimer = null;
+    if (!mounted) return;
+    final next = _enabledFeatures.where((k) => !_builtTabs.contains(k)).firstOrNull;
+    if (next == null) return;
+    setState(() => _builtTabs.add(next));
+    _buildTabsTimer = Timer(const Duration(seconds: 2), _buildNextTab);
+  }
   final RecipePageController _recipePageController = RecipePageController();
   String? _selectedGroup;
   String? _cachedGroupId;
@@ -250,7 +267,7 @@ class _HomePageState extends State<HomePage> {
   /// while the app is open (that snapshot is ignored until the next launch).
   bool _notifPrimingChecked = false;
 
-  final db = FirebaseFirestore.instance;
+  final db = firestore;
 
   // ── invite / group membership stream ──────────────────────────────────────
   Stream<QuerySnapshot<Map<String, dynamic>>>? _groupsStream;
@@ -266,6 +283,11 @@ class _HomePageState extends State<HomePage> {
 
   /// Feature key the group wants shown on launch (may be null → first feature).
   String? _groupDefaultPage;
+
+  /// Whether a group's tabs have been shown since launch (or sign-in). The
+  /// group's default page only picks the tab before that; afterwards, switching
+  /// groups or an update to the group keeps the tab you are on.
+  bool _tabChosen = false;
 
   /// Per-user AI tier and monthly usage, read from the user document.
   Map<String, dynamic>? _userDocData;
@@ -337,7 +359,7 @@ class _HomePageState extends State<HomePage> {
   /// Mirror the effective language to the user document so the backend can use
   /// it for future operations. No-op while signed out.
   void _persistLanguage() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return;
     db.collection('users').doc(uid).update({'language': LanguageService.instance.code.value}).catchError((error) {
       if (kDebugMode) print('Failed to persist language: $error');
@@ -411,7 +433,7 @@ class _HomePageState extends State<HomePage> {
   /// running. No-op while signed out.
   void _listenForTokenRefresh() {
     _fcmTokenSub = FirebaseMessaging.instance.onTokenRefresh.listen((token) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final uid = auth.currentUser?.uid;
       if (uid == null) return;
       PushTokenService.register(uid, token);
     });
@@ -466,7 +488,7 @@ class _HomePageState extends State<HomePage> {
   /// Detect a mid-session logout (token revoked — e.g. password changed
   /// elsewhere or the account was disabled) and route back to sign in.
   void _watchSession() {
-    _authStateSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+    _authStateSub = auth.authStateChanges().listen((user) {
       final isAuthed = user != null;
       if (_wasAuthed && !isAuthed && mounted) {
         // Drop the previous account's group before routing to sign in, so a
@@ -568,7 +590,7 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => const RecipeDetailSkeleton(),
       ));
     }
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (_selectedGroup == null || !_aiAccess.canGenerateRecipes || uid == null) {
       // Not ready yet (cold start): remember it and replay once the group loads.
       _pendingSharedUrl = url;
@@ -677,7 +699,7 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => const RecipeDetailSkeleton(),
       ));
     }
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (_selectedGroup == null || !_aiAccess.canGenerateRecipes || uid == null) {
       // Not ready yet (cold start): remember it and replay once the group loads.
       _pendingSharedImages = images;
@@ -751,7 +773,7 @@ class _HomePageState extends State<HomePage> {
       return;
     }
     if (!mounted) return;
-    if (FirebaseAuth.instance.currentUser == null) {
+    if (auth.currentUser == null) {
       // Not signed in yet: remember the invite and switch onboarding into join
       // mode (no group creation). The join screen opens automatically once the
       // account exists (see _testUserLoggedIn). If onboarding is already
@@ -1017,7 +1039,6 @@ class _HomePageState extends State<HomePage> {
   /// Rebuilds the home screen shortcuts from every group the user belongs to,
   /// most-recently-used first, capped at [_maxShortcuts].
   Future<void> _refreshShortcuts() async {
-    if (!(Platform.isAndroid || Platform.isIOS)) return;
     final groups = acceptedGroups;
     if (groups == null) return;
 
@@ -1036,7 +1057,9 @@ class _HomePageState extends State<HomePage> {
       final snap = await db.collection('groups').doc(id).get();
       if (snap.exists) _groupInfoCache[id] = _groupInfoFromDoc(snap.data()!);
     }));
-    if (!mounted) return;
+    // The names are also what the group switcher on "More" shows, so they are
+    // loaded everywhere; only the shortcuts themselves are phone-only.
+    if (!mounted || !(Platform.isAndroid || Platform.isIOS)) return;
 
     final items = <ShortcutItem>[];
     for (final doc in sorted) {
@@ -1076,29 +1099,50 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfilePage()));
   }
 
-  void _openOverview() {
+  Future<void> _openOverview() async {
     final ids = acceptedGroups?.map((d) => d.id).toList() ?? <String>[];
     if (_selectedGroup != null && _selectedGroup!.isNotEmpty && !ids.contains(_selectedGroup)) {
       ids.insert(0, _selectedGroup!);
     }
-    Navigator.of(context).push(MaterialPageRoute(
+    var switched = false;
+    await Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => GroupOverviewPage(
         groupIds: ids,
         selectedGroup: _selectedGroup,
-        onSelect: _selectGroup,
+        onSelect: (id) {
+          if (id != _selectedGroup) switched = true;
+          _selectGroup(id);
+        },
         canEditIngredients: _canEditIngredients,
         canEditPublicRecipes: _canEditPublicRecipes,
         viewAIUsage: _viewAIUsage,
         aiAccess: _aiAccess,
       ),
     ));
+    // Back on the home screen after switching the slow way: the sixth time
+    // within a month, explain the quick switch once.
+    if (switched && await GroupSwitchEducation.recordSwitchAndShouldExplain() && mounted) {
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.swap_vert),
+          title: const Text('Switch groups faster'),
+          content: const Text(
+            'Hold the More tab, slide your finger to a group and let go to switch to it.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
+          ],
+        ),
+      );
+    }
   }
 
   /// Subscribe to the last-used group's document straight away so its cached
   /// pages render while auth and invite membership are verified in parallel.
   Future<void> _restoreCachedGroup() async {
     final prefs = await SharedPreferences.getInstance();
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
 
     // The cache is tagged with the uid that wrote it. After a logout + login
     // into a different account the stale group would otherwise survive (and,
@@ -1139,6 +1183,7 @@ class _HomePageState extends State<HomePage> {
     _cachedGroupId = null;
     _groupDocReady = false;
     _groupDefaultPage = null;
+    _tabChosen = false;
     _mealPlannerUnlocked = false;
     _enabledFeatures = List.of(_defaultEnabledFeatures);
     _selectedIndex = 0;
@@ -1152,6 +1197,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _buildTabsTimer?.cancel();
     _groupListener?.cancel();
     _groupDocListener?.cancel();
     _linkSub?.cancel();
@@ -1180,11 +1226,11 @@ class _HomePageState extends State<HomePage> {
   // ---------------------------------------------------------------------------
 
   Future<void> _testUserLoggedIn() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser = auth.currentUser;
 
     DocumentSnapshot<Map<String, dynamic>>? userDoc;
     if (currentUser != null) {
-      final userRef = FirebaseFirestore.instance.collection('users').doc(currentUser.uid);
+      final userRef = firestore.collection('users').doc(currentUser.uid);
       try {
         userDoc = await userRef.get(const GetOptions(source: Source.cache));
       } catch (_) {
@@ -1223,7 +1269,7 @@ class _HomePageState extends State<HomePage> {
       await _restoreCachedGroup();
 
       if (Platform.isAndroid || Platform.isIOS) {
-        final uid = FirebaseAuth.instance.currentUser!.uid;
+        final uid = auth.currentUser!.uid;
 
         // Listen to the user's group memberships (server-maintained mirror at
         // users/{uid}/groups). One doc per group the user belongs to.
@@ -1311,7 +1357,7 @@ class _HomePageState extends State<HomePage> {
   /// Record the group as the most recently used one for this user. Updates the
   /// membership mirror only when it exists (never creates a stray doc).
   void _touchGroupLastUsed(String groupId) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     if (uid == null) return;
     db.collection('users').doc(uid).collection('groups').doc(groupId).update({'lastUsed': FieldValue.serverTimestamp()}).catchError((_) {});
   }
@@ -1330,13 +1376,14 @@ class _HomePageState extends State<HomePage> {
       // keep rendering the previous group's pages.
       _enabledFeatures = List.of(_defaultEnabledFeatures);
       _groupDefaultPage = null;
+      _tabChosen = false;
       _mealPlannerUnlocked = false;
       _selectedIndex = 0;
       return;
     }
 
     _touchGroupLastUsed(groupId);
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = auth.currentUser?.uid;
     SharedPreferences.getInstance().then((p) {
       p.setString('selected_group', groupId);
       // Tag the cache with its owner so another account can't restore it.
@@ -1387,10 +1434,14 @@ class _HomePageState extends State<HomePage> {
         _groupDefaultPage = defaultPage;
         _mealPlannerUnlocked = mealPlannerUnlocked;
 
-        // Resolve selected index: honour a pending shortcut, then the group
-        // preference, else keep current feature if it's still available, else
-        // fall back to 0.
-        _selectedIndex = _resolveSelectedIndex(preferredFeature: shortcutFeature ?? _groupDefaultPage, currentFeature: _currentFeatureKey, features: _enabledFeatures);
+        // Resolve selected index: a pending shortcut, then (only for the first
+        // group shown since launch) the group's default page, else the tab
+        // you were on if this group has it, else the first tab.
+        _selectedIndex = _resolveSelectedIndex(
+            preferredFeature: shortcutFeature ?? (_tabChosen ? null : _groupDefaultPage),
+            currentFeature: _currentFeatureKey,
+            features: _enabledFeatures);
+        _tabChosen = true;
       });
 
       _groupInfoCache[groupId] = _groupInfoFromDoc(data);
@@ -1511,14 +1562,51 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _onDestinationSelected(int index) {
+    if (index < _enabledFeatures.length) {
+      setState(() => _selectedIndex = index);
+    } else {
+      _openOverview(); // trailing "More" entry → groups + settings
+    }
+  }
+
   List<NavigationDestination> _buildDestinations() {
     final dests = _enabledFeatures.map((key) {
       final meta = _featureMeta[key]!;
       return NavigationDestination(icon: Icon(meta.icon), label: meta.label);
     }).toList();
     // Trailing entry for group switching + app settings (replaces the app bar).
-    dests.add(const NavigationDestination(icon: Icon(Icons.menu), label: 'More'));
+    // Holding it opens a quick group switcher instead.
+    dests.add(NavigationDestination(
+      icon: GroupQuickSwitch(
+        groups: _groupsByLastUsed(),
+        selectedGroup: _selectedGroup,
+        onSelect: (id) {
+          _selectGroup(id);
+          // Found it on their own: no need to explain it any more.
+          GroupSwitchEducation.markDone();
+        },
+        child: const Icon(Icons.menu),
+      ),
+      label: 'More',
+    ));
     return dests;
+  }
+
+  /// (id, name) of every group the user is in: the current one first, then by
+  /// when each was last used.
+  List<(String, String)> _groupsByLastUsed() {
+    final docs = List.of(acceptedGroups ?? const <QueryDocumentSnapshot<Map<String, dynamic>>>[])
+      ..sort((a, b) {
+        if (a.id == _selectedGroup) return -1;
+        if (b.id == _selectedGroup) return 1;
+        final at = a.data()['lastUsed'] as Timestamp?;
+        final bt = b.data()['lastUsed'] as Timestamp?;
+        if (at == null && bt == null) return 0;
+        if (at == null || bt == null) return at == null ? 1 : -1;
+        return bt.compareTo(at);
+      });
+    return [for (final d in docs) (d.id, _groupInfoCache[d.id]?.name ?? 'Group')];
   }
 
   Widget _buildPage(String featureKey, {required bool shoppingListEnabled}) {
@@ -1546,6 +1634,16 @@ class _HomePageState extends State<HomePage> {
     final bool groupReady = _selectedGroup != null && _selectedGroup!.isNotEmpty && _groupDocReady;
     final bool noGroups = acceptedGroups != null && acceptedGroups!.isEmpty && (_selectedGroup == null || _selectedGroup!.isEmpty);
     final bool shoppingListEnabled = _enabledFeatures.contains('shopping_list');
+    final size = MediaQuery.sizeOf(context);
+    final bool useRail = size.width > size.height;
+    if (groupReady) {
+      final current = _currentFeatureKey;
+      if (current != null) _builtTabs.add(current);
+      // The rest follow a few seconds after the first tab is on screen.
+      if (_buildTabsTimer == null && _enabledFeatures.any((k) => !_builtTabs.contains(k))) {
+        _buildTabsTimer = Timer(const Duration(seconds: 3), _buildNextTab);
+      }
+    }
 
     return AnimatedBuilder(
       animation: Listenable.merge(
@@ -1571,33 +1669,44 @@ class _HomePageState extends State<HomePage> {
         );
       },
       child: Scaffold(
-      bottomNavigationBar: groupReady
+      bottomNavigationBar: groupReady && !useRail
           ? _withTrimmedBottomInset(
               NavigationBar(
                 height: 60,
                 destinations: _buildDestinations(),
                 labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
                 selectedIndex: _selectedIndex,
-                onDestinationSelected: (int index) {
-                  if (index < _enabledFeatures.length) {
-                    setState(() => _selectedIndex = index);
-                  } else {
-                    _openOverview(); // trailing "More" entry → groups + settings
-                  }
-                },
+                onDestinationSelected: _onDestinationSelected,
               ),
             )
           : null,
       body: SafeArea(
+        child: Row(
+        children: [
+        // In landscape the bar moves to the side, where it costs width rather
+        // than the scarce height.
+        if (groupReady && useRail)
+          NavigationRail(
+            labelType: NavigationRailLabelType.none,
+            groupAlignment: 0,
+            destinations: [
+              for (final d in _buildDestinations())
+                NavigationRailDestination(icon: d.icon, label: Text(d.label)),
+            ],
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _onDestinationSelected,
+          ),
+        Expanded(
         child: groupReady
           ? IndexedStack(
               index: _selectedIndex,
-              children: List.generate(_enabledFeatures.length, (i) {
-                if (i == _selectedIndex) _visitedIndices.add(i);
-                return _visitedIndices.contains(i)
-                    ? _buildPage(_enabledFeatures[i], shoppingListEnabled: shoppingListEnabled)
-                    : const SizedBox.shrink();
-              }),
+              children: [
+                for (final (i, key) in _enabledFeatures.indexed)
+                  if (i == _selectedIndex || _builtTabs.contains(key))
+                    _buildPage(key, shoppingListEnabled: shoppingListEnabled)
+                  else
+                    const SizedBox.shrink(),
+              ],
             )
           : noGroups
           ? Center(
@@ -1658,6 +1767,9 @@ class _HomePageState extends State<HomePage> {
               ),
             )
           : const Center(child: CupertinoActivityIndicator()),
+        ),
+        ],
+        ),
       ),
       ),
     );
