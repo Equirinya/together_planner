@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
 import 'package:couple_planner/features/money/money_context.dart';
+import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/pages/person_detail_page.dart';
 import 'package:couple_planner/features/money/services/balance_engine.dart';
 import 'package:couple_planner/features/money/services/settlement_solver.dart';
@@ -29,6 +30,12 @@ class SettleUpPage extends StatefulWidget {
 class _SettleUpPageState extends State<SettleUpPage> {
   bool _onlyMine = true;
   bool _busy = false;
+
+  // The totals card counts since the last settle-up, or with [_allTime] every
+  // expense ever. The ones from before the settle-up are only loaded the first
+  // time "All time" is picked.
+  bool _allTime = false;
+  List<MoneyEntry>? _earlierEntries;
 
   /// Computed once, not per build: the exact solver is O(3^n) and would
   /// otherwise re-run on every frame, including each flick of the filter
@@ -167,16 +174,28 @@ class _SettleUpPageState extends State<SettleUpPage> {
     );
   }
 
-  /// What this expense list has actually cost the person reading it.
+  /// What this expense list has actually cost the person reading it, and what
+  /// the whole group spent.
   ///
   /// The balance answers "am I owed or do I owe", which is not the same
   /// question as "what have I spent". Both sit here because the difference
-  /// between them IS the balance underneath.
+  /// between them IS the balance underneath. Once the group has settled up,
+  /// the figures can count from then or over all time.
   Widget _myTotals() {
-    final totals = expenseTotalsFor(ctx.entries, ctx.myUid, ctx.resolve);
-    if (totals.paid == 0 && totals.share == 0) return const SizedBox.shrink();
+    final settledAt = ctx.settledAt;
+    final entries = _allTime && _earlierEntries != null
+        ? [...ctx.entries, ..._earlierEntries!]
+        : ctx.entries;
+    final totals = expenseTotalsFor(entries, ctx.myUid, ctx.resolve);
+    var groupSpent = 0;
+    for (final entry in entries) {
+      if (entry.type == MoneyEntryType.expense && entry.isValid) groupSpent += entry.amount;
+    }
+    // Without a settle-up there is nothing else to switch to.
+    if (groupSpent == 0 && settledAt == null) return const SizedBox.shrink();
 
     final scheme = Theme.of(context).colorScheme;
+    final loading = _allTime && _earlierEntries == null;
 
     Widget figure(String label, int amount) => Expanded(
           child: Column(
@@ -187,12 +206,16 @@ class _SettleUpPageState extends State<SettleUpPage> {
                 style: TextStyle(fontSize: 12, color: scheme.outline),
               ),
               const SizedBox(height: 4),
-              Text(
-                ctx.format.format(amount),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w600),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  loading ? '…' : ctx.format.format(amount),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),
@@ -205,19 +228,71 @@ class _SettleUpPageState extends State<SettleUpPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // What the figures count: since the last settle-up, or everything.
+            Row(
+              children: [
+                Expanded(child: Text('SPENDING', style: moneyLabelStyle(context))),
+                // The period as quiet text with a menu, like a finance app's
+                // statement period, rather than a control that competes with
+                // the figures.
+                if (settledAt != null)
+                  PopupMenuButton<bool>(
+                    key: const ValueKey('spending-period'),
+                    initialValue: _allTime,
+                    tooltip: 'Choose period',
+                    position: PopupMenuPosition.under,
+                    onSelected: (allTime) async {
+                      setState(() => _allTime = allTime);
+                      if (allTime && _earlierEntries == null) {
+                        final earlier = await ctx.repo.loadSettledEntries(settledAt);
+                        if (mounted) setState(() => _earlierEntries = earlier);
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      for (final (allTime, label) in [
+                        (false, 'Since settling up on ${moneyDateLabel(settledAt)}'),
+                        (true, 'All time'),
+                      ])
+                        PopupMenuItem(
+                          value: allTime,
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(label)),
+                              const SizedBox(width: 12),
+                              Icon(Icons.check,
+                                  size: 18,
+                                  color: allTime == _allTime ? scheme.primary : Colors.transparent),
+                            ],
+                          ),
+                        ),
+                    ],
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _allTime ? 'All time' : 'Since ${moneyDateLabel(settledAt)}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelLarge
+                                ?.copyWith(color: scheme.primary),
+                          ),
+                          Icon(Icons.expand_more, size: 18, color: scheme.primary),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Row(
               children: [
                 figure('You paid', totals.paid),
                 figure('Your share', totals.share),
+                figure('Group spent', groupSpent),
               ],
             ),
-            if (ctx.settledAt != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Since everyone settled up on ${moneyDateLabel(ctx.settledAt!)}',
-                style: TextStyle(fontSize: 12, color: scheme.outline),
-              ),
-            ],
           ],
         ),
       ),

@@ -485,6 +485,64 @@ void main() {
         then: () => tester.tap(find.text('Settle up')));
   });
 
+  // After a settle-up the totals card can switch to every expense ever.
+  testWidgets('settle up all time', (tester) async {
+    await firestore.collection('groups').doc(groupId).update({
+      'moneySettledAt': Timestamp.fromDate(DateTime.now().subtract(const Duration(days: 4))),
+    });
+    await shoot(tester, 'settle_up_all_time', () => shell(const MoneyPage(groupId: groupId), 2),
+        then: () async {
+          await tester.tap(find.text('Settle up'));
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 500));
+          }
+          await tester.tap(find.byKey(const ValueKey('spending-period')));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          await tester.tap(find.text('All time').last);
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.descendant(of: find.byKey(const ValueKey('spending-period')), matching: find.text('All time')),
+              findsOneWidget);
+        });
+  });
+
+  // An expense that was edited twice, to see the edit history.
+  testWidgets('entry detail with edits', (tester) async {
+    final entries = firestore.collection('groups').doc(groupId).collection('money_entries');
+    final groceries = (await entries.where('description', isEqualTo: 'Groceries Rewe').get()).docs.first;
+    final now = DateTime.now();
+    await groceries.reference.update({
+      'edits': [
+        {
+          'at': Timestamp.fromDate(DateTime(now.year, now.month, now.day - 1, 18, 30)),
+          'by': 'judith',
+          'before': {
+            'amount': 5800,
+            'paidBy': {myUid: 5800},
+            'owes': {myUid: 2900, 'judith': 2900},
+          },
+        },
+        {
+          'at': Timestamp.fromDate(DateTime(now.year, now.month, now.day, 9, 15)),
+          'by': myUid,
+          'before': {'description': 'Groceries', 'category': 'other', 'note': null},
+        },
+      ],
+      'note': 'Including the deposit bottles',
+      'updatedBy': myUid,
+    });
+    await shoot(tester, 'entry_detail', () => shell(const MoneyPage(groupId: groupId), 2),
+        then: () async {
+          await tester.tap(find.text('Groceries Rewe'));
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 500));
+          }
+          // Down to the edit history at the bottom.
+          await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+        });
+  });
+
   testWidgets('add expense', (tester) async {
     await shoot(tester, 'add_expense', () => shell(const MoneyPage(groupId: groupId), 2),
         then: () => tester.tap(find.text('Expense')));

@@ -237,47 +237,130 @@ class EntryDetailPage extends StatelessWidget {
     );
   }
 
-  /// Every edit, newest first, each with the fields it changed.
+  /// Every edit, newest first, as a timeline: who and when, then one line per
+  /// changed field with the old value struck through and the new one after it.
   Widget _history(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     const labels = {
       'description': 'Name',
       'amount': 'Amount',
       'date': 'Date',
       'category': 'Category',
       'note': 'Note',
+      'image': 'Photo',
       'paidBy': 'Paid by',
       'owes': 'Split',
     };
+    final edits = entry.edits;
     return MoneySection('EDIT HISTORY', children: [
-      for (var i = entry.edits.length - 1; i >= 0; i--)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      for (var i = edits.length - 1; i >= 0; i--)
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                '${ctx.nameFor(entry.edits[i].by)} · ${moneyDateLabel(entry.edits[i].at)}, '
-                '${TimeOfDay.fromDateTime(entry.edits[i].at).format(context)}',
-                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5),
+              // The editor's avatar, joined to the next (older) edit by a line.
+              Column(
+                children: [
+                  CircleAvatar(
+                    radius: 14,
+                    child: Text(
+                      moneyInitial(ctx.directory.properNameFor(ctx.resolve(edits[i].by))),
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  if (i > 0)
+                    Expanded(
+                      child: Container(
+                        width: 2,
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        color: scheme.outlineVariant,
+                      ),
+                    ),
+                ],
               ),
-              for (final field in entry.edits[i].before.keys)
-                Text(
-                  field == 'image'
-                      ? (entry.edits[i].before[field] == null
-                          ? 'Photo added'
-                          : entry.valueAfterEdit(i, field) == null
-                              ? 'Photo removed'
-                              : 'Photo replaced')
-                      : '${labels[field] ?? field}: '
-                          '${_historyValue(field, entry.edits[i].before[field])} → '
-                          '${_historyValue(field, entry.valueAfterEdit(i, field))}',
-                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.only(bottom: i > 0 ? 16 : 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: 28,
+                        child: Row(
+                          children: [
+                            Text(
+                              ctx.nameFor(edits[i].by),
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${moneyDateLabel(edits[i].at)}, '
+                              '${TimeOfDay.fromDateTime(edits[i].at).format(context)}',
+                              style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (final field in edits[i].before.keys)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 72,
+                                child: Text(
+                                  labels[field] ?? field,
+                                  style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
+                                ),
+                              ),
+                              Expanded(child: _historyChange(context, i, field)),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
+              ),
             ],
           ),
         ),
     ]);
+  }
+
+  /// One changed field: "old → new", with the old value struck through. A
+  /// photo only says what happened to it.
+  Widget _historyChange(BuildContext context, int index, String field) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final before = entry.edits[index].before[field];
+    final after = entry.valueAfterEdit(index, field);
+    final style = theme.textTheme.bodyMedium;
+    if (field == 'image') {
+      return Text(
+        before == null ? 'Added' : after == null ? 'Removed' : 'Replaced',
+        style: style,
+      );
+    }
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      runSpacing: 2,
+      children: [
+        Text(
+          _historyValue(field, before),
+          style: style?.copyWith(
+            color: scheme.outline,
+            decoration: TextDecoration.lineThrough,
+            decorationColor: scheme.outline,
+          ),
+        ),
+        Icon(Icons.arrow_forward, size: 14, color: scheme.outline),
+        Text(_historyValue(field, after), style: style),
+      ],
+    );
   }
 
   String _historyValue(String field, Object? value) {
