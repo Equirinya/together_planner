@@ -9,6 +9,7 @@ import 'package:couple_planner/features/recipes/pages/shared_recipes_page.dart';
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Shown as a full-bleed overlay behind the search bar once the recipes
 /// stream has confirmed the group has no recipes and the user isn't
@@ -122,8 +123,8 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
     // that line is hidden and it becomes the last one instead.
     final isLastHint = !widget.access.canGenerateRecipes;
     final plusHintText = _mealPlannerAllowed
-        ? 'tap + for your own${isLastHint ? '.' : ''}'
-        : 'Tap + to add your own recipe${isLastHint ? '.' : ''}';
+        ? '${l10n.recipesEmptyPlusContinued}${isLastHint ? '.' : ''}'
+        : '${l10n.recipesEmptyPlus}${isLastHint ? '.' : ''}';
 
     return Stack(
       key: _rootKey,
@@ -159,10 +160,10 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
                 children: [
                   Icon(Icons.menu_book_outlined, size: 48, color: colorScheme.outline),
                   const SizedBox(height: sectionGap),
-                  Text('Looks so empty here!', style: textTheme.titleLarge),
+                  Text(l10n.recipesEmptyTitle, style: textTheme.titleLarge),
                   const SizedBox(height: captionGap),
                   Text(
-                    'This group has no recipes yet.',
+                    l10n.recipesEmptyBody,
                     style: textTheme.bodyMedium?.copyWith(color: colorScheme.outline),
                     textAlign: TextAlign.center,
                   ),
@@ -172,7 +173,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
                       alignment: Alignment.centerLeft,
                       child: Text(
                         key: _mealPlannerHintKey,
-                        'Try the Smart Meal Planner above',
+                        l10n.recipesEmptyTryPlanner,
                         style: hintStyle,
                       ),
                     ),
@@ -206,8 +207,8 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
                             ),
                             child: Text(
                               _mealPlannerAllowed
-                                  ? 'copy recipes from another group'
-                                  : 'Copy recipes from another group',
+                                  ? l10n.recipesEmptyCopyContinued
+                                  : l10n.recipesEmptyCopy,
                             ),
                           ),
                         );
@@ -223,7 +224,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
                   if (widget.access.canGenerateRecipes) ...[
                     const SizedBox(height: sectionGap),
                     Text(
-                      'or share a link, image, or video from social media\nto the app.',
+                      l10n.recipesEmptyShare,
                       style: hintStyle,
                       textAlign: TextAlign.center,
                     ),
@@ -261,7 +262,7 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
                 leading: const Icon(Icons.group_outlined),
                 title: LoadDocumentBuilder(
                   docRef: firestore.collection('groups').doc(id),
-                  builder: (data) => Text((data['name'] ?? 'Group').toString()),
+                  builder: (data) => Text((data['name'] ?? l10n.groupFallbackName).toString()),
                 ),
                 onTap: () => Navigator.pop(context, id),
               ),
@@ -301,7 +302,7 @@ class ShareTip extends StatelessWidget {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Did you know? You can also add recipes by sharing a link, image or social media video to the app.',
+              l10n.recipesShareTip,
               style: style,
               textAlign: TextAlign.center,
             ),

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// The "nothing on the list yet" state of the shopping list.
 ///
@@ -32,13 +33,13 @@ class _EmptyShoppingListState extends State<EmptyShoppingList>
     duration: const Duration(seconds: 9),
   )..repeat();
 
-  static const _captions = <String>[
-    'Nothing on the list.',
-    'The basket is echoing.',
-    'Not even a lemon in here.',
-    'Suspiciously empty.',
-    'A blank slate. Or a blank fridge.',
-    'Dinner is a rumour at this point.',
+  static List<String> get _captions => [
+    l10n.shoppingEmpty1,
+    l10n.shoppingEmpty2,
+    l10n.shoppingEmpty3,
+    l10n.shoppingEmpty4,
+    l10n.shoppingEmpty5,
+    l10n.shoppingEmpty6,
   ];
 
   /// Where in [_captions] we currently are. Starts somewhere random so the
@@ -157,7 +158,7 @@ class _EmptyShoppingListState extends State<EmptyShoppingList>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'Add something down there',
+                    l10n.shoppingEmptyHint,
                     style: text.bodyMedium?.copyWith(
                       color: cs.outline,
                       fontStyle: FontStyle.italic,

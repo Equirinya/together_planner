@@ -109,7 +109,7 @@ class _MealPlanShoppingListPageState extends State<MealPlanShoppingListPage> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Could not update the shopping list.')));
+          .showSnackBar(SnackBar(content: Text(l10n.mealPlanShoppingFailed)));
     }
   }
 
@@ -120,11 +120,11 @@ class _MealPlanShoppingListPageState extends State<MealPlanShoppingListPage> {
     final merged = nonEmpty == null ? null : _mergeRows(nonEmpty);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add to shopping list')),
+      appBar: AppBar(title: Text(l10n.recipeAddToShoppingList)),
       body: sections == null
           ? const Center(child: CircularProgressIndicator())
           : nonEmpty!.isEmpty
-              ? const Center(child: Text('Nothing to add — these recipes have no ingredients.'))
+              ? Center(child: Text(l10n.mealPlanShoppingNothing))
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
@@ -140,7 +140,7 @@ class _MealPlanShoppingListPageState extends State<MealPlanShoppingListPage> {
             Expanded(
               child: OutlinedButton(
                 onPressed: _saving ? null : _skip,
-                child: const Text('Skip'),
+                child: Text(l10n.commonSkip),
               ),
             ),
             const SizedBox(width: 12),
@@ -151,7 +151,7 @@ class _MealPlanShoppingListPageState extends State<MealPlanShoppingListPage> {
                 child: _saving
                     ? const SizedBox(
                         width: 18, height: 18, child: CupertinoActivityIndicator())
-                    : const Text('Add to shopping list'),
+                    : Text(l10n.recipeAddToShoppingList),
               ),
             ),
           ],
@@ -182,7 +182,7 @@ class _ServingsHeader extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
         child: Row(
           children: [
-            const Expanded(child: Text('Servings')),
+            Expanded(child: Text(l10n.recipeServings)),
             IconButton(
               onPressed: people > 1 ? () => onChanged(people - 1) : null,
               icon: const Icon(Icons.remove),

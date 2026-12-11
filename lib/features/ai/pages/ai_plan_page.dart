@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Shows the signed-in user their current AI plan: the tier they're on, how
 /// much of their monthly generation quota is left, and the full feature/tier
@@ -13,14 +14,14 @@ class AiPlanPage extends StatelessWidget {
   /// Feature rows of the comparison table. Each value is either a [bool]
   /// (rendered as a check/dash) or a [String] (rendered verbatim), one per tier
   /// in ascending order (Basic, Smart, Plus, Unlimited).
-  static const List<(String, List<Object>)> _features = [
-    ('Copy public recipes', [true, true, true, true]),
-    ('Search suggestions', [false, true, true, true]),
-    ('Recipe generation', [false, '5/mo', '30/mo', '∞']),
-    ('Smart meal planner *', [false, true, true, true]),
-    ('New recipes in meal plans', [false, false, true, true]),
-    ('Image generation', [false, true, true, true]),
-    ('Image enhancement', [false, false, true, true]),
+  static List<(String, List<Object>)> get _features => [
+    (l10n.aiPlanCopyPublic, [true, true, true, true]),
+    (l10n.aiPlanSearch, [false, true, true, true]),
+    (l10n.aiPlanGeneration, [false, l10n.aiPlanPerMonth(5), l10n.aiPlanPerMonth(30), '∞']),
+    ('${l10n.settingsMealPlanner} *', [false, true, true, true]),
+    (l10n.aiPlanNewInMealPlans, [false, false, true, true]),
+    (l10n.aiPlanImageGeneration, [false, true, true, true]),
+    (l10n.aiPlanImageEnhancement, [false, false, true, true]),
   ];
 
   @override
@@ -28,7 +29,7 @@ class AiPlanPage extends StatelessWidget {
     final uid = auth.currentUser?.uid;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('AI plan')),
+      appBar: AppBar(title: Text(l10n.profileAiPlan)),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: uid == null
             ? null
@@ -40,13 +41,12 @@ class AiPlanPage extends StatelessWidget {
             children: [
               _planCard(context, access),
               const SizedBox(height: 24),
-              Text('Plans', style: Theme.of(context).textTheme.titleMedium),
+              Text(l10n.aiPlanPlans, style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               _featureTable(context, access),
               const SizedBox(height: 16),
               Text(
-                '* If anyone in your group is on Smart or higher, the smart meal '
-                'planner is unlocked for everyone in that group.',
+                l10n.aiPlanFootnote,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -64,11 +64,11 @@ class AiPlanPage extends StatelessWidget {
 
     final String quotaLine;
     if (limit == null) {
-      quotaLine = 'Unlimited generations — $used used this month';
+      quotaLine = l10n.aiPlanUnlimited(used);
     } else if (limit == 0) {
-      quotaLine = 'This plan has no AI recipe generation';
+      quotaLine = l10n.aiPlanNoGeneration;
     } else {
-      quotaLine = '$remaining of $limit generations left this month';
+      quotaLine = l10n.aiPlanRemaining(remaining ?? 0, limit);
     }
 
     return Card(
@@ -77,7 +77,7 @@ class AiPlanPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your plan', style: theme.textTheme.labelMedium),
+            Text(l10n.aiPlanYourPlan, style: theme.textTheme.labelMedium),
             const SizedBox(height: 4),
             Text(access.tierName, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 16),
@@ -109,7 +109,7 @@ class AiPlanPage extends StatelessWidget {
         },
         children: [
           TableRow(children: [
-            _labelCell(const Text('Feature')),
+            _labelCell(Text(l10n.aiPlanFeature)),
             for (final t in tiers)
               _bandCell(
                 context,

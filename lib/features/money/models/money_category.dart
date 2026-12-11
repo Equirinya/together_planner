@@ -1,26 +1,39 @@
 import 'package:flutter/material.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Optional tag on an expense. Purely cosmetic today (icon + label); kept as a
 /// stable key so a later "spending by category" view needs no migration.
 class MoneyCategory {
-  const MoneyCategory(this.key, this.label, this.icon);
+  const MoneyCategory(this.key, this.icon);
 
   final String key;
-  final String label;
   final IconData icon;
+
+  String get label => switch (key) {
+        'groceries' => l10n.moneyCategoryGroceries,
+        'eatingOut' => l10n.moneyCategoryEatingOut,
+        'home' => l10n.moneyCategoryHome,
+        'utilities' => l10n.moneyCategoryBills,
+        'transport' => l10n.moneyCategoryTransport,
+        'travel' => l10n.moneyCategoryTravel,
+        'fun' => l10n.moneyCategoryFun,
+        'health' => l10n.moneyCategoryHealth,
+        'gifts' => l10n.moneyCategoryGifts,
+        _ => l10n.moneyCategoryOther,
+      };
 }
 
 const List<MoneyCategory> kMoneyCategories = [
-  MoneyCategory('groceries', 'Groceries', Icons.shopping_basket_outlined),
-  MoneyCategory('eatingOut', 'Eating out', Icons.restaurant_outlined),
-  MoneyCategory('home', 'Home', Icons.home_outlined),
-  MoneyCategory('utilities', 'Bills', Icons.receipt_long_outlined),
-  MoneyCategory('transport', 'Transport', Icons.directions_car_outlined),
-  MoneyCategory('travel', 'Travel', Icons.flight_outlined),
-  MoneyCategory('fun', 'Fun', Icons.celebration_outlined),
-  MoneyCategory('health', 'Health', Icons.favorite_outline),
-  MoneyCategory('gifts', 'Gifts', Icons.card_giftcard_outlined),
-  MoneyCategory('other', 'Other', Icons.category_outlined),
+  MoneyCategory('groceries', Icons.shopping_basket_outlined),
+  MoneyCategory('eatingOut', Icons.restaurant_outlined),
+  MoneyCategory('home', Icons.home_outlined),
+  MoneyCategory('utilities', Icons.receipt_long_outlined),
+  MoneyCategory('transport', Icons.directions_car_outlined),
+  MoneyCategory('travel', Icons.flight_outlined),
+  MoneyCategory('fun', Icons.celebration_outlined),
+  MoneyCategory('health', Icons.favorite_outline),
+  MoneyCategory('gifts', Icons.card_giftcard_outlined),
+  MoneyCategory('other', Icons.category_outlined),
 ];
 
 MoneyCategory? moneyCategory(String? key) {

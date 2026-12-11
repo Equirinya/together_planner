@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
 import 'package:couple_planner/core/widgets/storage_image.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// The kind of AI recipe suggestion shown as a tile in the recipe search grid.
 enum SuggestionKind {
@@ -121,7 +122,7 @@ class RecipeSuggestionCard extends StatelessWidget {
                   final dpr = MediaQuery.of(context).devicePixelRatio;
                   final String title = suggestion.title.isNotEmpty
                       ? suggestion.title
-                      : (suggestion.kind == SuggestionKind.url ? 'Reading link…' : '');
+                      : (suggestion.kind == SuggestionKind.url ? l10n.recipeReadingLink : '');
                   final TextStyle? titleStyle = Theme.of(context)
                       .textTheme
                       .titleMedium

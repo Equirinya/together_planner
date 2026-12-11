@@ -11,6 +11,7 @@ import 'package:couple_planner/features/recipes/widgets/recipe_card.dart' show R
 import 'package:couple_planner/features/recipes/services/copy_group_recipe.dart';
 import 'package:couple_planner/features/recipes/services/delete_recipe.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Browses another group's recipes (as a recipe viewer) and lets the user add
 /// any of them to their own active group. A filled round check marks recipes
@@ -110,7 +111,7 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
   Future<void> _toggle(String sourceRecipeId) async {
     final destId = _destGroupId;
     if (destId == null) {
-      _snack('Select or create your own group first.');
+      _snack(l10n.sharedSelectGroupFirst);
       return;
     }
     if (_busy.contains(sourceRecipeId)) return;
@@ -128,7 +129,7 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
         );
       }
     } catch (_) {
-      _snack('Could not update this recipe.');
+      _snack(l10n.sharedUpdateFailed);
     } finally {
       if (mounted) setState(() => _busy.remove(sourceRecipeId));
     }
@@ -143,11 +144,11 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Stop viewing recipes?'),
-        content: const Text('You can be invited again later.'),
+        title: Text(l10n.sharedLeaveQuestion),
+        content: Text(l10n.sharedLeaveBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Confirm')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonConfirm)),
         ],
       ),
     );
@@ -172,13 +173,13 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
       appBar: AppBar(
         title: LoadDocumentBuilder(
           docRef: _sourceGroupRef,
-          builder: (data) => Text((data['name'] ?? 'Recipes').toString()),
+          builder: (data) => Text((data['name'] ?? l10n.featureRecipes).toString()),
         ),
         actions: [
           if (widget.showLeaveButton)
             IconButton(
               icon: const Icon(Icons.logout),
-              tooltip: 'Leave',
+              tooltip: l10n.sharedLeave,
               onPressed: _leave,
             ),
         ],
@@ -188,7 +189,7 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
           _buildTopBar(),
           Expanded(
             child: _sourceRecipes.isEmpty
-                ? const Center(child: Text('No recipes to show yet.'))
+                ? Center(child: Text(l10n.sharedNoRecipes))
                 : GridView.builder(
                     padding: const EdgeInsets.only(bottom: 24),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: crossAxisCount),
@@ -227,11 +228,11 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: _destGroupId == null
-                          ? const Text('No group available to copy to.')
+                          ? Text(l10n.sharedNoDestGroup)
                           : LoadDocumentBuilder(
                               docRef: _db.collection('groups').doc(_destGroupId),
                               builder: (data) => Text(
-                                'Copying to: ${(data['name'] ?? '').toString()}',
+                                l10n.sharedCopyingTo((data['name'] ?? '').toString()),
                                 style: Theme.of(context).textTheme.bodyMedium,
                               ),
                             ),
@@ -260,7 +261,7 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
                         value: gid,
                         title: LoadDocumentBuilder(
                           docRef: _db.collection('groups').doc(gid),
-                          builder: (data) => Text((data['name'] ?? 'Group').toString()),
+                          builder: (data) => Text((data['name'] ?? l10n.groupFallbackName).toString()),
                         ),
                       ),
                   ],
@@ -295,7 +296,7 @@ class _SharedRecipesPageState extends State<SharedRecipesPage> {
           ),
           closedBuilder: (_, open) => GestureDetector(
             onTap: destId == null
-                ? () => _snack('Select or create your own group first.')
+                ? () => _snack(l10n.sharedSelectGroupFirst)
                 : open,
             child: RecipeCard(
               recipeId: doc.id,

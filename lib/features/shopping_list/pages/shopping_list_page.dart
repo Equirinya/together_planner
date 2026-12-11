@@ -299,8 +299,8 @@ class _ShoppingListPageState extends State<ShoppingListPage>
       _undoBatch.add(id);
       _undoToken++;
       _undoMessage = _undoBatch.length == 1
-          ? '${(item['displayName'] ?? 'Item').toString()} removed'
-          : '${_undoBatch.length} items removed';
+          ? l10n.shoppingItemRemoved((item['displayName'] ?? l10n.shoppingItem).toString())
+          : l10n.shoppingItemsRemoved(_undoBatch.length);
     });
     HapticFeedback.lightImpact();
   }
@@ -486,7 +486,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
                 context,
                 targetRef: _listRef,
                 lang: _lang,
-                hintText: 'Add item to shopping list',
+                hintText: l10n.shoppingAddHint,
                 trackContributions: true,
                 windowDoneItems: true,
               ),
@@ -655,7 +655,7 @@ class _AddItemBarState extends State<_AddItemBar> {
               constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 56),
               elevation: const WidgetStatePropertyAll(0),
               shape: const WidgetStatePropertyAll(StadiumBorder()),
-              hintText: 'Add item to shopping list',
+              hintText: l10n.shoppingAddHint,
               leading: Padding(
                 padding: const EdgeInsets.only(left: 8),
                 child: Icon(Icons.search, color: cs.onSurfaceVariant),
@@ -811,7 +811,7 @@ class _ShoppingItem extends StatelessWidget {
             ),
             if (isNew) ...[
               const SizedBox(width: 8),
-              Text('new', style: TextStyle(color: cs.secondary)),
+              Text(l10n.shoppingNewTag, style: TextStyle(color: cs.secondary)),
             ],
           ],
         ),
@@ -969,9 +969,9 @@ class _RecipeSourcesDialog extends StatelessWidget {
     final entries = manual.entries.toList();
     return Future.wait(entries.map((e) async {
       if (e.key == me) {
-        return _ManualSource(uid: e.key, name: 'You', quantity: e.value);
+        return _ManualSource(uid: e.key, name: l10n.moneyYou, quantity: e.value);
       }
-      String name = 'Member';
+      String name = l10n.groupRoleMember;
       try {
         final snap = await db.collection('users_public').doc(e.key).get();
         final username = snap.data()?['username']?.toString();
@@ -1039,7 +1039,7 @@ class _RecipeSourcesDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: const Text('Where this came from'),
+      title: Text(l10n.shoppingSourcesTitle),
       contentPadding: const EdgeInsets.symmetric(vertical: 8),
       content: SizedBox(
         width: double.maxFinite,
@@ -1054,9 +1054,9 @@ class _RecipeSourcesDialog extends StatelessWidget {
             }
             final (sources, manualSources) = snap.data!;
             if (sources.isEmpty && manualSources.isEmpty) {
-              return const SizedBox(
+              return SizedBox(
                 height: 80,
-                child: Center(child: Text('This item is not from any recipe.')),
+                child: Center(child: Text(l10n.shoppingSourcesNone)),
               );
             }
             return ListView(
@@ -1096,9 +1096,11 @@ class _RecipeSourcesDialog extends StatelessWidget {
                             color: cs.onSecondaryContainer),
                       ),
                     ),
-                    title: Text(sources.isEmpty
-                        ? 'Added by ${m.name}'
-                        : 'Rest added by ${m.name}'),
+                    title: Text(m.uid == auth.currentUser?.uid
+                        ? (sources.isEmpty ? l10n.shoppingAddedByYou : l10n.shoppingRestAddedByYou)
+                        : (sources.isEmpty
+                            ? l10n.shoppingAddedBy(m.name)
+                            : l10n.shoppingRestAddedBy(m.name))),
                     subtitle:
                         m.quantity.isEmpty ? null : Text(_amountLabel(m.quantity)),
                   ),

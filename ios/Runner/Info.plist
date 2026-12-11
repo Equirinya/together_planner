@@ -6,6 +6,11 @@
 		<string>group.de.equirinya.coupleplanner</string>
 		<key>CFBundleDevelopmentRegion</key>
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>en</string>
+			<string>de</string>
+		</array>
 		<key>CFBundleDisplayName</key>
 		<string>Together Planner</string>
 		<key>CFBundleExecutable</key>

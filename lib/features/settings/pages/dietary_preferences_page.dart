@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:couple_planner/features/settings/dietary_preferences.dart';
 import 'package:couple_planner/features/settings/recipe_suggestion_notifier.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Settings screen to view and edit the user's dietary preferences, stored in
 /// their private profile (users/{uid}.dietaryPreferences).
@@ -57,7 +58,7 @@ class _DietaryPreferencesPageState extends State<DietaryPreferencesPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Dietary preferences')),
+      appBar: AppBar(title: Text(l10n.dietTitle)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(

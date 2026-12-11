@@ -7,6 +7,7 @@ import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/features/recipes/pages/shared_recipes_page.dart';
 import 'package:couple_planner/features/auth/pages/onboarding_page.dart' show kOnboardingFeatures, FeatureSpec;
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Landing screen shown when a user opens an invite link. It previews the group
 /// (name, features, members) without joining, then lets the user join.
@@ -50,13 +51,13 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = e.message ?? 'This invite link could not be opened.';
+        _error = _inviteError(e);
         _loading = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _error = 'Something went wrong opening this invite.';
+        _error = l10n.joinOpenFailed;
         _loading = false;
       });
     }
@@ -88,16 +89,23 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
       if (!mounted) return;
       setState(() {
         _joining = false;
-        _error = e.message ?? 'Could not join the group.';
+        _error = _inviteError(e);
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _joining = false;
-        _error = 'Could not join the group.';
+        _error = l10n.joinFailed;
       });
     }
   }
+
+  /// The server's errors are in English, so they are mapped by code.
+  String _inviteError(FirebaseFunctionsException e) => switch (e.code) {
+        'not-found' => l10n.joinInviteInvalid,
+        'deadline-exceeded' => l10n.joinInviteExpired,
+        _ => l10n.joinFailed,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +114,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
       extendBodyBehindAppBar: showHeroAppBar,
       appBar: showHeroAppBar
           ? AppBar(backgroundColor: Colors.transparent, elevation: 0, foregroundColor: Colors.white)
-          : AppBar(title: const Text('Join group')),
+          : AppBar(title: Text(l10n.joinGroup)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -148,7 +156,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
               const Icon(Icons.group, size: 64, color: Colors.white),
               const SizedBox(height: 20),
               Text(
-                "You've been invited to join",
+                l10n.joinInvitedTo,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white70),
               ),
@@ -167,7 +175,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 24),
                   children: [
                     if (features.isNotEmpty) ...[
-                      Text('Features',
+                      Text(l10n.groupFeatures,
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Colors.white70)),
                       const SizedBox(height: 8),
                       Wrap(
@@ -199,7 +207,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
                       ),
                       const SizedBox(height: 24),
                     ],
-                    Text('Members (${members.length})',
+                    Text(l10n.joinMembersCount(members.length),
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Colors.white70)),
                     const SizedBox(height: 8),
                     for (final m in members)
@@ -211,10 +219,10 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
                         ),
                         child: ListTile(
                           leading: const CircleAvatar(child: Icon(Icons.person)),
-                          title: Text((m['username'] ?? 'Member').toString(),
+                          title: Text((m['username'] ?? l10n.groupRoleMember).toString(),
                               style: const TextStyle(color: Colors.white)),
                           trailing: (m['role'] == 'admin')
-                              ? const Text('admin', style: TextStyle(color: Colors.white70))
+                              ? Text(l10n.joinAdminTag, style: TextStyle(color: Colors.white70))
                               : null,
                         ),
                       ),
@@ -234,7 +242,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
                     ),
                     child: _joining
                         ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(alreadyMember ? 'Open group' : 'Join group'),
+                        : Text(alreadyMember ? l10n.joinOpenGroup : l10n.joinGroup),
                   ),
                 ),
               ),
@@ -267,7 +275,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
               const Icon(Icons.restaurant_menu, size: 64, color: Colors.white),
               const SizedBox(height: 20),
               Text(
-                "You've been invited to view recipes from",
+                l10n.joinInvitedToRecipes,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(color: Colors.white70),
               ),
@@ -294,7 +302,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
                     ),
                     child: _joining
                         ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : Text(alreadyMember ? 'Open recipes' : 'View recipes'),
+                        : Text(alreadyMember ? l10n.joinOpenRecipes : l10n.joinViewRecipes),
                   ),
                 ),
               ),
@@ -308,7 +316,7 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
   FeatureSpec _featureFor(String key) {
     return kOnboardingFeatures.firstWhere(
       (f) => f.key == key,
-      orElse: () => FeatureSpec(key, Icons.widgets, key, true),
+      orElse: () => FeatureSpec(key, Icons.widgets, true),
     );
   }
 }
@@ -522,7 +530,7 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 16),
             Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 16),
-            TextButton(onPressed: onRetry, child: const Text('Try again')),
+            TextButton(onPressed: onRetry, child: Text(l10n.commonTryAgain)),
           ],
         ),
       ),

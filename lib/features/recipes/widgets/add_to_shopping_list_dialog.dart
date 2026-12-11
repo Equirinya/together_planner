@@ -339,7 +339,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
               children: [
                 Expanded(
                   child: Text(
-                    'Add to shopping list',
+                    l10n.recipeAddToShoppingList,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -421,7 +421,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
               children: [
                 TextButton(
                   onPressed: saving ? null : () => Navigator.pop(context),
-                  child: const Text('Skip'),
+                  child: Text(l10n.commonSkip),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
@@ -432,7 +432,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
                     height: 16,
                     child: CupertinoActivityIndicator(),
                   )
-                      : const Text('Add'),
+                      : Text(l10n.commonAdd),
                 ),
               ],
             ),

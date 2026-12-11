@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import 'package:couple_planner/features/money/services/money_format.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// The shared visual vocabulary of the money screens.
 ///
@@ -133,21 +135,23 @@ String formatShareCount(num value) => value == value.roundToDouble()
 String moneyInitial(String name) =>
     name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
 
-const List<String> _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
-
-/// "Today", "Yesterday", "5 Mar", or "5 Mar 2025" outside the current year.
-String moneyDateLabel(DateTime date) {
+/// "Today", "Yesterday", "5 Mar", or "5 Mar 2025" outside the current year
+/// (German: "5. März", "5. März 2025").
+///
+/// With [relative] off it never says "Today" or "Yesterday", for use inside a
+/// sentence ("Since 5 Mar").
+String moneyDateLabel(DateTime date, {bool relative = true}) {
   final now = DateTime.now();
   final day = DateTime(date.year, date.month, date.day);
   final today = DateTime(now.year, now.month, now.day);
   final diff = today.difference(day).inDays;
-  if (diff == 0) return 'Today';
-  if (diff == 1) return 'Yesterday';
-  final label = '${date.day} ${_months[date.month - 1]}';
-  return date.year == now.year ? label : '$label ${date.year}';
+  if (relative && diff == 0) return l10n.dateToday;
+  if (relative && diff == 1) return l10n.dateYesterday;
+  final de = l10n.localeName == 'de';
+  final pattern = date.year == now.year
+      ? (de ? 'd. MMM' : 'd MMM')
+      : (de ? 'd. MMM y' : 'd MMM y');
+  return DateFormat(pattern, l10n.localeName).format(date);
 }
 
 /// Types money the way a till does: digits fill from the right, past the

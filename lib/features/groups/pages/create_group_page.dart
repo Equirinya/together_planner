@@ -4,6 +4,7 @@ import 'package:couple_planner/core/animated_background.dart';
 import 'package:couple_planner/features/auth/pages/onboarding_page.dart' show onboardingTheme, FeatureBubbleField, kOnboardingFeatures;
 import 'package:couple_planner/features/groups/invite_links.dart' show createGroup;
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Onboarding-styled screen for creating an additional group: the animated
 /// background and the floating feature bubbles, reused from onboarding. Pops
@@ -63,7 +64,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not create the group: $error')),
+        SnackBar(content: Text(l10n.groupCreateFailed('$error'))),
       );
     }
   }
@@ -95,25 +96,25 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Text(
-                          'Create a new group',
+                          l10n.groupCreateTitle,
                           style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.black, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'With different friends, your family or anyone else.',
+                        Text(
+                          l10n.groupCreateSubtitle,
                           style: TextStyle(color: Colors.black87, fontSize: 14),
                         ),
                         const SizedBox(height: 16),
                         TextField(
                           controller: _nameCtrl,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             prefixIcon: Icon(Icons.group_outlined),
-                            labelText: 'Group name',
+                            labelText: l10n.groupName,
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const Text(
-                          'What would you like to use?',
+                        Text(
+                          l10n.groupCreateFeatures,
                           style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 8),
@@ -144,7 +145,7 @@ class _CreateGroupPageState extends State<CreateGroupPage> {
                               height: 20,
                               child: CircularProgressIndicator(strokeWidth: 2.5),
                             )
-                          : const Text('Create group'),
+                          : Text(l10n.groupCreateButton),
                     ),
                   ),
                 ],

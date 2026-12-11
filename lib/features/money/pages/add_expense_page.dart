@@ -12,6 +12,7 @@ import 'package:couple_planner/features/money/models/split_mode.dart';
 import 'package:couple_planner/features/money/services/split_calculator.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Create or edit one expense.
 ///
@@ -236,9 +237,9 @@ class _AddExpensePageState extends State<AddExpensePage> {
 
   /// Null when the form can be saved; otherwise the reason it cannot.
   String? get _problem {
-    if (_descriptionCtrl.text.trim().isEmpty) return 'Give the expense a name.';
-    if (_amount <= 0) return 'Enter an amount.';
-    if (_selected.isEmpty) return 'Pick who this is split between.';
+    if (_descriptionCtrl.text.trim().isEmpty) return l10n.moneyErrorNoName;
+    if (_amount <= 0) return l10n.moneyErrorNoAmount;
+    if (_selected.isEmpty) return l10n.splitErrorNobody;
 
     var paid = 0;
     for (final v in _paidBy.values) {
@@ -249,10 +250,8 @@ class _AddExpensePageState extends State<AddExpensePage> {
       // arithmetic to find out what they actually typed. Show the running
       // total against the expense total and the fix is obvious.
       return paid > _amount
-          ? 'The payers add up to ${ctx.format.format(paid)}, '
-              'more than the ${ctx.format.format(_amount)} total.'
-          : 'The payers add up to ${ctx.format.format(paid)} '
-              'of ${ctx.format.format(_amount)}.';
+          ? l10n.moneyErrorPayersOver(ctx.format.format(paid), ctx.format.format(_amount))
+          : l10n.moneyErrorPayersUnder(ctx.format.format(paid), ctx.format.format(_amount));
     }
 
     final input = _splitInput;
@@ -264,8 +263,8 @@ class _AddExpensePageState extends State<AddExpensePage> {
       if (assigned != _amount) {
         final off = assigned - _amount;
         return off > 0
-            ? '${ctx.format.formatAbs(off)} too much assigned.'
-            : '${ctx.format.formatAbs(off)} left to assign.';
+            ? l10n.moneyErrorAssignedOver(ctx.format.formatAbs(off))
+            : l10n.moneyErrorAssignedUnder(ctx.format.formatAbs(off));
       }
     }
     return validateSplit(mode: _mode, amount: _amount, input: input);
@@ -439,12 +438,12 @@ class _AddExpensePageState extends State<AddExpensePage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Take a photo'),
+                title: Text(l10n.commonTakePhoto),
                 onTap: () => Navigator.of(context).pop(ImageSource.camera),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Choose from gallery'),
+                title: Text(l10n.commonChooseFromGallery),
                 onTap: () => Navigator.of(context).pop(ImageSource.gallery),
               ),
             ],
@@ -496,7 +495,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save the expense. $e')),
+        SnackBar(content: Text(l10n.moneySaveFailed('$e'))),
       );
     }
   }
@@ -509,7 +508,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
     final problem = _problem;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit expense' : 'New expense')),
+      appBar: AppBar(title: Text(_isEdit ? l10n.moneyEditExpense : l10n.moneyNewExpense)),
       // The action bar is part of the body, not `bottomNavigationBar`.
       // A bottom navigation bar is positioned at the physical bottom of the
       // screen, so on iOS the keyboard covers it. Sitting under an Expanded
@@ -523,8 +522,8 @@ class _AddExpensePageState extends State<AddExpensePage> {
               padding: const EdgeInsets.only(bottom: 16),
               children: [
                 _hero(),
-                MoneySection('PAID BY', children: _payerSection()),
-                MoneySection('SPLIT', children: [
+                MoneySection(l10n.moneyHeaderPaidBy, children: _payerSection()),
+                MoneySection(l10n.moneyHeaderSplit, children: [
             SizedBox(
               width: double.infinity,
               child: SegmentedButton<SplitMode>(
@@ -555,14 +554,14 @@ class _AddExpensePageState extends State<AddExpensePage> {
             ),
             for (final id in _people) _splitRow(id, preview),
           ]),
-                MoneySection('DETAILS', children: [
+                MoneySection(l10n.moneyHeaderDetails, children: [
             TextField(
               controller: _noteCtrl,
               maxLines: 3,
               minLines: 1,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: 'Note',
+              decoration: InputDecoration(
+                hintText: l10n.moneyFieldNote,
               ),
             ),
             const SizedBox(height: 12),
@@ -612,7 +611,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
           onSubmitted: (_) => _amountFocus.requestFocus(),
           style: titleStyle,
           decoration: bare(
-            'What was it?',
+            l10n.moneyWhatWasIt,
             titleStyle?.copyWith(color: scheme.outlineVariant),
           ),
           onChanged: (_) => setState(() {}),
@@ -678,7 +677,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_isEdit ? 'Save changes' : 'Add expense'),
+                  : Text(_isEdit ? l10n.commonSaveChanges : l10n.moneyAddExpense),
             ),
           ),
         ],
@@ -696,7 +695,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
     final category = moneyCategory(_category);
     return ActionChip(
       avatar: Icon(category?.icon ?? Icons.category_outlined, size: 18),
-      label: Text(category?.label ?? 'Category'),
+      label: Text(category?.label ?? l10n.moneyFieldCategory),
       onPressed: _pickCategory,
     );
   }
@@ -710,7 +709,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
           children: [
             ListTile(
               leading: const Icon(Icons.block_outlined),
-              title: const Text('No category'),
+              title: Text(l10n.moneyNoCategory),
               onTap: () => Navigator.of(context).pop(''),
             ),
             for (final c in kMoneyCategories)
@@ -787,8 +786,8 @@ class _AddExpensePageState extends State<AddExpensePage> {
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             paid == _amount
-                ? 'Payers add up.'
-                : '${ctx.format.format(paid)} of ${ctx.format.format(_amount)}',
+                ? l10n.moneyPayersAddUp
+                : l10n.moneyAmountOfTotal(ctx.format.format(paid), ctx.format.format(_amount)),
             style: TextStyle(
               fontSize: 12.5,
               color: paid == _amount
@@ -803,7 +802,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
         visualDensity: VisualDensity.compact,
         dense: true,
         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        title: const Text('Several people paid', style: TextStyle(fontSize: 14)),
+        title: Text(l10n.moneySeveralPaid, style: const TextStyle(fontSize: 14)),
         value: _multiPayer,
         onChanged: _toggleMultiPayer,
       ),
@@ -895,7 +894,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
       title: Text(ctx.nameFor(id)),
       subtitle: share == null
           ? null
-          : Text('pays ${ctx.format.format(share)}',
+          : Text(l10n.moneyPaysShare(ctx.format.format(share)),
               style: const TextStyle(fontSize: 12.5)),
       secondary: trailing,
       ),
@@ -912,7 +911,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
         child: OutlinedButton.icon(
           onPressed: _showImageSourceSheet,
           icon: const Icon(Icons.add_a_photo_outlined, size: 20),
-          label: const Text('Attach a photo or receipt'),
+          label: Text(l10n.moneyAttachPhoto),
         ),
       );
     }
@@ -936,7 +935,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
             TextButton.icon(
               onPressed: _showImageSourceSheet,
               icon: const Icon(Icons.swap_horiz, size: 18),
-              label: const Text('Replace'),
+              label: Text(l10n.commonReplace),
             ),
             TextButton.icon(
               onPressed: () => setState(() {
@@ -944,7 +943,7 @@ class _AddExpensePageState extends State<AddExpensePage> {
                 _imagePath = null;
               }),
               icon: const Icon(Icons.delete_outline, size: 18),
-              label: const Text('Remove'),
+              label: Text(l10n.commonRemove),
             ),
           ],
         ),

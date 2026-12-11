@@ -38,6 +38,8 @@ import 'package:couple_planner/features/settings/pages/profile_page.dart';
 import 'package:couple_planner/features/settings/pages/notification_info_page.dart';
 import 'package:couple_planner/features/settings/notification_feature_settings.dart';
 import 'package:couple_planner/core/language.dart';
+import 'package:couple_planner/l10n/app_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:couple_planner/core/push_token_service.dart';
 import 'package:couple_planner/core/restart_widget.dart';
 import 'package:couple_planner/core/version_gate.dart';
@@ -60,11 +62,11 @@ const _allFeatures = ['shopping_list', 'recipes', 'todos', 'money'];
 /// Default set shown when a group document has no `enabledFeatures` field.
 const _defaultEnabledFeatures = ['shopping_list', 'recipes'];
 
-const _featureMeta = <String, ({IconData icon, String label})>{
-  'shopping_list': (icon: Icons.shopping_bag, label: 'Shopping List'),
-  'recipes': (icon: Icons.restaurant_menu, label: 'Recipes'),
-  'todos': (icon: Icons.checklist, label: 'To-Do\'s'),
-  'money': (icon: Icons.account_balance_wallet, label: 'Money splitting'),
+const _featureIcons = <String, IconData>{
+  'shopping_list': Icons.shopping_bag,
+  'recipes': Icons.restaurant_menu,
+  'todos': Icons.checklist,
+  'money': Icons.account_balance_wallet,
 };
 
 // ---------------------------------------------------------------------------
@@ -77,6 +79,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   firestore.settings = const Settings(persistenceEnabled: true, cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED);
   await LanguageService.instance.load();
+  await initializeDateFormatting();
   await AiFeatureSettings.load();
   await RecipeFeatureSettings.load();
   await NotificationFeatureSettings.load();
@@ -107,6 +110,11 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      // The app follows LanguageService, not the OS locale list: the user can
+      // override the device language in Settings.
+      locale: Locale(appLanguageFor(LanguageService.instance.code.value)),
+      supportedLocales: [for (final code in kAppLanguages) Locale(code)],
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       theme: buildAppTheme(SystemTheme.accentColor.accent, Brightness.light),
       darkTheme: buildAppTheme(SystemTheme.accentColor.dark, Brightness.dark),
       // Wraps the whole app: an installed version below
@@ -458,6 +466,18 @@ class _HomePageState extends State<HomePage> {
   void _handleNotificationTap(RemoteMessage message) {
     final data = message.data;
     final type = data['type']?.toString() ?? '';
+    // Pushes about a whole list open that list's tab.
+    final tab = switch (type) {
+      'money_entry' => 'money',
+      'shopping_list' => 'shopping_list',
+      'cooking_plan' => 'recipes',
+      _ => null,
+    };
+    if (tab != null) {
+      final groupId = data['groupId']?.toString() ?? '';
+      if (groupId.isNotEmpty) _handleQuickAction('group:$groupId:$tab');
+      return;
+    }
     if (!type.startsWith('swipe_')) return;
     final groupId = data['groupId']?.toString();
     final sessionId = data['sessionId']?.toString();
@@ -984,9 +1004,9 @@ class _HomePageState extends State<HomePage> {
     if (messenger == null) return;
     messenger.showSnackBar(SnackBar(
       content: Text(switch (result.outcome) {
-        AddItemOutcome.added => 'Added ${result.displayName}',
-        AddItemOutcome.combined => 'Added another ${result.displayName}',
-        AddItemOutcome.failed => "Couldn't add “$text” to the list",
+        AddItemOutcome.added => l10n.shoppingAdded(result.displayName),
+        AddItemOutcome.combined => l10n.shoppingAddedAnother(result.displayName),
+        AddItemOutcome.failed => l10n.shoppingAddFailed(text),
       }),
     ));
   }
@@ -1052,13 +1072,21 @@ class _HomePageState extends State<HomePage> {
         return bt.compareTo(at);
       });
 
-    final missing = sorted.map((d) => d.id).where((id) => !_groupInfoCache.containsKey(id));
+    final missing = sorted.map((d) => d.id).where((id) => !_groupInfoCache.containsKey(id)).toList();
     await Future.wait(missing.map((id) async {
-      final snap = await db.collection('groups').doc(id).get();
+      final doc = db.collection('groups').doc(id);
+      // The copy on the device first, so the names show at once; the server
+      // only when the group was never loaded on this device.
+      DocumentSnapshot<Map<String, dynamic>>? snap;
+      try {
+        snap = await doc.get(const GetOptions(source: Source.cache));
+      } catch (_) {}
+      if (snap == null || !snap.exists) snap = await doc.get();
       if (snap.exists) _groupInfoCache[id] = _groupInfoFromDoc(snap.data()!);
     }));
-    // The names are also what the group switcher on "More" shows, so they are
-    // loaded everywhere; only the shortcuts themselves are phone-only.
+    // The names are also what the quick group switcher shows, which is built
+    // with the nav bar: redraw it now rather than whenever something else does.
+    if (missing.isNotEmpty && mounted) setState(() {});
     if (!mounted || !(Platform.isAndroid || Platform.isIOS)) return;
 
     final items = <ShortcutItem>[];
@@ -1068,11 +1096,10 @@ class _HomePageState extends State<HomePage> {
       if (info == null) continue;
       for (final key in info.enabledFeatures) {
         if (items.length >= _maxShortcuts) break;
-        final meta = _featureMeta[key];
-        if (meta == null) continue;
+        if (!_featureIcons.containsKey(key)) continue;
         items.add(ShortcutItem(
           type: 'group:${doc.id}:$key',
-          localizedTitle: '${meta.label} · ${info.name}',
+          localizedTitle: '${featureLabel(key)} · ${info.name}',
         ));
       }
     }
@@ -1126,12 +1153,10 @@ class _HomePageState extends State<HomePage> {
         context: context,
         builder: (ctx) => AlertDialog(
           icon: const Icon(Icons.swap_vert),
-          title: const Text('Switch groups faster'),
-          content: const Text(
-            'Hold the More tab, slide your finger to a group and let go to switch to it.',
-          ),
+          title: Text(l10n.groupSwitchTitle),
+          content: Text(l10n.groupSwitchBody),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Got it')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonGotIt)),
           ],
         ),
       );
@@ -1572,8 +1597,7 @@ class _HomePageState extends State<HomePage> {
 
   List<NavigationDestination> _buildDestinations() {
     final dests = _enabledFeatures.map((key) {
-      final meta = _featureMeta[key]!;
-      return NavigationDestination(icon: Icon(meta.icon), label: meta.label);
+      return NavigationDestination(icon: Icon(_featureIcons[key]!), label: featureLabel(key));
     }).toList();
     // Trailing entry for group switching + app settings (replaces the app bar).
     // Holding it opens a quick group switcher instead.
@@ -1588,7 +1612,7 @@ class _HomePageState extends State<HomePage> {
         },
         child: const Icon(Icons.menu),
       ),
-      label: 'More',
+      label: l10n.navMore,
     ));
     return dests;
   }
@@ -1606,7 +1630,7 @@ class _HomePageState extends State<HomePage> {
         if (at == null || bt == null) return at == null ? 1 : -1;
         return bt.compareTo(at);
       });
-    return [for (final d in docs) (d.id, _groupInfoCache[d.id]?.name ?? 'Group')];
+    return [for (final d in docs) (d.id, _groupInfoCache[d.id]?.name ?? l10n.groupFallbackName)];
   }
 
   Widget _buildPage(String featureKey, {required bool shoppingListEnabled}) {
@@ -1617,7 +1641,7 @@ class _HomePageState extends State<HomePage> {
         return RecipePage(groupId: _selectedGroup!, shoppingListEnabled: shoppingListEnabled, access: _aiAccess, canEditPublicRecipes: _canEditPublicRecipes, controller: _recipePageController);
       case 'todos':
         // Replace with your real TodosPage when ready
-        return const _PlaceholderPage(label: 'To-Do\'s');
+        return _PlaceholderPage(label: featureLabel('todos'));
       case 'money':
         return MoneyPage(groupId: _selectedGroup!);
       default:
@@ -1717,8 +1741,8 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     const Icon(Icons.group_off, size: 32),
                     const SizedBox(height: 16),
-                    const Text(
-                      'You are not a member of any group yet. Ask someone to send you an invite link to their group or create your own below.',
+                    Text(
+                      l10n.homeNoGroup,
                       style: TextStyle(fontSize: 18),
                       textAlign: TextAlign.center,
                     ),
@@ -1736,13 +1760,13 @@ class _HomePageState extends State<HomePage> {
                               color: Colors.transparent,
                               child: InkWell(
                                 onTap: _createGroup,
-                                child: const Row(
+                                child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(Icons.add, color: Colors.white, size: 28),
                                     SizedBox(width: 8),
                                     Text(
-                                      'New group',
+                                      l10n.groupsNew,
                                       style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600),
                                     ),
                                   ],
@@ -1756,11 +1780,11 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _openProfile,
-                      child: const Text('Profile Settings'),
+                      child: Text(l10n.homeProfileSettings),
                     ),
                     TextButton(
                       onPressed: _openSettings,
-                      child: const Text('App Settings'),
+                      child: Text(l10n.groupsAppSettings),
                     ),
                   ],
                 ),
@@ -1793,7 +1817,7 @@ class _PlaceholderPage extends StatelessWidget {
         children: [
           const Icon(Icons.construction, size: 40),
           const SizedBox(height: 12),
-          Text('$label coming soon', style: Theme.of(context).textTheme.titleMedium),
+          Text(l10n.homeComingSoon(label), style: Theme.of(context).textTheme.titleMedium),
         ],
       ),
     );

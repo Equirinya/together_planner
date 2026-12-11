@@ -1,3 +1,4 @@
+import 'package:couple_planner/core/language.dart';
 /// How an expense total is divided among the people it involves.
 ///
 /// Every mode ends up producing the same thing: a map of person id to an
@@ -6,29 +7,45 @@
 /// this enum only names the modes and describes what their raw input means.
 enum SplitMode {
   /// Split evenly. Input is `{personId: 1}` for everyone included.
-  equal('equal', 'Equally', 'Everyone pays the same'),
+  equal('equal'),
 
   /// Integer weights, e.g. `{alice: 2, bob: 1}` — "the couple counts double".
-  shares('shares', 'Shares', 'Weighted, e.g. 2 : 1'),
+  shares('shares'),
 
   /// Basis points (hundredths of a percent). Must total exactly 10000.
-  percent('percent', 'Percentage', 'Must add up to 100%'),
+  percent('percent'),
 
   /// Minor units per person. Must total exactly the expense amount.
-  exact('exact', 'Amounts', 'Type each share'),
+  exact('exact'),
 
   /// Fixed extras per person; whatever is left is split equally.
-  adjustment('adjustment', 'Plus / minus', 'Extras on top of an even split'),
+  adjustment('adjustment'),
 
   /// Not user-selectable — the shape a recorded payment takes in the ledger.
-  settlement('settlement', 'Payment', 'A payment between two people');
+  settlement('settlement');
 
-  const SplitMode(this.key, this.label, this.hint);
+  const SplitMode(this.key);
 
   /// Stable string stored in Firestore. Never change these.
   final String key;
-  final String label;
-  final String hint;
+
+  String get label => switch (this) {
+        equal => l10n.splitModeEqual,
+        shares => l10n.splitModeShares,
+        percent => l10n.splitModePercent,
+        exact => l10n.splitModeExact,
+        adjustment => l10n.splitModeAdjustment,
+        settlement => l10n.splitModeSettlement,
+      };
+
+  String get hint => switch (this) {
+        equal => l10n.splitModeEqualHint,
+        shares => l10n.splitModeSharesHint,
+        percent => l10n.splitModePercentHint,
+        exact => l10n.splitModeExactHint,
+        adjustment => l10n.splitModeAdjustmentHint,
+        settlement => l10n.splitModeSettlementHint,
+      };
 
   /// The modes offered in the split editor, in display order.
   static const List<SplitMode> selectable = [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/load_builders.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 // Standard-tier Gemini API list prices, used only to turn the raw token/image
 // counts in `ai_usage/{month}` into a rough USD estimate for this page.
@@ -115,7 +116,7 @@ class _AiUsageOverviewPageState extends State<AiUsageOverviewPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load usage data: $e';
+        _error = l10n.aiUsageLoadFailed('$e');
         _loading = false;
       });
     }
@@ -128,7 +129,7 @@ class _AiUsageOverviewPageState extends State<AiUsageOverviewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AI usage')),
+      appBar: AppBar(title: Text(l10n.aiUsageTitle)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -146,13 +147,13 @@ class _AiUsageOverviewPageState extends State<AiUsageOverviewPage> {
                       const SizedBox(height: 16),
                       _TotalsCard(totals: _totals, costUsd: _totalCostUsd),
                       const SizedBox(height: 24),
-                      _BreakdownSection(title: 'By model', buckets: _byModel, costEstimator: _estimateCostUsd),
+                      _BreakdownSection(title: l10n.aiUsageByModel, buckets: _byModel, costEstimator: _estimateCostUsd),
                       const SizedBox(height: 24),
-                      _BreakdownSection(title: 'By function', buckets: _byFunction),
+                      _BreakdownSection(title: l10n.aiUsageByFunction, buckets: _byFunction),
                       const SizedBox(height: 24),
-                      _BreakdownSection(title: 'By operation', buckets: _byOperation),
+                      _BreakdownSection(title: l10n.aiUsageByOperation, buckets: _byOperation),
                       const SizedBox(height: 24),
-                      _BreakdownSection(title: 'By user', buckets: _byUser, labelBuilder: _userLabel),
+                      _BreakdownSection(title: l10n.aiUsageByUser, buckets: _byUser, labelBuilder: _userLabel),
                     ],
                   ),
                 ),
@@ -199,10 +200,10 @@ class _TotalsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Estimated cost', style: Theme.of(context).textTheme.labelLarge),
+            Text(l10n.aiUsageEstimatedCost, style: Theme.of(context).textTheme.labelLarge),
             Text('\$${costUsd.toStringAsFixed(2)}', style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 12),
-            Text('$calls calls · ${_formatTokens(promptTokens)} in · ${_formatTokens(candidatesTokens)} out · $images images'),
+            Text(l10n.aiUsageStats(calls as num, _formatTokens(promptTokens), _formatTokens(candidatesTokens), images as num)),
           ],
         ),
       ),
@@ -239,8 +240,8 @@ class _BreakdownSection extends StatelessWidget {
               final costUsd = costEstimator?.call(bucket['label'] as String?, bucket);
               return ListTile(
                 title: labelBuilder?.call(label) ?? Text(label),
-                subtitle: Text('$calls calls · ${_formatTokens(bucket['promptTokens'] ?? 0)} in · '
-                    '${_formatTokens(bucket['candidatesTokens'] ?? 0)} out · ${bucket['images'] ?? 0} images'),
+                subtitle: Text(l10n.aiUsageStats(calls as num, _formatTokens(bucket['promptTokens'] ?? 0),
+                    _formatTokens(bucket['candidatesTokens'] ?? 0), (bucket['images'] ?? 0) as num)),
                 trailing: costUsd != null ? Text('\$${costUsd.toStringAsFixed(2)}') : null,
               );
             }).toList(),
@@ -255,7 +256,7 @@ class _BreakdownSection extends StatelessWidget {
 /// `users_public/{uid}`. Falls back to the raw label (e.g. "unknown" for
 /// calls made outside an authenticated request) if it isn't a real uid.
 Widget _userLabel(String uid) {
-  if (uid == 'unknown') return const Text('Unknown');
+  if (uid == 'unknown') return Text(l10n.aiUsageUnknownUser);
   return LoadDocumentBuilder(
     docRef: firestore.collection('users_public').doc(uid),
     builder: (data) => Text((data['username'] ?? uid).toString()),

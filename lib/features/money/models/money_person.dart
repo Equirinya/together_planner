@@ -1,3 +1,4 @@
+import 'package:couple_planner/core/language.dart';
 /// A person in the money ledger who has no account yet — a "placeholder".
 ///
 /// Real members are deliberately NOT stored in this collection: the ledger's
@@ -92,12 +93,12 @@ class MoneyDirectory {
 
   /// Display name for a resolved identity or a raw person id.
   String nameFor(String id) {
-    if (id == myUid) return 'You';
+    if (id == myUid) return l10n.moneyYou;
     final p = _people[id];
     if (p != null) return p.name;
     final u = _usernames[id];
     if (u != null && u.isNotEmpty) return u;
-    return 'Someone';
+    return l10n.moneySomeone;
   }
 
   /// Same as [nameFor] but never returns "You" — for sentences like
@@ -107,7 +108,7 @@ class MoneyDirectory {
     if (p != null) return p.name;
     final u = _usernames[id];
     if (u != null && u.isNotEmpty) return u;
-    return id == myUid ? 'You' : 'Someone';
+    return id == myUid ? l10n.moneyYou : l10n.moneySomeone;
   }
 
   /// Everyone who can be put on a new expense: the active members who are not

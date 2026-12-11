@@ -8,6 +8,7 @@ import 'package:couple_planner/features/money/models/split_mode.dart';
 import 'package:couple_planner/features/money/pages/add_expense_page.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// One expense or recorded payment in full.
 ///
@@ -31,16 +32,16 @@ class EntryDetailPage extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_isSettlement ? 'Delete this payment?' : 'Delete this expense?'),
-        content: const Text('Balances will be recalculated without it.'),
+        title: Text(_isSettlement ? l10n.moneyDeletePaymentQuestion : l10n.moneyDeleteExpenseQuestion),
+        content: Text(l10n.moneyDeleteBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
+            child: Text(l10n.commonDelete),
           ),
         ],
       ),
@@ -52,7 +53,7 @@ class EntryDetailPage extends StatelessWidget {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not delete it.')),
+        SnackBar(content: Text(l10n.moneyDeleteFailed)),
       );
     }
   }
@@ -71,7 +72,7 @@ class EntryDetailPage extends StatelessWidget {
     final image = entry.imagePath;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isSettlement ? 'Payment' : 'Expense')),
+      appBar: AppBar(title: Text(_isSettlement ? l10n.moneyPayment : l10n.moneyExpense)),
       body: ReadableWidth(child: Column(
         children: [
           Expanded(
@@ -80,12 +81,12 @@ class EntryDetailPage extends StatelessWidget {
               children: [
                 _hero(context),
                 if (!entry.isValid) _invalidCard(context),
-                MoneySection('PAID BY', children: [
+                MoneySection(l10n.moneyHeaderPaidBy, children: [
                   for (final e in _sorted(entry.paidBy))
                     _personRow(context, e.key, e.value),
                 ]),
                 MoneySection(
-                  _isSettlement ? 'RECEIVED BY' : 'SPLIT BETWEEN',
+                  _isSettlement ? l10n.moneyHeaderReceivedBy : l10n.moneyHeaderSplitBetween,
                   children: [
                     for (final e in _sorted(entry.owes))
                       _personRow(context, e.key, e.value,
@@ -94,7 +95,9 @@ class EntryDetailPage extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          'Split ${entry.splitMode.label.toLowerCase()}',
+                          l10n.moneySplitModeLine(l10n.localeName == 'en'
+                              ? entry.splitMode.label.toLowerCase()
+                              : entry.splitMode.label),
                           style: TextStyle(
                               fontSize: 12.5,
                               color: Theme.of(context).colorScheme.outline),
@@ -102,9 +105,9 @@ class EntryDetailPage extends StatelessWidget {
                       ),
                   ],
                 ),
-                if (note.isNotEmpty) MoneySection('NOTE', children: [Text(note)]),
+                if (note.isNotEmpty) MoneySection(l10n.moneyHeaderNote, children: [Text(note)]),
                 if (image != null)
-                  MoneySection('PHOTO', children: [
+                  MoneySection(l10n.moneyHeaderPhoto, children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: SizedBox(
@@ -136,7 +139,7 @@ class EntryDetailPage extends StatelessWidget {
 
     final title = _isSettlement
         ? _settlementTitle()
-        : (entry.description.isEmpty ? 'Expense' : entry.description);
+        : (entry.description.isEmpty ? l10n.moneyExpense : entry.description);
 
     return MoneyHero(
       children: [
@@ -216,7 +219,7 @@ class EntryDetailPage extends StatelessWidget {
         leading:
             Icon(Icons.warning_amber_outlined, color: scheme.onErrorContainer),
         title: Text(
-          'This entry does not add up, so it is left out of the balances.',
+          l10n.moneyEntryInvalid,
           style: TextStyle(color: scheme.onErrorContainer, fontSize: 13),
         ),
       ),
@@ -229,8 +232,9 @@ class EntryDetailPage extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
       child: Text(
-        'Added by ${ctx.nameFor(entry.createdBy)}'
-        '${edited != null ? ', last edited by ${ctx.nameFor(edited)}' : ''}',
+        edited == null
+            ? l10n.moneyAddedBy(_byName(entry.createdBy))
+            : l10n.moneyAddedAndEditedBy(_byName(entry.createdBy), _byName(edited)),
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 12, color: scheme.outline),
       ),
@@ -242,18 +246,18 @@ class EntryDetailPage extends StatelessWidget {
   Widget _history(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    const labels = {
-      'description': 'Name',
-      'amount': 'Amount',
-      'date': 'Date',
-      'category': 'Category',
-      'note': 'Note',
-      'image': 'Photo',
-      'paidBy': 'Paid by',
-      'owes': 'Split',
+    final labels = {
+      'description': l10n.moneyFieldName,
+      'amount': l10n.moneyAmount,
+      'date': l10n.moneyFieldDate,
+      'category': l10n.moneyFieldCategory,
+      'note': l10n.moneyFieldNote,
+      'image': l10n.moneyFieldPhoto,
+      'paidBy': l10n.moneyFieldPaidBy,
+      'owes': l10n.moneyFieldSplit,
     };
     final edits = entry.edits;
-    return MoneySection('EDIT HISTORY', children: [
+    return MoneySection(l10n.moneyHeaderEditHistory, children: [
       for (var i = edits.length - 1; i >= 0; i--)
         IntrinsicHeight(
           child: Row(
@@ -310,7 +314,7 @@ class EntryDetailPage extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               SizedBox(
-                                width: 72,
+                                width: 88,
                                 child: Text(
                                   labels[field] ?? field,
                                   style: theme.textTheme.bodySmall?.copyWith(color: scheme.outline),
@@ -340,7 +344,7 @@ class EntryDetailPage extends StatelessWidget {
     final style = theme.textTheme.bodyMedium;
     if (field == 'image') {
       return Text(
-        before == null ? 'Added' : after == null ? 'Removed' : 'Replaced',
+        before == null ? l10n.moneyPhotoAdded : after == null ? l10n.moneyPhotoRemoved : l10n.moneyPhotoReplaced,
         style: style,
       );
     }
@@ -406,7 +410,7 @@ class EntryDetailPage extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => _edit(context),
                     icon: const Icon(Icons.edit_outlined, size: 20),
-                    label: const Text('Edit expense'),
+                    label: Text(l10n.moneyEditExpense),
                   ),
                 ),
               ),
@@ -417,6 +421,10 @@ class EntryDetailPage extends StatelessWidget {
     );
   }
 
+  /// A name after "by": "you" for yourself (German "dir"), else the name.
+  String _byName(String uid) =>
+      uid == ctx.myUid ? l10n.moneyByYou : ctx.directory.properNameFor(uid);
+
   // ── text ──────────────────────────────────────────────────────────────────
 
   String _settlementTitle() {
@@ -424,17 +432,17 @@ class EntryDetailPage extends StatelessWidget {
         .properNameFor(ctx.resolve(entry.settlementFrom ?? ''));
     final to =
         ctx.directory.properNameFor(ctx.resolve(entry.settlementTo ?? ''));
-    return '$from paid $to';
+    return l10n.moneyPaymentTitle(from, to);
   }
 
   String _myLine() {
     final mine = ctx.myShareOf(entry);
     if (_isSettlement) {
-      return mine > 0 ? 'You paid this' : 'You received this';
+      return mine > 0 ? l10n.moneyYouPaidThis : l10n.moneyYouReceivedThis;
     }
-    if (mine > 0) return 'You lent ${ctx.format.formatAbs(mine)}';
-    if (mine < 0) return 'You owe ${ctx.format.formatAbs(mine)}';
-    return 'You paid exactly your share';
+    if (mine > 0) return l10n.moneyYouGetBack(ctx.format.formatAbs(mine));
+    if (mine < 0) return l10n.moneyYouOwe(ctx.format.formatAbs(mine));
+    return l10n.moneyYouPaidYourShare;
   }
 
   /// The raw input behind a person's share, so an unequal split is explainable
@@ -444,14 +452,14 @@ class EntryDetailPage extends StatelessWidget {
     if (raw == null) return '';
     switch (entry.splitMode) {
       case SplitMode.shares:
-        return '${formatShareCount(raw)} share${raw == 1 ? '' : 's'}';
+        return l10n.moneyShareCount(raw, formatShareCount(raw));
       case SplitMode.percent:
         return '${(raw / 100).toStringAsFixed(2)}%';
       case SplitMode.adjustment:
-        if (raw == 0) return 'even share';
+        if (raw == 0) return l10n.moneyEvenShare;
         return raw > 0
-            ? '+${ctx.format.formatAbs(raw.round())} on top'
-            : '-${ctx.format.formatAbs(raw.round())} off';
+            ? l10n.moneyOnTop(ctx.format.formatAbs(raw.round()))
+            : l10n.moneyOff(ctx.format.formatAbs(raw.round()));
       case SplitMode.equal:
       case SplitMode.exact:
       case SplitMode.settlement:

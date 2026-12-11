@@ -1,4 +1,5 @@
 import 'package:couple_planner/features/money/models/split_mode.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Hard ceiling on a single entry, in minor units (1,000,000,000.00).
 /// Mirrored in firestore.rules. Keeps `amount * weight` far inside a 64-bit
@@ -164,14 +165,14 @@ String? validateSplit({
   required int amount,
   required Map<String, num> input,
 }) {
-  if (amount <= 0) return 'Enter an amount first.';
-  if (amount > kMaxMoneyAmount) return 'That amount is too large.';
-  if (input.isEmpty) return 'Pick who this is split between.';
+  if (amount <= 0) return l10n.splitErrorNoAmount;
+  if (amount > kMaxMoneyAmount) return l10n.splitErrorTooLarge;
+  if (input.isEmpty) return l10n.splitErrorNobody;
 
   switch (mode) {
     case SplitMode.equal:
       final included = input.values.where((v) => v > 0).length;
-      if (included == 0) return 'Pick at least one person.';
+      if (included == 0) return l10n.splitErrorPickOne;
       return null;
 
     case SplitMode.shares:
@@ -179,39 +180,39 @@ String? validateSplit({
       // as 0 and 1, and could round a perfectly good split away to nothing.
       var total = 0.0;
       for (final v in input.values) {
-        if (v < 0) return 'Shares cannot be negative.';
-        if (v > kMaxWeight) return 'That is too many shares.';
+        if (v < 0) return l10n.splitErrorNegativeShares;
+        if (v > kMaxWeight) return l10n.splitErrorTooManyShares;
         total += v.toDouble();
       }
       if ((total * kShareScale).round() <= 0) {
-        return 'Give at least one person a share.';
+        return l10n.splitErrorNoShares;
       }
       return null;
 
     case SplitMode.percent:
       var total = 0;
       for (final v in input.values) {
-        if (v < 0) return 'Percentages cannot be negative.';
+        if (v < 0) return l10n.splitErrorNegativePercent;
         total += v.round();
       }
       if (total != 10000) {
         final off = (total - 10000) / 100;
         return off > 0
-            ? '${_trim(off)}% too much'
-            : '${_trim(-off)}% still to assign';
+            ? l10n.splitErrorPercentOver(_trim(off))
+            : l10n.splitErrorPercentUnder(_trim(-off));
       }
       return null;
 
     case SplitMode.exact:
       var total = 0;
       for (final v in input.values) {
-        if (v < 0) return 'Amounts cannot be negative.';
+        if (v < 0) return l10n.splitErrorNegativeAmounts;
         total += v.round();
       }
       if (total != amount) {
         // The exact amount off is added by the caller, which knows the
         // currency; this string is only the fallback wording.
-        return 'The shares do not add up to the total.';
+        return l10n.splitErrorSumMismatch;
       }
       return null;
 
@@ -220,13 +221,13 @@ String? validateSplit({
       for (final v in input.values) {
         fixed += v.round();
       }
-      if (fixed > amount) return 'The extras add up to more than the total.';
+      if (fixed > amount) return l10n.splitErrorExtrasTooLarge;
       final rest = amount - fixed;
       // Everyone must end up with a non-negative share.
       final even = splitByWeights(rest, {for (final id in input.keys) id: 1});
       for (final id in input.keys) {
         if (even[id]! + input[id]!.round() < 0) {
-          return 'That leaves someone with a negative share.';
+          return l10n.splitErrorNegativeResult;
         }
       }
       return null;

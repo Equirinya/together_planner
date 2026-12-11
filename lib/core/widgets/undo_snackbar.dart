@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// A bottom-anchored "…removed — Undo" prompt that mounts *inside* the page it
 /// belongs to, rather than going through [ScaffoldMessenger].
@@ -23,7 +24,7 @@ class UndoSnackbar extends StatefulWidget {
     required this.message,
     required this.onUndo,
     required this.onDismissed,
-    this.actionLabel = 'Undo',
+    this.actionLabel,
     this.duration = const Duration(seconds: 4),
     this.restartToken,
   });
@@ -39,7 +40,7 @@ class UndoSnackbar extends StatefulWidget {
   /// being updated with a new [message].
   final VoidCallback onDismissed;
 
-  final String actionLabel;
+  final String? actionLabel;
 
   /// How long the prompt stays up when it is left alone.
   final Duration duration;
@@ -181,7 +182,7 @@ class _UndoSnackbarState extends State<UndoSnackbar>
                     foregroundColor: cs.inversePrimary,
                     textStyle: theme.textTheme.labelLarge,
                   ),
-                  child: Text(widget.actionLabel),
+                  child: Text(widget.actionLabel ?? l10n.commonUndo),
                 ),
               ],
             ),
@@ -253,7 +254,7 @@ class _UndoSnackbarState extends State<UndoSnackbar>
                             const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         onPressed: _handleUndo,
                         child: Text(
-                          widget.actionLabel,
+                          widget.actionLabel ?? l10n.commonUndo,
                           style: TextStyle(
                             color: cs.primary,
                             fontSize: 15,

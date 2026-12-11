@@ -18,6 +18,7 @@ import 'package:couple_planner/features/money/services/money_repository.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
 import 'package:couple_planner/core/firebase.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// The Money tab: a summary of where everyone stands, plus the group's
 /// activity. Every other money screen is pushed from here.
@@ -249,12 +250,12 @@ class _MoneyPageState extends State<MoneyPage> {
       await _dismissClaim();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Linked you to ${person.name}.')),
+        SnackBar(content: Text(l10n.moneyClaimLinked(person.name))),
       );
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not link you to that person.')),
+        SnackBar(content: Text(l10n.moneyClaimFailed)),
       );
     }
   }
@@ -274,7 +275,7 @@ class _MoneyPageState extends State<MoneyPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _open(AddExpensePage(ctx: ctx)),
         icon: const Icon(Icons.add),
-        label: const Text('Expense'),
+        label: Text(l10n.moneyAddExpenseButton),
       ),
       body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 96),
@@ -298,13 +299,12 @@ class _MoneyPageState extends State<MoneyPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Are you one of these people?',
-                style: TextStyle(fontWeight: FontWeight.w600)),
+            Text(l10n.moneyClaimQuestion,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            const Text(
-              'Someone added them before you joined. Picking yourself moves '
-              'their expenses onto your account.',
-              style: TextStyle(fontSize: 13),
+            Text(
+              l10n.moneyClaimExplanation,
+              style: const TextStyle(fontSize: 13),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -314,12 +314,12 @@ class _MoneyPageState extends State<MoneyPage> {
                 for (final person in claimable)
                   ActionChip(
                     avatar: const Icon(Icons.person_outline, size: 18),
-                    label: Text("I'm ${person.name}"),
+                    label: Text(l10n.moneyClaimIAm(person.name)),
                     onPressed: () => _claim(person),
                   ),
                 TextButton(
                   onPressed: _dismissClaim,
-                  child: const Text('None of these'),
+                  child: Text(l10n.moneyClaimNone),
                 ),
               ],
             ),
@@ -337,12 +337,11 @@ class _MoneyPageState extends State<MoneyPage> {
       child: ListTile(
         leading: Icon(Icons.warning_amber_outlined, color: scheme.onErrorContainer),
         title: Text(
-          '${ctx.ledger.invalid.length} entr'
-          '${ctx.ledger.invalid.length == 1 ? 'y does' : 'ies do'} not add up',
+          l10n.moneyInvalidEntries(ctx.ledger.invalid.length),
           style: TextStyle(color: scheme.onErrorContainer),
         ),
         subtitle: Text(
-          'They are left out of the balances. Tap to fix.',
+          l10n.moneyInvalidEntriesHint,
           style: TextStyle(color: scheme.onErrorContainer, fontSize: 13),
         ),
         onTap: () => _open(EntryDetailPage(ctx: ctx, entry: ctx.ledger.invalid.first)),
@@ -360,13 +359,13 @@ class _MoneyPageState extends State<MoneyPage> {
     final String headline;
     final Color color;
     if (settled || net == 0) {
-      headline = settled ? 'Everyone is settled up' : "You're settled up";
+      headline = settled ? l10n.moneyEveryoneSettled : l10n.moneyYouSettled;
       color = scheme.onSurface;
     } else if (net > 0) {
-      headline = 'You are owed ${ctx.format.formatAbs(net)}';
+      headline = l10n.moneyYouAreOwed(ctx.format.formatAbs(net));
       color = Colors.green.shade700;
     } else {
-      headline = 'You owe ${ctx.format.formatAbs(net)}';
+      headline = l10n.moneyYouOwe(ctx.format.formatAbs(net));
       color = scheme.error;
     }
 
@@ -402,7 +401,7 @@ class _MoneyPageState extends State<MoneyPage> {
                               size: 16, color: scheme.outline),
                           const SizedBox(width: 6),
                           Text(
-                            settled ? 'Balances and payments' : 'Settle up',
+                            settled ? l10n.moneyBalancesAndPayments : l10n.moneySettleUp,
                             style: TextStyle(fontSize: 13, color: scheme.outline),
                           ),
                           const Spacer(),
@@ -418,7 +417,7 @@ class _MoneyPageState extends State<MoneyPage> {
           ),
           IconButton(
             icon: const Icon(Icons.manage_accounts_outlined),
-            tooltip: 'People',
+            tooltip: l10n.moneyPeople,
             onPressed: () => _open(MoneyPeoplePage(ctx: ctx)),
           ),
         ],
@@ -431,16 +430,15 @@ class _MoneyPageState extends State<MoneyPage> {
   List<Widget> _activity(MoneyContext ctx) {
     final settledAt = ctx.settledAt;
     if (ctx.entries.isEmpty && settledAt == null) {
-      return const [
+      return [
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
           child: Column(
             children: [
-              Icon(Icons.account_balance_wallet_outlined, size: 40),
-              SizedBox(height: 12),
+              const Icon(Icons.account_balance_wallet_outlined, size: 40),
+              const SizedBox(height: 12),
               Text(
-                'No expenses yet. Add the first one and it will be split '
-                'between the people you pick.',
+                l10n.moneyEmpty,
                 textAlign: TextAlign.center,
               ),
             ],
@@ -486,7 +484,7 @@ class _MoneyPageState extends State<MoneyPage> {
             Icon(Icons.check_circle_outline, size: 18, color: scheme.outline),
             const SizedBox(width: 8),
             Text(
-              'All settled up · ${moneyDateLabel(settledAt.toDate())}',
+              l10n.moneyAllSettledOn(moneyDateLabel(settledAt.toDate())),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: scheme.outline),
             ),
           ],
@@ -496,7 +494,7 @@ class _MoneyPageState extends State<MoneyPage> {
         widgets.add(Center(
           child: TextButton(
             onPressed: _loadingSettled ? null : _showSettledEntries,
-            child: Text(_loadingSettled ? 'Loading…' : 'Show earlier expenses'),
+            child: Text(_loadingSettled ? l10n.commonLoading : l10n.moneyShowEarlier),
           ),
         ));
       } else {
@@ -516,9 +514,9 @@ class _MoneyPageState extends State<MoneyPage> {
     if (settlement) {
       final from = ctx.directory.properNameFor(ctx.resolve(entry.settlementFrom ?? ''));
       final to = ctx.directory.properNameFor(ctx.resolve(entry.settlementTo ?? ''));
-      title = '$from paid $to';
+      title = l10n.moneyPaymentTitle(from, to);
     } else {
-      title = entry.description.isEmpty ? 'Expense' : entry.description;
+      title = entry.description.isEmpty ? l10n.moneyExpense : entry.description;
     }
 
     // Below the title: the total and who put it in. On the right: what the
@@ -527,23 +525,27 @@ class _MoneyPageState extends State<MoneyPage> {
     final payers = entry.paidBy.keys.map(ctx.resolve).toSet();
     final String subtitle = settlement
         ? ctx.format.format(entry.amount)
-        : '${payers.length == 1 ? ctx.nameFor(payers.first) : '${payers.length} people'} '
-            'paid ${ctx.format.format(entry.amount)}';
+        : payers.length != 1
+            ? l10n.moneyPeoplePaid(payers.length, ctx.format.format(entry.amount))
+            : payers.first == ctx.myUid
+                ? l10n.moneyYouPaidAmount(ctx.format.format(entry.amount))
+                : l10n.moneyPersonPaidAmount(
+                    ctx.nameFor(payers.first), ctx.format.format(entry.amount));
 
     final String myLabel;
     if (!involved) {
-      myLabel = 'not involved';
+      myLabel = l10n.moneyNotInvolved;
     } else if (settlement) {
-      myLabel = mine > 0 ? 'you paid' : 'you received';
+      myLabel = mine > 0 ? l10n.moneyLabelYouPaid : l10n.moneyLabelYouReceived;
     } else if (mine > 0) {
-      myLabel = 'you lent';
+      myLabel = l10n.moneyLabelYouLent;
     } else if (mine < 0) {
       // Not "your share": this is what the entry did to your balance, which is
       // your share minus whatever you put in. Someone who paid half of a bill
       // they are splitting has a share, but owes nothing for it.
-      myLabel = 'you owe';
+      myLabel = l10n.moneyLabelYouOwe;
     } else {
-      myLabel = 'your share';
+      myLabel = l10n.moneyLabelYourShare;
     }
     final Color myColor;
     if (!involved || mine == 0) {

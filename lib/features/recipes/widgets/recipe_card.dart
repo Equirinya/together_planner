@@ -350,7 +350,7 @@ class RecipeCard extends StatelessWidget {
                 ? constraints.maxWidth
                 : constraints.maxHeight;
             final dpr = MediaQuery.of(context).devicePixelRatio;
-            final String title = (recipeData['name'] ?? 'Unnamed Recipe').toString();
+            final String title = (recipeData['name'] ?? l10n.recipeUnnamed).toString();
             final TextStyle? titleStyle = Theme.of(context)
                 .textTheme
                 .titleSmall

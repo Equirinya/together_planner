@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// What the user chose in the create-recipe menu.
 enum CreateRecipeType { blank, photo, text }
@@ -52,8 +53,8 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
     if (type == CreateRecipeType.text && text.length < 3) {
       setState(() {
         _textError = text.isEmpty
-            ? 'Please enter some text'
-            : 'Please enter at least 3 characters';
+            ? l10n.recipeCreateEnterText
+            : l10n.recipeCreateTooShort;
       });
       return;
     }
@@ -76,7 +77,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('New recipe', style: theme.textTheme.titleLarge),
+          Text(l10n.recipeNew, style: theme.textTheme.titleLarge),
           const SizedBox(height: 20),
           TextField(
             controller: _controller,
@@ -87,8 +88,8 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
             onSubmitted: (_) =>
                 hasLink ? _createWithAi(CreateRecipeType.text) : _createBlank(),
             decoration: InputDecoration(
-              labelText: canUseAi ? 'Name, idea or link' : 'Name',
-              hintText: "e.g. Grandma's lasagna",
+              labelText: canUseAi ? l10n.recipeCreateFieldAi : l10n.moneyName,
+              hintText: l10n.recipeCreateHint,
               errorText: _textError,
             ),
           ),
@@ -97,7 +98,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Text(
-                "You've used all your AI generations for this month.",
+                l10n.aiLimitReachedShort,
                 style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ),
@@ -108,7 +109,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                   ? () => _createWithAi(CreateRecipeType.text)
                   : null,
               icon: const Icon(Icons.public),
-              label: const Text('Create recipe from website'),
+              label: Text(l10n.recipeCreateFromWebsite),
             )
           // Otherwise the typed text either names an empty recipe or is what
           // the AI writes one from, side by side; photos go under the AI one.
@@ -118,7 +119,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                 Expanded(
                   child: FilledButton(
                     onPressed: _createBlank,
-                    child: const Text('Create empty recipe', textAlign: TextAlign.center),
+                    child: Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -128,7 +129,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                         ? () => _createWithAi(CreateRecipeType.text)
                         : null,
                     icon: const Icon(Icons.auto_awesome_outlined),
-                    label: const Text('Create with AI', textAlign: TextAlign.center),
+                    label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
                   ),
                 ),
               ],
@@ -145,7 +146,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                         ? () => _createWithAi(CreateRecipeType.photo)
                         : null,
                     icon: const Icon(Icons.photo_camera_outlined),
-                    label: const Text('From photos'),
+                    label: Text(l10n.recipeCreateFromPhotos),
                   ),
                 ),
               ],
@@ -153,7 +154,7 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
           ] else
             FilledButton(
               onPressed: _createBlank,
-              child: const Text('Create empty recipe'),
+              child: Text(l10n.recipeCreateEmpty),
             ),
         ],
       ),

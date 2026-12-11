@@ -10,6 +10,8 @@
 /// the field existed have `category == null` until the admin backfill runs.
 library;
 
+import 'package:couple_planner/core/language.dart';
+
 const kRecipeCategories = <String>[
   'mainDish',
   'sideDish',
@@ -24,17 +26,17 @@ const kRecipeCategories = <String>[
 
 /// Admin-facing English labels. Intentionally not localized: the only screen
 /// that shows a category is the moderation page, which is English throughout.
-const kRecipeCategoryLabels = <String, String>{
-  'mainDish': 'Main dish',
-  'sideDish': 'Side dish',
-  'breakfast': 'Breakfast',
-  'snack': 'Snack',
-  'baking': 'Baking',
-  'dessert': 'Dessert',
-  'sauce': 'Sauce & dip',
-  'drink': 'Drink',
-  'other': 'Other',
-};
+Map<String, String> get kRecipeCategoryLabels => {
+      'mainDish': l10n.recipeCategoryMainDish,
+      'sideDish': l10n.recipeCategorySideDish,
+      'breakfast': l10n.recipeCategoryBreakfast,
+      'snack': l10n.recipeCategorySnack,
+      'baking': l10n.recipeCategoryBaking,
+      'dessert': l10n.recipeCategoryDessert,
+      'sauce': l10n.recipeCategorySauce,
+      'drink': l10n.recipeCategoryDrink,
+      'other': l10n.moneyCategoryOther,
+    };
 
 /// The stored key coerced to a known category, or null when the recipe has
 /// never been classified (or carries something unrecognised).

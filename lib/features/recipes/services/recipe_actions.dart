@@ -185,7 +185,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     // as the last unit was spent elsewhere would otherwise still create an
     // empty recipe doc that the server then refuses to fill in.
     if (!widget.access.hasGenerationQuota) {
-      _snack("You've used all your AI generations for this month.");
+      _snack(l10n.aiLimitReachedShort);
       return;
     }
 
@@ -291,7 +291,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
   /// transforms into the adopted recipe (see [adoptingSuggestions]).
   Future<void> handleSuggestionSave(RecipeSuggestion s) async {
     if (s.kind != SuggestionKind.public && !widget.access.hasGenerationQuota) {
-      _snack("You've used all your AI generations for this month.");
+      _snack(l10n.aiLimitReachedShort);
       return;
     }
     final key = suggestionKey(s);
@@ -312,7 +312,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
         result.imageUpload.ignore();
       } catch (_) {
         if (mounted) setState(() => adoptingSuggestions.remove(key));
-        _snack('Could not save this recipe.');
+        _snack(l10n.recipeSaveFailed);
       }
       return;
     }
@@ -347,7 +347,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
           .update({'lastUsedAt': FieldValue.serverTimestamp()});
     } catch (_) {
       if (mounted) setState(() => adoptingSuggestions.remove(key));
-      _snack('Could not save this recipe.');
+      _snack(l10n.recipeSaveFailed);
       return;
     }
     _resolveAdoptedTile(key, recipeId);
@@ -368,7 +368,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
       return;
     }
     if (!widget.access.hasGenerationQuota) {
-      _snack("You've used all your AI generations for this month.");
+      _snack(l10n.aiLimitReachedShort);
       return;
     }
     final key = suggestionKey(s);
@@ -414,7 +414,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
         Navigator.of(context, rootNavigator: true).pop();
         setState(() => adoptingSuggestions.remove(key));
       }
-      _snack('Could not generate this recipe.');
+      _snack(l10n.recipeGenerateFailed);
       return;
     }
     if (!mounted) return;
@@ -455,7 +455,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
       });
     } catch (_) {
       if (mounted) setState(() => adoptingSuggestions.remove(key));
-      _snack('Could not adopt this recipe.');
+      _snack(l10n.recipeAdoptFailed);
       return;
     }
     if (!mounted) return;
@@ -553,7 +553,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
       }
     }
     if (!widget.access.hasGenerationQuota) {
-      _snack("You've used all your AI generations for this month.");
+      _snack(l10n.aiLimitReachedShort);
       return;
     }
     final name = url != null ? '' : t;
@@ -577,7 +577,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     );
     if (picked.isEmpty || !mounted) return;
     if (!widget.access.hasGenerationQuota) {
-      _snack("You've used all your AI generations for this month.");
+      _snack(l10n.aiLimitReachedShort);
       return;
     }
     // The picker's `limit` greys out further photos on the Android 13+ photo
@@ -585,7 +585,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     // pickers ignore it), so the cap is enforced here as well — and again in
     // the backend. Say so rather than silently dropping the extras.
     if (picked.length > maxRecipePhotos) {
-      _snack('Only the first $maxRecipePhotos photos are used.');
+      _snack(l10n.recipePhotosCapped(maxRecipePhotos));
     }
     final images = await encodeRecipePhotos(picked);
     if (!mounted) return;

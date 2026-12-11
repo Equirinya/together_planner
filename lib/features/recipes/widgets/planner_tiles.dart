@@ -3,6 +3,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 
 import 'package:couple_planner/features/recipes/services/swipe_session_service.dart';
 import 'package:couple_planner/features/recipes/widgets/meal_plan_mesh.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// The planning call-to-action shown on the carousel's trigger day: *Swipe to
 /// Plan* above *Smart Meal Planner*.
@@ -82,17 +83,17 @@ class _PlannerTilesState extends State<PlannerTiles> {
     final session = widget.swipeSession;
     switch (_swipeState) {
       case _SwipeTileState.start:
-        return 'Swipe to Plan';
+        return l10n.swipeToPlan;
       case _SwipeTileState.swipe:
         // No tally here. How many others have finished is only useful once
         // you're waiting on them — while it's still your move it's noise in
         // front of the one thing you're being asked to do.
-        return 'Your turn to swipe';
+        return l10n.swipeYourTurn;
       case _SwipeTileState.waiting:
         final remaining = session?.remainingCount ?? 0;
-        return remaining == 1 ? 'Waiting for 1 other' : 'Waiting for $remaining others';
+        return l10n.swipeWaitingFor(remaining);
       case _SwipeTileState.results:
-        return 'Results are in';
+        return l10n.swipeResultsIn;
     }
   }
 
@@ -188,7 +189,7 @@ class _PlannerTilesState extends State<PlannerTiles> {
                           if (widget.showMealPlanner)
                             _TileHalf(
                               icon: MdiIcons.chefHat,
-                              label: 'Smart Meal\nPlanner',
+                              label: l10n.mealPlannerTileLabel,
                               foreground: meshForeground,
                               onTap: widget.onTapMealPlanner,
                             ),

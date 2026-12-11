@@ -67,7 +67,7 @@ class _SwipeToPlanFlowState extends State<SwipeToPlanFlow> {
       builder: (context, snap) {
         if (snap.hasError) {
           return _shell(MealPlanErrorState(
-            message: 'Could not load this session.',
+            message: l10n.swipeLoadFailed,
             onRetry: () => setState(() {}),
           ));
         }
@@ -80,18 +80,18 @@ class _SwipeToPlanFlowState extends State<SwipeToPlanFlow> {
           _leaveCancelled();
           // Only ever seen when there's nothing to pop to — i.e. the flow was
           // opened straight from a notification tap.
-          return _shell(const _CentredMessage(
+          return _shell(_CentredMessage(
             icon: Icons.event_busy,
-            title: 'This vote was closed',
-            body: 'Someone cancelled it, or it expired before everyone swiped.',
+            title: l10n.swipeClosedTitle,
+            body: l10n.swipeClosedBody,
           ));
         }
 
         if (!session.isParticipant(_uid)) {
-          return _shell(const _CentredMessage(
+          return _shell(_CentredMessage(
             icon: Icons.lock_outline,
-            title: 'Not part of this vote',
-            body: 'You weren\'t included when this session was started.',
+            title: l10n.swipeNotParticipantTitle,
+            body: l10n.swipeNotParticipantBody,
           ));
         }
 
@@ -123,7 +123,7 @@ class _SwipeToPlanFlowState extends State<SwipeToPlanFlow> {
   }
 
   Widget _shell(Widget body) => Scaffold(
-        appBar: AppBar(title: const Text('Swipe to Plan')),
+        appBar: AppBar(title: Text(l10n.swipeToPlan)),
         body: body,
       );
 }
@@ -218,7 +218,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
       if (!mounted) return;
       setState(() => _finishing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not save your picks. Please try again.')),
+        SnackBar(content: Text(l10n.swipeSaveFailed)),
       );
     }
     // On success the session stream flips this view to the waiting room, so
@@ -274,14 +274,14 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
 
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Swipe to Plan')),
+        appBar: AppBar(title: Text(l10n.swipeToPlan)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (_remaining.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Swipe to Plan')),
+        appBar: AppBar(title: Text(l10n.swipeToPlan)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -294,7 +294,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
           child: Row(
             children: [
               Text(
-                '$_done of $_total',
+                l10n.swipeProgress(_done, _total),
                 style: Theme.of(context)
                     .textTheme
                     .labelLarge
@@ -302,7 +302,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
               ),
               const Spacer(),
               Text(
-                'Swipe up to love it',
+                l10n.swipeUpHint,
                 style: Theme.of(context)
                     .textTheme
                     .labelMedium
@@ -379,7 +379,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
       _SwipeButton(
         icon: Icons.close_rounded,
         color: colorScheme.error,
-        tooltip: 'No',
+        tooltip: l10n.swipeNo,
         onTap: _finishing
             ? null
             : () => _swipeByButton(SwipeChoice.dislike),
@@ -387,7 +387,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
       _SwipeButton(
         icon: Icons.favorite,
         color: colorScheme.tertiary,
-        tooltip: 'Love it',
+        tooltip: l10n.swipeLoveIt,
         large: true,
         onTap: _finishing
             ? null
@@ -396,7 +396,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
       _SwipeButton(
         icon: Icons.check_rounded,
         color: Colors.green.shade600,
-        tooltip: 'Yes',
+        tooltip: l10n.swipeYes,
         onTap: _finishing
             ? null
             : () => _swipeByButton(SwipeChoice.like),
@@ -405,7 +405,7 @@ class _SwipeDeckViewState extends State<_SwipeDeckView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Swipe to Plan'),
+        title: Text(l10n.swipeToPlan),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
@@ -502,7 +502,7 @@ class _WaitingRoom extends StatelessWidget {
     final total = session.participants.length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Swipe to Plan')),
+      appBar: AppBar(title: Text(l10n.swipeToPlan)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(28),
@@ -512,14 +512,13 @@ class _WaitingRoom extends StatelessWidget {
               Icon(MdiIcons.timerSandComplete, size: 44, color: colorScheme.primary),
               const SizedBox(height: 18),
               Text(
-                'Your picks are in',
+                l10n.swipePicksIn,
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
               Text(
-                '$done of $total have swiped. We\'ll let you know when the '
-                'results are ready.',
+                l10n.swipePicksInBody(done, total),
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
@@ -539,7 +538,7 @@ class _WaitingRoom extends StatelessWidget {
               if (isHost && session.remainingCount > 0) ...[
                 const SizedBox(height: 32),
                 Text(
-                  'Waiting on someone who isn\'t swiping?',
+                  l10n.swipeWaitingOnSomeone,
                   style: Theme.of(context)
                       .textTheme
                       .bodySmall
@@ -550,7 +549,7 @@ class _WaitingRoom extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () => _confirmCloseEarly(context),
                   icon: const Icon(Icons.how_to_vote_outlined),
-                  label: const Text('Close voting now'),
+                  label: Text(l10n.swipeCloseNow),
                 ),
               ],
             ],
@@ -564,14 +563,13 @@ class _WaitingRoom extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Close voting?'),
+        title: Text(l10n.swipeCloseQuestion),
         content: Text(
-          '${session.remainingCount} ${session.remainingCount == 1 ? "person hasn't" : "people haven't"} '
-          'swiped yet. Their picks won\'t count.',
+          l10n.swipeCloseBody(session.remainingCount),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Close')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.swipeClose)),
         ],
       ),
     );
@@ -595,7 +593,7 @@ class _ParticipantChip extends StatelessWidget {
       ),
       label: LoadDocumentBuilder(
         docRef: firestore.collection('users_public').doc(uid),
-        builder: (data) => Text((data['username'] ?? 'Member').toString()),
+        builder: (data) => Text((data['username'] ?? l10n.groupRoleMember).toString()),
       ),
       backgroundColor: done ? colorScheme.primaryContainer.withValues(alpha: 0.4) : null,
       side: done ? BorderSide.none : null,
@@ -748,7 +746,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     _votesSub = watchSwipeVotes(widget.session).listen(
       _applyVotes,
       onError: (Object _) {
-        if (mounted) setState(() => _error = 'Could not load the results.');
+        if (mounted) setState(() => _error = l10n.swipeResultsLoadFailed);
       },
     );
   }
@@ -924,7 +922,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     if (!claimed) {
       setState(() => _committing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Someone else just confirmed the plan.')),
+        SnackBar(content: Text(l10n.swipeConfirmedByOther)),
       );
       return;
     }
@@ -932,7 +930,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const MealPlanBlockingDialog(text: 'Adding your plan…'),
+      builder: (_) => MealPlanBlockingDialog(text: l10n.mealPlanAdding),
     );
 
     final slots = <MealPlanSlot>[
@@ -973,7 +971,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
       Navigator.of(context, rootNavigator: true).pop();
       setState(() => _committing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Something went wrong while creating your plan.')),
+        SnackBar(content: Text(l10n.mealPlanCreateFailed)),
       );
     }
   }
@@ -990,24 +988,21 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Discard this vote?'),
+        title: Text(l10n.swipeDiscardQuestion),
         content: Text(
           others > 0
-              ? 'Nothing will be planned, and the picks from you and '
-                  '$others ${others == 1 ? "other person" : "other people"} are gone. '
-                  'You can always start a new round.'
-              : 'Nothing will be planned and your picks are gone. You can always '
-                  'start a new round.',
+              ? l10n.swipeDiscardBodyOthers(others)
+              : l10n.swipeDiscardBody,
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.swipeKeep)),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
               foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Discard'),
+            child: Text(l10n.swipeDiscard),
           ),
         ],
       ),
@@ -1020,7 +1015,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not discard the vote. Please try again.')),
+        SnackBar(content: Text(l10n.swipeDiscardFailed)),
       );
     }
   }
@@ -1029,11 +1024,11 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
   String _reasonFor(SwipeRanked ranked) {
     final everyone = widget.session.participants.length;
     if (ranked.lovedBy.isNotEmpty && ranked.lovedBy.length == everyone) {
-      return 'Everyone loved it';
+      return l10n.swipeEveryoneLoved;
     }
-    if (ranked.likedBy.length == everyone) return 'Everyone liked it';
-    if (ranked.lovedBy.isNotEmpty) return 'A favourite';
-    return '${ranked.likedBy.length} liked it';
+    if (ranked.likedBy.length == everyone) return l10n.swipeEveryoneLiked;
+    if (ranked.lovedBy.isNotEmpty) return l10n.swipeAFavourite;
+    return l10n.swipeLikedBy(ranked.likedBy.length);
   }
 
   /// A results card wired up for dragging onto a day or back into the pool.
@@ -1065,7 +1060,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
 
     if (_error != null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Results')),
+        appBar: AppBar(title: Text(l10n.swipeResults)),
         body: MealPlanErrorState(
           message: _error!,
           onRetry: () {
@@ -1077,7 +1072,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
     }
     if (_ranked == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Results')),
+        appBar: AppBar(title: Text(l10n.swipeResults)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -1155,7 +1150,7 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   child: Text(
-                    'Drop a recipe here to take it off its day',
+                    l10n.swipeDropToRemove,
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
@@ -1189,13 +1184,13 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(readOnly ? 'The plan' : 'Results'),
+        title: Text(readOnly ? l10n.swipeThePlan : l10n.swipeResults),
         actions: [
           // Only while the vote is still live: a committed plan is history, and
           // discarding it here wouldn't unpick the days already written.
           if (!readOnly)
             IconButton(
-              tooltip: 'Discard this vote',
+              tooltip: l10n.swipeDiscardTooltip,
               onPressed: _committing ? null : _discard,
               icon: const Icon(Icons.delete_outline),
             ),
@@ -1205,12 +1200,11 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
         children: [
           if (readOnly) _CommittedBanner(session: widget.session),
           if (nothingLiked)
-            const Expanded(
+            Expanded(
               child: _CentredMessage(
                 icon: Icons.sentiment_neutral,
-                title: 'No agreement this time',
-                body: 'Nobody swiped right on anything, so there\'s nothing to '
-                    'plan. Start another round whenever you like.',
+                title: l10n.swipeNoAgreementTitle,
+                body: l10n.swipeNoAgreementBody,
               ),
             )
           else if (landscape)
@@ -1271,8 +1265,8 @@ class _SwipeResultsViewState extends State<SwipeResultsView> {
                     : Icon(MdiIcons.cardsHeartOutline),
                 label: Text(
                   widget.session.isSolo
-                      ? 'Add $_filledDays ${_filledDays == 1 ? "day" : "days"} to the plan'
-                      : 'Approve for everyone',
+                      ? l10n.swipeAddDays(_filledDays)
+                      : l10n.swipeApproveForEveryone,
                 ),
               ),
             ),
@@ -1297,7 +1291,7 @@ class _PoolHeader extends StatelessWidget {
           Row(
             children: [
               Text(
-                count == 0 ? 'Also liked' : 'Also liked ($count)',
+                count == 0 ? l10n.swipeAlsoLiked : l10n.swipeAlsoLikedCount(count),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
@@ -1310,7 +1304,7 @@ class _PoolHeader extends StatelessWidget {
           if (!readOnly) ...[
             const SizedBox(height: 4),
             Text(
-              'Drag by the handle to swap in.',
+              l10n.swipeDragToSwap,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -1517,12 +1511,11 @@ class _CommittedBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: approver == null
-                ? const Text('This plan has been added to your meal plan.')
+                ? Text(l10n.swipePlanAdded)
                 : LoadDocumentBuilder(
                     docRef: firestore.collection('users_public').doc(approver),
                     builder: (data) => Text(
-                      '${data['username'] ?? 'Someone'} confirmed this plan. '
-                      'It\'s already in your meal plan.',
+                      l10n.swipePlanConfirmedBy((data['username'] ?? l10n.moneySomeone).toString()),
                     ),
                   ),
           ),

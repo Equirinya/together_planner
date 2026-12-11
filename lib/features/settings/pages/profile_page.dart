@@ -8,6 +8,7 @@ import 'package:couple_planner/features/ai/pages/ai_plan_page.dart';
 import 'package:couple_planner/features/auth/widgets/auth_form.dart';
 import 'package:couple_planner/features/groups/invite_links.dart' as account;
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Profile & account management. Lets the user change the name others see and —
 /// for the default anonymous accounts — upgrade to a real email + password
@@ -114,13 +115,13 @@ class _ProfilePageState extends State<ProfilePage> {
       if (mounted) {
         FocusScope.of(context).unfocus();
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Name updated')),
+          SnackBar(content: Text(l10n.profileNameUpdated)),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not update your name.')),
+          SnackBar(content: Text(l10n.profileNameFailed)),
         );
       }
     } finally {
@@ -139,7 +140,7 @@ class _ProfilePageState extends State<ProfilePage> {
       await _loadProfile(); // pick up the bumped AI tier + cleared guest flag
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Account secured. You can now sign in anywhere.')),
+          SnackBar(content: Text(l10n.profileAccountSecured)),
         );
       }
     }
@@ -169,14 +170,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final upgrade = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Unlock AI features'),
-        content: const Text(
-          'AI features are available on full accounts. Add an email and password '
-          'to unlock them. Your groups and recipes stay exactly as they are.',
-        ),
+        title: Text(l10n.profileUnlockAi),
+        content: Text(l10n.profileUnlockAiBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not now')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Add email & password')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonNotNow)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.profileAddEmailPassword)),
         ],
       ),
     );
@@ -187,10 +185,10 @@ class _ProfilePageState extends State<ProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
+        title: Text(l10n.profileLogOutQuestion),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Log out')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.profileLogOut)),
         ],
       ),
     );
@@ -203,42 +201,42 @@ class _ProfilePageState extends State<ProfilePage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('Delete account?'),
+          title: Text(l10n.profileDeleteQuestion),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('This happens immediately and cannot be undone. The following will be permanently deleted:'),
+              Text(l10n.profileDeleteBody),
               const SizedBox(height: 8),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: true,
                 onChanged: (_) {},
-                title: const Text('All data of your account'),
+                title: Text(l10n.profileDeleteData),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: true,
                 onChanged: (_) {},
-                title: const Text('All groups where you are the last member'),
+                title: Text(l10n.profileDeleteGroups),
               ),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: deleteRecipes,
                 onChanged: (v) => setState(() => deleteRecipes = v ?? false),
-                title: const Text('Recipes you created in groups with other members'),
+                title: Text(l10n.profileDeleteRecipes),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep my account')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.profileKeepAccount)),
             FilledButton(
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error,
                 foregroundColor: Theme.of(ctx).colorScheme.onError,
               ),
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Delete forever'),
+              child: Text(l10n.profileDeleteForever),
             ),
           ],
         ),
@@ -258,13 +256,13 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!mounted) return;
       Navigator.pop(context); // dismiss the progress indicator
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Could not delete your account.')),
+        SnackBar(content: Text(e.message ?? l10n.profileDeleteFailed)),
       );
     } catch (_) {
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not delete your account.')),
+        SnackBar(content: Text(l10n.profileDeleteFailed)),
       );
     }
   }
@@ -273,11 +271,11 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final email = _user?.email;
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(l10n.profileTitle)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 48),
         children: [
-          const _SectionHeader('The name other members of your groups see'),
+          _SectionHeader(l10n.profileNameHeader),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
@@ -286,9 +284,9 @@ class _ProfilePageState extends State<ProfilePage> {
               maxLength: 127,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.person_outline),
-                hintText: 'Name',
+                hintText: l10n.moneyName,
                 errorText: (_nameCtrl.text.isNotEmpty && !_nameValid)
-                    ? 'At least 3 characters'
+                    ? l10n.profileNameTooShort
                     : null,
                 suffixIcon: _nameChanged && _nameValid
                     ? (_savingName
@@ -298,7 +296,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           )
                         : IconButton(
                             icon: const Icon(Icons.save_outlined),
-                            tooltip: 'Save',
+                            tooltip: l10n.commonSave,
                             onPressed: _saveName,
                           ))
                     : null,
@@ -314,9 +312,9 @@ class _ProfilePageState extends State<ProfilePage> {
           if (_aiTier != 0) ...[
             ListTile(
               leading: const Icon(Icons.auto_awesome),
-              title: const Text('AI plan'),
+              title: Text(l10n.profileAiPlan),
               subtitle: _isAnonymous && _shouldPromptAiUpgrade
-                  ? const Text('Add an email & password to use AI')
+                  ? Text(l10n.profileAiNeedsAccount)
                   : null,
               trailing: const Icon(Icons.chevron_right),
               onTap: _openAiPlan,
@@ -325,7 +323,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ],
 
           // ── Account type ────────────────────────────────────────────────
-          const _SectionHeader('Account'),
+          _SectionHeader(l10n.profileAccount),
           if (_isAnonymous) ...[
             Card(
               margin: const EdgeInsets.symmetric(horizontal: 16),
@@ -340,22 +338,19 @@ class _ProfilePageState extends State<ProfilePage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            "You're using a guest account",
+                            l10n.profileGuestAccount,
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Add an email and password so you can sign in on other '
-                      'devices and never lose your groups and recipes.',
-                    ),
+                    Text(l10n.profileGuestAccountBody),
                     const SizedBox(height: 12),
                     FilledButton.icon(
                       onPressed: _upgradeAccount,
                       icon: const Icon(Icons.lock_outline),
-                      label: const Text('Add email & password'),
+                      label: Text(l10n.profileAddEmailPassword),
                     ),
                   ],
                 ),
@@ -364,21 +359,21 @@ class _ProfilePageState extends State<ProfilePage> {
           ] else ...[
             ListTile(
               leading: const Icon(Icons.email_outlined),
-              title: const Text('Email'),
-              subtitle: Text(email ?? 'Signed in'),
+              title: Text(l10n.profileEmail),
+              subtitle: Text(email ?? l10n.profileSignedIn),
             ),
             ListTile(
               leading: const Padding(
                 padding: EdgeInsets.only(left: 2),
                 child: Icon(Icons.logout),
               ),
-              title: const Text('Log out'),
+              title: Text(l10n.profileLogOut),
               onTap: _logOut,
             ),
           ],
           ListTile(
             leading: Icon(Icons.delete_outline, color: Theme.of(context).colorScheme.error),
-            title: Text('Delete account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            title: Text(l10n.profileDeleteAccount, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             onTap: _deleteAccount,
           ),
         ],
@@ -401,7 +396,7 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
   /// same uid. Returns `null` on success or a user-facing error message.
   Future<String?> _link(String email, String password) async {
     final user = auth.currentUser;
-    if (user == null) return 'Please restart the app and try again.';
+    if (user == null) return l10n.authRestartApp;
     try {
       final cred = EmailAuthProvider.credential(email: email, password: password);
       await user.linkWithCredential(cred);
@@ -416,20 +411,20 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
       switch (e.code) {
         case 'email-already-in-use':
         case 'credential-already-in-use':
-          return 'An account with this email already exists.';
+          return l10n.authEmailInUse;
         case 'weak-password':
-          return 'That password is too weak.';
+          return l10n.authWeakPassword;
         case 'invalid-email':
-          return 'Please enter a valid email address.';
+          return l10n.authInvalidEmail;
         case 'requires-recent-login':
-          return 'Please restart the app and try again.';
+          return l10n.authRestartApp;
         case 'network-request-failed':
-          return "You're not connected to the internet.";
+          return l10n.authOffline;
         default:
-          return 'Could not add your email. Please try again.';
+          return l10n.profileAddEmailFailed;
       }
     } catch (_) {
-      return 'An unknown error occurred.';
+      return l10n.authUnknownError;
     }
   }
 
@@ -439,9 +434,9 @@ class _UpgradeSheetState extends State<_UpgradeSheet> {
     return SingleChildScrollView(
       child: AuthForm(
         mode: AuthFormMode.register,
-        title: 'Add email & password',
-        subtitle: 'Keep your same account and data:\nJust add a way to sign back in.',
-        submitText: 'Save',
+        title: l10n.profileAddEmailPassword,
+        subtitle: l10n.profileUpgradeSubtitle,
+        submitText: l10n.commonSave,
         padding: EdgeInsets.fromLTRB(24, 8, 24, 24 + bottomInset),
         onSubmit: _link,
         onSuccess: () {

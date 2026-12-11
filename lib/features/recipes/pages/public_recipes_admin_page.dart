@@ -104,7 +104,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
           .httpsCallable('recipesEnhancement-regeneratePublicRecipeImage')
           .call({'recipeId': recipeId});
     } catch (e) {
-      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Could not generate image: $e')));
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(l10n.recipeGenerateImageFailed)));
     } finally {
       if (mounted) setState(() => _regenerating.remove(recipeId));
     }
@@ -137,8 +137,9 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Categorised $processed recipe(s)'
-            '${failed > 0 ? ', $failed could not be classified' : ''}.',
+            failed > 0
+                ? l10n.adminCategorisedWithFailures(processed, failed)
+                : l10n.adminCategorised(processed),
           ),
         ),
       );
@@ -146,7 +147,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
       // list and the filter reflect what was just written.
       if (mounted) await _reload();
     } catch (e) {
-      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Backfill failed: $e')));
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(l10n.adminBackfillFailed('$e'))));
     } finally {
       if (mounted) setState(() => _backfilling = false);
     }
@@ -198,7 +199,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
     final showLoadMore = _query.isEmpty && _categoryFilter == null && _hasMore;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Public recipes'),
+        title: Text(l10n.groupsPublicRecipes),
         actions: [
           IconButton(
             icon: _backfilling
@@ -208,7 +209,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.category_outlined),
-            tooltip: 'Backfill missing categories',
+            tooltip: l10n.adminBackfillCategories,
             onPressed: _backfilling ? null : _backfillCategories,
           ),
         ],
@@ -219,8 +220,8 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
             padding: const EdgeInsets.all(8),
             child: TextField(
               controller: _searchController,
-              decoration: const InputDecoration(
-                hintText: 'Search',
+              decoration: InputDecoration(
+                hintText: l10n.commonSearch,
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) {
@@ -234,15 +235,15 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
             child: DropdownButtonFormField<String?>(
               initialValue: _categoryFilter,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Category',
+              decoration: InputDecoration(
+                labelText: l10n.moneyFieldCategory,
                 prefixIcon: Icon(Icons.filter_list),
               ),
               items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('All categories')),
-                const DropdownMenuItem<String?>(
+                DropdownMenuItem<String?>(value: null, child: Text(l10n.adminAllCategories)),
+                DropdownMenuItem<String?>(
                   value: _kUncategorized,
-                  child: Text('Uncategorized'),
+                  child: Text(l10n.adminUncategorized),
                 ),
                 for (final key in kRecipeCategories)
                   DropdownMenuItem<String?>(
@@ -281,7 +282,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
                   if (dateStr != null) dateStr,
                   // Always shown, so an uncategorized recipe is visible as such
                   // without having to filter for it.
-                  category == null ? 'Uncategorized' : recipeCategoryLabel(category),
+                  category == null ? l10n.adminUncategorized : recipeCategoryLabel(category),
                   if (tags.isNotEmpty) tags.join(', '),
                 ];
                 final isRegenerating = _regenerating.contains(d.id);
@@ -324,7 +325,7 @@ class _PublicRecipesAdminPageState extends State<PublicRecipesAdminPage> {
                                   child: CircularProgressIndicator(strokeWidth: 2),
                                 )
                               : const Icon(Icons.auto_awesome),
-                          tooltip: 'Generate image',
+                          tooltip: l10n.adminGenerateImage,
                           onPressed: isRegenerating ? null : () => _regenerateImage(d.id),
                         ),
                     ],
@@ -413,12 +414,12 @@ class _ResolveIngredientsButtonState extends State<_ResolveIngredientsButton> {
       final data = res.data as Map;
       if (mounted) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Resolved ${data['count']}/${data['total']} ingredients')),
+          SnackBar(content: Text(l10n.adminResolved('${data['count']}', '${data['total']}'))),
         );
       }
       await _checkUnresolved();
     } catch (e) {
-      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Could not resolve ingredients: $e')));
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text(l10n.adminResolveFailed)));
     } finally {
       if (mounted) setState(() => _resolving = false);
     }
@@ -435,7 +436,7 @@ class _ResolveIngredientsButtonState extends State<_ResolveIngredientsButton> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.checklist),
-      tooltip: 'Resolve ingredients',
+      tooltip: l10n.adminResolveIngredients,
       onPressed: _resolving ? null : _resolve,
     );
   }

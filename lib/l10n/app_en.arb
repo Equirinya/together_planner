@@ -1,0 +1,1522 @@
+{
+  "@@locale": "en",
+  "moneyCategoryGroceries": "Groceries",
+  "moneyCategoryEatingOut": "Eating out",
+  "moneyCategoryHome": "Home",
+  "moneyCategoryBills": "Bills",
+  "moneyCategoryTransport": "Transport",
+  "moneyCategoryTravel": "Travel",
+  "moneyCategoryFun": "Fun",
+  "moneyCategoryHealth": "Health",
+  "moneyCategoryGifts": "Gifts",
+  "moneyCategoryOther": "Other",
+  "splitModeEqual": "Equally",
+  "splitModeShares": "Shares",
+  "splitModePercent": "Percentage",
+  "splitModeExact": "Amounts",
+  "splitModeAdjustment": "Plus / minus",
+  "splitModeSettlement": "Payment",
+  "splitModeEqualHint": "Everyone pays the same",
+  "splitModeSharesHint": "Weighted, e.g. 2 : 1",
+  "splitModePercentHint": "Must add up to 100%",
+  "splitModeExactHint": "Type each share",
+  "splitModeAdjustmentHint": "Extras on top of an even split",
+  "splitModeSettlementHint": "A payment between two people",
+  "splitErrorNoAmount": "Enter an amount first.",
+  "splitErrorTooLarge": "That amount is too large.",
+  "splitErrorNobody": "Pick who this is split between.",
+  "splitErrorPickOne": "Pick at least one person.",
+  "splitErrorNegativeShares": "Shares cannot be negative.",
+  "splitErrorTooManyShares": "That is too many shares.",
+  "splitErrorNoShares": "Give at least one person a share.",
+  "splitErrorNegativePercent": "Percentages cannot be negative.",
+  "splitErrorPercentOver": "{percent}% too much",
+  "@splitErrorPercentOver": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitErrorPercentUnder": "{percent}% still to assign",
+  "@splitErrorPercentUnder": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "splitErrorNegativeAmounts": "Amounts cannot be negative.",
+  "splitErrorSumMismatch": "The shares do not add up to the total.",
+  "splitErrorExtrasTooLarge": "The extras add up to more than the total.",
+  "splitErrorNegativeResult": "That leaves someone with a negative share.",
+  "moneyYou": "You",
+  "moneySomeone": "Someone",
+  "dateToday": "Today",
+  "dateYesterday": "Yesterday",
+  "commonLoading": "Loading…",
+  "moneyClaimLinked": "Linked you to {name}.",
+  "@moneyClaimLinked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyClaimFailed": "Could not link you to that person.",
+  "moneyAddExpenseButton": "Expense",
+  "moneyClaimQuestion": "Are you one of these people?",
+  "moneyClaimExplanation": "Someone added them before you joined. Picking yourself moves their expenses onto your account.",
+  "moneyClaimIAm": "I'm {name}",
+  "@moneyClaimIAm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyClaimNone": "None of these",
+  "moneyInvalidEntries": "{count, plural, =1{1 entry does not add up} other{{count} entries do not add up}}",
+  "@moneyInvalidEntries": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyInvalidEntriesHint": "They are left out of the balances. Tap to fix.",
+  "moneyEveryoneSettled": "Everyone is settled up",
+  "moneyYouSettled": "You're settled up",
+  "moneyYouAreOwed": "You are owed {amount}",
+  "@moneyYouAreOwed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyYouOwe": "You owe {amount}",
+  "@moneyYouOwe": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyBalancesAndPayments": "Balances and payments",
+  "moneySettleUp": "Settle up",
+  "moneyPeople": "People",
+  "moneyEmpty": "No expenses yet. Add the first one and it will be split between the people you pick.",
+  "moneyAllSettledOn": "All settled up · {date}",
+  "@moneyAllSettledOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyShowEarlier": "Show earlier expenses",
+  "moneyPaymentTitle": "{from} paid {to}",
+  "@moneyPaymentTitle": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyExpense": "Expense",
+  "moneyPeoplePaid": "{count} people paid {amount}",
+  "@moneyPeoplePaid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyYouPaidAmount": "You paid {amount}",
+  "@moneyYouPaidAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyPersonPaidAmount": "{name} paid {amount}",
+  "@moneyPersonPaidAmount": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyNotInvolved": "not involved",
+  "moneyLabelYouPaid": "you paid",
+  "moneyLabelYouReceived": "you received",
+  "moneyLabelYouLent": "you lent",
+  "moneyLabelYouOwe": "you owe",
+  "moneyLabelYourShare": "your share",
+  "moneyPersonSettled": "{name} is settled up",
+  "@moneyPersonSettled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyPersonIsOwed": "{name} is owed {amount}",
+  "@moneyPersonIsOwed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyPersonOwes": "{name} owes {amount}",
+  "@moneyPersonOwes": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyPersonEmpty": "Nothing recorded for this person yet.",
+  "moneyPayment": "Payment",
+  "moneyDateAndTotal": "{date} · total {amount}",
+  "@moneyDateAndTotal": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "languageTitle": "Language",
+  "languageSystemDefault": "System default",
+  "languageFollowsDevice": "Follows your device ({language})",
+  "@languageFollowsDevice": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "languageDeviceUnavailable": "Your device language ({language}) is not available yet, so the app uses English",
+  "@languageDeviceUnavailable": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "commonCancel": "Cancel",
+  "moneyRecord": "Record",
+  "moneyRecordPaymentQuestion": "Record this payment?",
+  "moneyRecordPaymentBody": "{from} pays {to} {amount}.\n\nThis only records the payment. The app does not move any money.",
+  "@moneyRecordPaymentBody": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyRecordPaymentFailed": "Could not record the payment.",
+  "moneyEveryoneSettledSentence": "Everyone is settled up.",
+  "moneyHeaderPayments": "PAYMENTS",
+  "moneyHeaderBalances": "BALANCES",
+  "moneyHeaderSpending": "SPENDING",
+  "moneyOnlyMyPayments": "Only payments involving me",
+  "moneyNoPaymentsForYou": "None of the remaining payments involve you.",
+  "moneyRecordAPayment": "Record a payment",
+  "moneyRecordAPaymentHint": "For a payment that already happened",
+  "moneyChoosePeriod": "Choose period",
+  "moneyLoadEarlierFailed": "Could not load the earlier expenses.",
+  "moneySinceSettleUp": "Since the settle-up on {date}",
+  "@moneySinceSettleUp": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moneySince": "Since {date}",
+  "@moneySince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyAllTime": "All time",
+  "moneyFigureYouPaid": "You paid",
+  "moneyFigureYourShare": "Your share",
+  "moneyFigureGroupSpent": "Group spent",
+  "moneyNoLongerInGroup": "no longer in the group",
+  "moneyYouPay": "You pay {name}",
+  "@moneyYouPay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyPaysYou": "{name} pays you",
+  "@moneyPaysYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyPays": "{from} pays {to}",
+  "@moneyPays": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyMarkAsPaid": "Mark as paid",
+  "moneyWhatDoesThisCover": "What does this cover?",
+  "moneyAndMore": "and {count} more",
+  "@moneyAndMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moneySettledByOthers": "{count, plural, =1{Settled by this and 1 other payment.} other{Settled by this and {count} other payments.}}",
+  "@moneySettledByOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moneyYouOweName": "You owe {name}",
+  "@moneyYouOweName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyNameOwesYou": "{name} owes you",
+  "@moneyNameOwesYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyNameOwesName": "{debtor} owes {creditor}",
+  "@moneyNameOwesName": {
+    "placeholders": {
+      "debtor": {
+        "type": "String"
+      },
+      "creditor": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyFrom": "From",
+  "moneyTo": "To",
+  "moneyAmount": "Amount",
+  "moneyNoteOptional": "Note (optional)",
+  "commonSave": "Save",
+  "moneyAddPersonFailed": "Could not add that person.",
+  "moneyLinkPersonTo": "Link {name} to",
+  "@moneyLinkPersonTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyLinkNobody": "Nobody (unlink)",
+  "moneyLinkFailed": "Could not change that link.",
+  "moneyAddPerson": "Add person",
+  "moneyMembers": "Members",
+  "moneyNotInGroupYet": "Not in the group yet",
+  "moneyNotInGroupYetHint": "Add someone here to split with them before they have an account. When they join they can pick themselves, and their history moves over.",
+  "moneyNobodyYet": "Nobody yet.",
+  "moneyNoteYou": "you",
+  "moneyNoteHidden": "hidden from splitting",
+  "moneyNoteAlsoAddedAs": "also added as {names}",
+  "@moneyNoteAlsoAddedAs": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyChangeFailed": "Could not change that.",
+  "moneyUnlinkFailed": "Could not unlink that person.",
+  "moneyShowInSplitting": "Show in splitting",
+  "moneyHideFromSplitting": "Hide from splitting",
+  "moneyUnlinkName": "Unlink {name}",
+  "@moneyUnlinkName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyLinkedToFormer": "linked to someone who left the group",
+  "moneyArchived": "archived",
+  "moneyNotLinked": "not linked to an account",
+  "moneyRenameFailed": "Could not rename.",
+  "moneyArchiveFailed": "Could not archive.",
+  "moneyRename": "Rename",
+  "moneyUnarchive": "Unarchive",
+  "moneyArchive": "Archive",
+  "moneyThatsMe": "That's me",
+  "moneyLinkToMember": "Link to a member…",
+  "moneyAddAPerson": "Add a person",
+  "moneyName": "Name",
+  "commonDelete": "Delete",
+  "moneyDeletePaymentQuestion": "Delete this payment?",
+  "moneyDeleteExpenseQuestion": "Delete this expense?",
+  "moneyDeleteBody": "Balances will be recalculated without it.",
+  "moneyDeleteFailed": "Could not delete it.",
+  "moneyHeaderPaidBy": "PAID BY",
+  "moneyHeaderReceivedBy": "RECEIVED BY",
+  "moneyHeaderSplitBetween": "SPLIT BETWEEN",
+  "moneySplitModeLine": "Split {mode}",
+  "@moneySplitModeLine": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyHeaderNote": "NOTE",
+  "moneyHeaderPhoto": "PHOTO",
+  "moneyHeaderEditHistory": "EDIT HISTORY",
+  "moneyEntryInvalid": "This entry does not add up, so it is left out of the balances.",
+  "moneyAddedBy": "Added by {name}",
+  "@moneyAddedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyAddedAndEditedBy": "Added by {creator}, last edited by {editor}",
+  "@moneyAddedAndEditedBy": {
+    "placeholders": {
+      "creator": {
+        "type": "String"
+      },
+      "editor": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyFieldName": "Name",
+  "moneyFieldDate": "Date",
+  "moneyFieldCategory": "Category",
+  "moneyFieldNote": "Note",
+  "moneyFieldPhoto": "Photo",
+  "moneyFieldPaidBy": "Paid by",
+  "moneyFieldSplit": "Split",
+  "moneyPhotoAdded": "Added",
+  "moneyPhotoRemoved": "Removed",
+  "moneyPhotoReplaced": "Replaced",
+  "moneyEditExpense": "Edit expense",
+  "moneyYouPaidThis": "You paid this",
+  "moneyYouReceivedThis": "You received this",
+  "moneyYouGetBack": "You get back {amount}",
+  "@moneyYouGetBack": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyYouPaidYourShare": "You paid exactly your share",
+  "moneyShareCount": "{count, plural, =1{{shares} share} other{{shares} shares}}",
+  "@moneyShareCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "shares": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyEvenShare": "even share",
+  "moneyOnTop": "+{amount} on top",
+  "@moneyOnTop": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyOff": "-{amount} off",
+  "@moneyOff": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyErrorNoName": "Give the expense a name.",
+  "moneyErrorNoAmount": "Enter an amount.",
+  "moneyErrorPayersOver": "The payers add up to {paid}, more than the {total} total.",
+  "@moneyErrorPayersOver": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyErrorPayersUnder": "The payers add up to {paid} of {total}.",
+  "@moneyErrorPayersUnder": {
+    "placeholders": {
+      "paid": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyErrorAssignedOver": "{amount} too much assigned.",
+  "@moneyErrorAssignedOver": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyErrorAssignedUnder": "{amount} left to assign.",
+  "@moneyErrorAssignedUnder": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "commonTakePhoto": "Take a photo",
+  "commonChooseFromGallery": "Choose from gallery",
+  "moneySaveFailed": "Could not save the expense. {error}",
+  "@moneySaveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyNewExpense": "New expense",
+  "moneyHeaderSplit": "SPLIT",
+  "moneyHeaderDetails": "DETAILS",
+  "moneyWhatWasIt": "What was it?",
+  "commonSaveChanges": "Save changes",
+  "moneyAddExpense": "Add expense",
+  "moneyNoCategory": "No category",
+  "moneyPayersAddUp": "Payers add up.",
+  "moneyAmountOfTotal": "{amount} of {total}",
+  "@moneyAmountOfTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "moneySeveralPaid": "Several people paid",
+  "moneyPaysShare": "pays {amount}",
+  "@moneyPaysShare": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyAttachPhoto": "Attach a photo or receipt",
+  "commonReplace": "Replace",
+  "commonRemove": "Remove",
+  "settingsTitle": "Settings",
+  "settingsPreferences": "Preferences",
+  "settingsLanguageSystem": "System default ({language})",
+  "@settingsLanguageSystem": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "swipeToPlan": "Swipe to Plan",
+  "settingsSwipeToPlanHint": "Offer group recipe votes on the recipe page. A vote you're already part of stays visible either way.",
+  "settingsNotifications": "Notifications",
+  "settingsAiFeatures": "AI features",
+  "settingsMealPlanner": "Smart meal planner",
+  "settingsMealPlannerHint": "Show the AI meal-planning entry points on the recipe page",
+  "settingsAiSearch": "AI suggestions in search",
+  "settingsAiSearchHint": "Show AI-generated recipe ideas while searching",
+  "settingsAiGeneration": "AI generation",
+  "settingsAiGenerationHint": "Show buttons that generate or enhance content with AI",
+  "settingsAbout": "About",
+  "settingsContact": "Contact",
+  "settingsContactHint": "Feedback, bug reports or feature requests",
+  "settingsWebsite": "Website",
+  "settingsPrivacy": "Privacy Policy",
+  "settingsTerms": "Terms & Conditions",
+  "settingsAboutHint": "App information and licenses",
+  "notificationsTurnOn": "Turn on notifications",
+  "notificationsTurnOnHint": "Get notified when someone you plan with makes a change",
+  "notificationsBlocked": "Notifications are blocked",
+  "notificationsBlockedIos": "Your device is blocking notifications for this app. Open Settings, tap Notifications and allow them.",
+  "notificationsBlockedAndroid": "Your device is blocking notifications for this app. Turn them on in the system settings.",
+  "notificationsOpenSettings": "Open settings",
+  "settingsRecipeSuggestions": "Recipe suggestions",
+  "settingsRecipeSuggestionsHint": "Show \"Suggested for you\" on the recipe page",
+  "settingsSuggestionsOnTop": "Show suggestions at the top",
+  "settingsSuggestionsOnTopHint": "Above your recipes instead of below them",
+  "settingsResetSuggestions": "Reset dismissed recipe suggestions",
+  "settingsResetSuggestionsDone": "Dismissed suggestions reset",
+  "notifShoppingTitle": "Shopping list",
+  "notifShoppingHint": "A summary after someone adds items or goes shopping",
+  "notifCookingPlanTitle": "Cooking plan",
+  "notifCookingPlanHint": "A summary after someone plans meals",
+  "notifSwipeHint": "When a meal vote starts, ends or its plan is confirmed",
+  "notifMoneyTitle": "Money",
+  "notifMoneyHint": "When an expense or payment you are part of is added",
+  "notifInfoHeadline": "Know what changes in your group",
+  "notifInfoBody": "Get a notification when someone adds an expense you are part of or starts a meal vote. Choose below what you want to hear about. You can change this any time in Settings.",
+  "notifInfoDeniedIos": "Notifications are turned off for this app. Open Settings, tap Notifications and allow them, then come back here.",
+  "notifInfoDeniedAndroid": "Notifications are turned off for this app. Turn them on in your device settings, then come back here.",
+  "dietVegetarian": "Vegetarian",
+  "dietVegan": "Vegan",
+  "dietPescatarian": "Pescatarian",
+  "dietGlutenFree": "Gluten-free",
+  "dietLactoseFree": "Lactose-free",
+  "dietNutFree": "Nut-free",
+  "dietHalal": "Halal",
+  "dietKosher": "Kosher",
+  "dietJain": "Jain",
+  "dietLowCarb": "Low-carb",
+  "dietCustomInfo": "Custom entries aren't considered for suggestions, but are used when generating recipes.",
+  "dietCustomHint": "e.g. \"no shellfish\", \"avoids cilantro\"…",
+  "commonAdd": "Add",
+  "dietTitle": "Dietary preferences",
+  "profileNameUpdated": "Name updated",
+  "profileNameFailed": "Could not update your name.",
+  "profileAccountSecured": "Account secured. You can now sign in anywhere.",
+  "profileUnlockAi": "Unlock AI features",
+  "profileUnlockAiBody": "AI features are available on full accounts. Add an email and password to unlock them. Your groups and recipes stay exactly as they are.",
+  "commonNotNow": "Not now",
+  "profileAddEmailPassword": "Add email & password",
+  "profileLogOutQuestion": "Log out?",
+  "profileLogOut": "Log out",
+  "profileDeleteQuestion": "Delete account?",
+  "profileDeleteBody": "This happens immediately and cannot be undone. The following will be permanently deleted:",
+  "profileDeleteData": "All data of your account",
+  "profileDeleteGroups": "All groups where you are the last member",
+  "profileDeleteRecipes": "Recipes you created in groups with other members",
+  "profileKeepAccount": "Keep my account",
+  "profileDeleteForever": "Delete forever",
+  "profileDeleteFailed": "Could not delete your account.",
+  "profileTitle": "Profile",
+  "profileNameHeader": "The name other members of your groups see",
+  "profileNameTooShort": "At least 3 characters",
+  "profileAiPlan": "AI plan",
+  "profileAiNeedsAccount": "Add an email & password to use AI",
+  "profileAccount": "Account",
+  "profileGuestAccount": "You're using a guest account",
+  "profileGuestAccountBody": "Add an email and password so you can sign in on other devices and never lose your groups and recipes.",
+  "profileEmail": "Email",
+  "profileSignedIn": "Signed in",
+  "profileDeleteAccount": "Delete account",
+  "authRestartApp": "Please restart the app and try again.",
+  "authEmailInUse": "An account with this email already exists.",
+  "authWeakPassword": "That password is too weak.",
+  "authInvalidEmail": "Please enter a valid email address.",
+  "authOffline": "You're not connected to the internet.",
+  "profileAddEmailFailed": "Could not add your email. Please try again.",
+  "authUnknownError": "An unknown error occurred.",
+  "profileUpgradeSubtitle": "Keep your same account and data:\nJust add a way to sign back in.",
+  "aiUsageLoadFailed": "Could not load usage data: {error}",
+  "@aiUsageLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "aiUsageTitle": "AI usage",
+  "aiUsageByModel": "By model",
+  "aiUsageByFunction": "By function",
+  "aiUsageByOperation": "By operation",
+  "aiUsageByUser": "By user",
+  "aiUsageEstimatedCost": "Estimated cost",
+  "aiUsageStats": "{calls} calls · {tokensIn} in · {tokensOut} out · {images} images",
+  "@aiUsageStats": {
+    "placeholders": {
+      "calls": {
+        "type": "num"
+      },
+      "tokensIn": {
+        "type": "String"
+      },
+      "tokensOut": {
+        "type": "String"
+      },
+      "images": {
+        "type": "num"
+      }
+    }
+  },
+  "aiUsageUnknownUser": "Unknown",
+  "inviteShareRecipes": "View my recipes on Together Planner: {link}",
+  "@inviteShareRecipes": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShareGroup": "Join my group on Together Planner: {link}",
+  "@inviteShareGroup": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteShareSubject": "Together Planner invite",
+  "inviteCreateFailed": "Could not create the invite link.",
+  "inviteAs": "Invite as",
+  "groupMembers": "Members",
+  "inviteMembersHint": "Full access to all group features",
+  "groupRecipeViewers": "Recipe viewers",
+  "inviteRecipeViewersHint": "Can view and copy recipes only",
+  "groupKeepOneFeature": "Keep at least one feature enabled.",
+  "groupCurrency": "Group currency",
+  "groupChangeCurrencyQuestion": "Change the currency?",
+  "groupChangeCurrencyBody": "Existing amounts are not converted. They will simply be shown in {currency} from now on.",
+  "@groupChangeCurrencyBody": {
+    "placeholders": {
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "groupChange": "Change",
+  "groupCurrencyFailed": "Could not change the currency.",
+  "groupName": "Group name",
+  "groupOnlyAdmin": "You are the only admin. Make someone else an admin before leaving.",
+  "groupLeaveQuestion": "Leave group?",
+  "groupLeaveBody": "You can rejoin later with an invite link.",
+  "groupDeleteQuestion": "Delete group?",
+  "groupDeleteBody": "This permanently deletes the group and all its data for everyone.",
+  "groupDeleteFailed": "Could not delete the group.",
+  "commonConfirm": "Confirm",
+  "groupSettings": "Group settings",
+  "groupLeave": "Leave group",
+  "groupDelete": "Delete group",
+  "groupComingSoon": "coming soon",
+  "groupSetDefaultPage": "Set as default page",
+  "groupFeatures": "Features",
+  "groupOnlyAdminsFeatures": "Only admins can change features in this group.",
+  "groupCurrencyTitle": "Currency",
+  "groupOnlyAdminsCurrency": "Only admins can change the currency.",
+  "groupPermissions": "Permissions",
+  "groupMembersCanEditFeatures": "Members can change features",
+  "groupMembersCanInvite": "Members can create invite links",
+  "groupInviteLinks": "Invite links",
+  "groupCreateInvite": "Create invite link",
+  "groupNoInvites": "No active invite links.",
+  "groupInviteExpires": "{days, plural, =1{Expires in 1 day} other{Expires in {days} days}}",
+  "@groupInviteExpires": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "groupRevoke": "Revoke",
+  "groupJoinedViaLink": "Joined via this link ({count})",
+  "@groupJoinedViaLink": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupRemoveAll": "Remove all",
+  "groupCanViewRecipes": "Can view recipes",
+  "groupMakeFullMember": "Make full member",
+  "groupMakeAdmin": "Make admin",
+  "groupRemoveFromGroup": "Remove from group",
+  "groupRoleAdmin": "Admin",
+  "groupRoleMember": "Member",
+  "groupsTitle": "Your groups",
+  "groupsNew": "New group",
+  "groupsEmpty": "You are not a member of any groups yet.",
+  "groupFallbackName": "Group",
+  "groupsCopyRecipes": "Copy recipes",
+  "groupsShareInvite": "Share invite",
+  "groupsIngredients": "Ingredients",
+  "groupsPublicRecipes": "Public recipes",
+  "groupsAppSettings": "App Settings",
+  "groupsViewerGroups": "Groups you can view recipes from",
+  "groupCreateFailed": "Could not create the group: {error}",
+  "@groupCreateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "groupCreateTitle": "Create a new group",
+  "groupCreateSubtitle": "With different friends, your family or anyone else.",
+  "groupCreateFeatures": "What would you like to use?",
+  "groupCreateButton": "Create group",
+  "joinOpenFailed": "Something went wrong opening this invite.",
+  "joinFailed": "Could not join the group.",
+  "joinInviteInvalid": "This invite link is invalid.",
+  "joinInviteExpired": "This invite link has expired.",
+  "joinGroup": "Join group",
+  "joinInvitedTo": "You've been invited to join",
+  "joinMembersCount": "Members ({count})",
+  "@joinMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "joinAdminTag": "admin",
+  "joinOpenGroup": "Open group",
+  "joinInvitedToRecipes": "You've been invited to view recipes from",
+  "joinOpenRecipes": "Open recipes",
+  "joinViewRecipes": "View recipes",
+  "commonTryAgain": "Try again",
+  "featureShoppingList": "Shopping List",
+  "featureRecipes": "Recipes",
+  "featureTodos": "To-Do's",
+  "featureMoney": "Money Splitting",
+  "featureShoppingListBlurb": "Shared lists that stay in sync for everyone.",
+  "featureRecipesBlurb": "Collect recipes and plan meals together.",
+  "featureTodosBlurb": "Split chores and tasks with your group.",
+  "featureMoneyBlurb": "Track and split shared expenses.",
+  "onboardingDefaultGroupName": "{name}'s Group",
+  "@onboardingDefaultGroupName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "authEnterPassword": "Please enter your password.",
+  "authUserNotFound": "No account found with this email address.",
+  "authWrongPassword": "Wrong email address or password.",
+  "authInvalidEmailShort": "Invalid email address.",
+  "authUserDisabled": "This account has been disabled.",
+  "authTooManyRequests": "Too many attempts. Please try again later.",
+  "authSignInFailed": "Sign-in failed. Please try again.",
+  "onboardingInviteCopied": "Invite link copied",
+  "onboardingAlmostThere": "Almost there!",
+  "onboardingJoinInfo": "To join a group, one of your friends has to invite you. Ask them to send you an invite link, then open it to join their group.",
+  "commonGotIt": "Got it",
+  "authAnonymousDisabled": "Anonymous sign-in is disabled. Please try again later.",
+  "authStartFailed": "Could not get you started. Please try again.",
+  "authSignUpFailed": "Could not complete sign up. Please try again.",
+  "onboardingCreateGroupFailed": "Could not create your group. Please try again.",
+  "authLogin": "Login",
+  "onboardingChooseName": "Choose the name the others in your group will see:",
+  "onboardingNameHint": "The name others will see",
+  "onboardingNiceToMeetYou": "Nice to meet you, {name}!",
+  "@onboardingNiceToMeetYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingDietaryQuestion": "Any dietary preferences? (optional)",
+  "onboardingHowToStart": "How would you like to start?",
+  "onboardingNewGroupHint": "Start a group and invite your friends or family.",
+  "onboardingJoinGroupHint": "Someone already invited you? Join their group.",
+  "onboardingFirstGroup": "You can create more groups later, with friends, family or anyone else. Let's start with your first one:",
+  "onboardingWhichFeatures": "Which features would you like to use with this group?",
+  "onboardingGroupReady": "\"{name}\" is ready!",
+  "@onboardingGroupReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "onboardingInviteBody": "Together Planner is better with company. Invite your friends or family by sharing your group link: anyone who opens it can join and start planning with you.",
+  "onboardingShareInvite": "Share invite link",
+  "onboardingInviteLater": "You can create an invite link any time from your group settings.",
+  "onboardingTermsBefore": "By continuing you agree to the ",
+  "onboardingTermsBetween": " and the ",
+  "onboardingTermsAfter": ".",
+  "commonBack": "Back",
+  "onboardingStart": "Let's plan together",
+  "commonDone": "Done",
+  "onboardingSkip": "Skip for now",
+  "onboardingSaveContinue": "Save & continue",
+  "commonContinue": "Continue",
+  "onboardingInvitedBanner": "You've been invited to a group: create an account or sign in to join.",
+  "onboardingCreateToJoin": "Create an account to join",
+  "onboardingHaveAccount": "I already have an account",
+  "shoppingAdded": "Added {name}",
+  "@shoppingAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingAddedAnother": "Added another {name}",
+  "@shoppingAddedAnother": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingAddFailed": "Couldn't add “{name}” to the list",
+  "@shoppingAddFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "groupSwitchTitle": "Switch groups faster",
+  "groupSwitchBody": "Hold the More tab, slide your finger to a group and let go to switch to it.",
+  "navMore": "More",
+  "homeNoGroup": "You are not a member of any group yet. Ask someone to send you an invite link to their group or create your own below.",
+  "homeProfileSettings": "Profile Settings",
+  "homeComingSoon": "{feature} coming soon",
+  "@homeComingSoon": {
+    "placeholders": {
+      "feature": {
+        "type": "String"
+      }
+    }
+  },
+  "updateStoreFailed": "Couldn't open the store",
+  "updateRequired": "Update required",
+  "updateRequiredBody": "This version of the app is no longer supported. Please update to continue.",
+  "updateVersions": "Installed {installed} · required {required}",
+  "@updateVersions": {
+    "placeholders": {
+      "installed": {
+        "type": "String"
+      },
+      "required": {
+        "type": "String"
+      }
+    }
+  },
+  "updateOpenStore": "Open {store}",
+  "@updateOpenStore": {
+    "placeholders": {
+      "store": {
+        "type": "String"
+      }
+    }
+  },
+  "commonUndo": "Undo",
+  "dateTomorrow": "Tomorrow",
+  "aiLimitReached": "You've used all your AI generations for this month. Your limit resets at the start of next month.",
+  "aiNotInPlan": "That AI feature isn't part of your current plan.",
+  "aiPlanCopyPublic": "Copy public recipes",
+  "aiPlanSearch": "Search suggestions",
+  "aiPlanGeneration": "Recipe generation",
+  "aiPlanPerMonth": "{count}/mo",
+  "@aiPlanPerMonth": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiPlanNewInMealPlans": "New recipes in meal plans",
+  "aiPlanImageGeneration": "Image generation",
+  "aiPlanImageEnhancement": "Image enhancement",
+  "aiPlanPlans": "Plans",
+  "aiPlanFootnote": "* If anyone in your group is on Smart or higher, the smart meal planner is unlocked for everyone in that group.",
+  "aiPlanUnlimited": "Unlimited generations, {used} used this month",
+  "@aiPlanUnlimited": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "aiPlanNoGeneration": "This plan has no AI recipe generation",
+  "aiPlanRemaining": "{remaining} of {limit} generations left this month",
+  "@aiPlanRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "int"
+      },
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "aiPlanYourPlan": "Your plan",
+  "aiPlanFeature": "Feature",
+  "shoppingEmpty1": "Nothing on the list.",
+  "shoppingEmpty2": "The basket is echoing.",
+  "shoppingEmpty3": "Not even a lemon in here.",
+  "shoppingEmpty4": "Suspiciously empty.",
+  "shoppingEmpty5": "A blank slate. Or a blank fridge.",
+  "shoppingEmpty6": "Dinner is a rumour at this point.",
+  "shoppingEmptyHint": "Add something down there",
+  "shoppingItem": "Item",
+  "shoppingItemRemoved": "{name} removed",
+  "@shoppingItemRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingItemsRemoved": "{count} items removed",
+  "@shoppingItemsRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shoppingAddHint": "Add item to shopping list",
+  "shoppingSourcesTitle": "Where this came from",
+  "shoppingSourcesNone": "This item is not from any recipe.",
+  "shoppingAddedByYou": "Added by you",
+  "shoppingRestAddedByYou": "Rest added by you",
+  "shoppingAddedBy": "Added by {name}",
+  "@shoppingAddedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shoppingRestAddedBy": "Rest added by {name}",
+  "@shoppingRestAddedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientAddHint": "Add item…",
+  "ingredientAddFailed": "Error adding item",
+  "ingredientLastDone": "Last marked done",
+  "ingredientStartTyping": "Start typing to add an item.",
+  "adminDeleteIngredientQuestion": "Delete ingredient?",
+  "commonError": "Error: {error}",
+  "@commonError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminIconRegenerating": "Icon regenerating…",
+  "adminBackfillQuestion": "Backfill \"suggest\"?",
+  "adminBackfillBody": "Classifies every ingredient that has no suggest flag yet via the AI, in batches. Values you set by hand are never overwritten. Costs tokens.",
+  "adminRun": "Run",
+  "adminBackfilling": "Backfilling…",
+  "adminBackfillResult": "Updated {updated}, {remaining} left",
+  "@adminBackfillResult": {
+    "placeholders": {
+      "updated": {
+        "type": "String"
+      },
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "adminBackfill": "Backfill \"suggest\"",
+  "commonSearch": "Search",
+  "commonSaved": "Saved",
+  "adminEditIngredient": "Edit ingredient",
+  "adminNameIn": "Name ({language})",
+  "@adminNameIn": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "adminSynonymsIn": "Synonyms ({language})",
+  "@adminSynonymsIn": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "adminDefaultUnit": "Default unit",
+  "adminSuggestWhileTyping": "Suggest while typing",
+  "adminSuggestWhileTypingHint": "On for anything a supermarket or drugstore sells. Off for things you never put in a grocery basket (fridge, bowl, clothing); those are still found when the name is typed out in full.",
+  "adminRegenerateIcon": "Regenerate icon",
+  "recipeUnnamed": "Unnamed recipe",
+  "recipeReadingLink": "Reading link…",
+  "swipeYourTurn": "Your turn to swipe",
+  "swipeWaitingFor": "{count, plural, =1{Waiting for 1 other} other{Waiting for {count} others}}",
+  "@swipeWaitingFor": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeResultsIn": "Results are in",
+  "mealPlannerTileLabel": "Smart Meal\nPlanner",
+  "durationMin": "{minutes} min",
+  "@durationMin": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeLoveIt": "Love it",
+  "swipeYes": "Yes",
+  "swipeNo": "No",
+  "recipeAddToShoppingList": "Add to shopping list",
+  "commonSkip": "Skip",
+  "recipeNoSteps": "No steps available.",
+  "recipeGenerating": "Generating recipe…",
+  "durationHoursMinutes": "{hours}h {minutes}m",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutesShort": "{minutes}m",
+  "@durationMinutesShort": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeCreateEnterText": "Please enter some text",
+  "recipeCreateTooShort": "Please enter at least 3 characters",
+  "recipeNew": "New recipe",
+  "recipeCreateFieldAi": "Name, idea or link",
+  "recipeCreateHint": "e.g. Grandma's lasagna",
+  "aiLimitReachedShort": "You've used all your AI generations for this month.",
+  "recipeCreateFromWebsite": "Create recipe from website",
+  "recipeCreateEmpty": "Create empty recipe",
+  "recipeCreateWithAi": "Create with AI",
+  "recipeCreateFromPhotos": "From photos",
+  "swipeDragHere": "Drag a recipe here",
+  "swipeNothingPlanned": "Nothing planned",
+  "swipeLoved": "{name} loved this",
+  "@swipeLoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "swipeLiked": "{name} liked this",
+  "@swipeLiked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSuggestions": "Suggestions",
+  "recipesEmptyPlusContinued": "tap + for your own",
+  "recipesEmptyPlus": "Tap + to add your own recipe",
+  "recipesEmptyTitle": "Looks so empty here!",
+  "recipesEmptyBody": "This group has no recipes yet.",
+  "recipesEmptyTryPlanner": "Try the Smart Meal Planner above",
+  "recipesEmptyCopyContinued": "copy recipes from another group",
+  "recipesEmptyCopy": "Copy recipes from another group",
+  "recipesEmptyShare": "or share a link, image, or video from social media\nto the app.",
+  "recipesShareTip": "Did you know? You can also add recipes by sharing a link, image or social media video to the app.",
+  "recipeSaveFailed": "Could not save this recipe.",
+  "recipeGenerateFailed": "Could not generate this recipe.",
+  "recipeAdoptFailed": "Could not adopt this recipe.",
+  "recipePhotosCapped": "Only the first {count} photos are used.",
+  "@recipePhotosCapped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mealPlanShoppingFailed": "Could not update the shopping list.",
+  "mealPlanShoppingNothing": "Nothing to add. These recipes have no ingredients.",
+  "recipeServings": "Servings",
+  "recipeSearchHint": "Search recipes",
+  "sharedSelectGroupFirst": "Select or create your own group first.",
+  "sharedUpdateFailed": "Could not update this recipe.",
+  "sharedLeaveQuestion": "Stop viewing recipes?",
+  "sharedLeaveBody": "You can be invited again later.",
+  "sharedLeave": "Leave",
+  "sharedNoRecipes": "No recipes to show yet.",
+  "sharedNoDestGroup": "No group available to copy to.",
+  "recipeRejectedInappropriate": "This request can't be turned into a recipe.",
+  "recipeRejectedNotRecipe": "This doesn't look like a dish or recipe. Try a dish name, ingredient or a recipe photo or link.",
+  "recipeGenerationUnfinished": "Could not finish generating this recipe.",
+  "recipeAddIngredientHint": "Add ingredient…",
+  "recipeEnhanceImageFailed": "Could not enhance the image.",
+  "recipeRotateImageFailed": "Could not rotate the image.",
+  "recipeGenerateImageFailed": "Could not generate an image.",
+  "recipeGenerateIngredientsFailed": "Could not generate ingredients.",
+  "recipeGenerateStepsFailed": "Could not generate steps.",
+  "recipeShareText": "Check out this recipe on Together Planner: {link}",
+  "@recipeShareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeShareTextNamed": "Check out \"{name}\" on Together Planner: {link}",
+  "@recipeShareTextNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeShareSubject": "Together Planner recipe",
+  "recipeShareFailed": "Could not share this recipe.",
+  "recipeViewerEduTitle": "Share all your recipes at once",
+  "recipeViewerEduBody": "Sharing lots of recipes one by one? You can invite someone as a recipe viewer instead. They can browse every recipe in this group and save any of them to their own recipes.",
+  "recipeViewerEduInvite": "Invite a viewer",
+  "recipeSaveToGroup": "Save to recipes in {group}",
+  "@recipeSaveToGroup": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeSaveToOwn": "Save in own recipes",
+  "recipeShare": "Share recipe",
+  "recipeDeletePublicTitle": "Delete public recipe",
+  "recipeDeletePublicBody": "Are you sure you want to delete this public recipe? This action cannot be undone.",
+  "recipeDeleteTitle": "Delete recipe",
+  "recipeDeleteBody": "Are you sure you want to delete this recipe? This action cannot be undone.",
+  "recipeNameHint": "Recipe name",
+  "recipeTagsHint": "#tag1 #tag2…",
+  "recipeGenerateWithAi": "Generate with AI",
+  "recipeClearAll": "Clear all",
+  "recipeScaleTo": "Scale amounts to {servings} servings",
+  "@recipeScaleTo": {
+    "placeholders": {
+      "servings": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeServingsCount": "{count, plural, =1{{servings} serving} other{{servings} servings}}",
+  "@recipeServingsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "servings": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeAddIngredient": "Add ingredient",
+  "recipeSteps": "Steps",
+  "recipeAddStep": "Add step",
+  "recipeEnhanceWithAi": "Enhance with AI",
+  "recipeRotate": "Rotate",
+  "recipePrepNoteHint": "preparation note…",
+  "recipeAiBadge": "AI",
+  "styleQuickEasy": "Quick & Easy",
+  "styleHighProtein": "High Protein",
+  "styleComfortFood": "Comfort Food",
+  "styleBudget": "Budget-Friendly",
+  "styleOnePot": "One-Pot / Low Effort",
+  "styleMealPrep": "Meal-Prep Friendly",
+  "swipeThinCollection": "{count, plural, =1{You have only 1 own recipe to swipe through, and we'd suggest around {deckSize} for this many days.} other{You have only {count} own recipes to swipe through, and we'd suggest around {deckSize} for this many days.}}",
+  "@swipeThinCollection": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "deckSize": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeAlreadyRunning": "A swipe session is already running for this group.",
+  "swipeNotEnoughRecipes": "There aren't enough recipes to swipe on yet.",
+  "swipeStartFailed": "Could not start the session. Please try again.",
+  "mealPlanHowManyDays": "How many days?",
+  "mealPlanAddSide": "Add a side recipe",
+  "mealPlanHowManyPeople": "For how many people?",
+  "mealPlanStyle": "Style",
+  "mealPlanNotesHint": "Anything else? e.g. \"use up the zucchini\"…",
+  "swipeWhosSwiping": "Who's swiping?",
+  "swipeRecipePool": "Recipe pool",
+  "swipeIncludePublic": "Include public recipes",
+  "swipeIncludePublicHint": "Mix in main dishes from the community",
+  "mealPlanTitle": "Plan the next days",
+  "swipeStart": "Start swiping",
+  "mealPlanGenerate": "Generate plan",
+  "mealPlanSideFailed": "Could not add a side recipe this time.",
+  "mealPlanNoOtherExtra": "Could not find another extra right now.",
+  "mealPlanSwapExtraFailed": "Could not swap the extra. Please try again.",
+  "mealPlanAlreadyPlanned": "This time window is already fully planned.",
+  "mealPlanGenerateFailed": "Could not generate a plan. Please try again.",
+  "mealPlanSwapDayFailed": "Could not swap this day. Please try again.",
+  "mealPlanAdding": "Adding your plan…",
+  "mealPlanCreateFailed": "Something went wrong while creating your plan.",
+  "mealPlanYourPlan": "Your meal plan",
+  "mealPlanConfirm": "Looks good! Add to meal plan",
+  "mealPlanFindingExtra": "Finding something extra…",
+  "mealPlanLoading1": "Curating your meals…",
+  "mealPlanLoading2": "Balancing your week…",
+  "mealPlanLoading3": "Mixing in some variety…",
+  "mealPlanLoading4": "Almost there…",
+  "mealPlanAdditionallyQuestion": "Additionally?",
+  "mealPlanAdditionally": "Additionally",
+  "mealPlanNotAdded": "Not added",
+  "mealPlanAlongside": "Alongside {day}",
+  "@mealPlanAlongside": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "mealPlanOtherExtra": "Suggest a different extra",
+  "mealPlanRegenerateDay": "Regenerate this day",
+  "mealPlanDontAddExtra": "Don't add this extra",
+  "mealPlanSkipDay": "Skip this day",
+  "mealPlanSkipped": "Skipped",
+  "mealPlanRestore": "Restore",
+  "swipeLoadFailed": "Could not load this session.",
+  "swipeClosedTitle": "This vote was closed",
+  "swipeClosedBody": "Someone cancelled it, or it expired before everyone swiped.",
+  "swipeNotParticipantTitle": "Not part of this vote",
+  "swipeNotParticipantBody": "You weren't included when this session was started.",
+  "swipeSaveFailed": "Could not save your picks. Please try again.",
+  "swipeProgress": "{done} of {total}",
+  "@swipeProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeUpHint": "Swipe up to love it",
+  "swipePicksIn": "Your picks are in",
+  "swipePicksInBody": "{done} of {total} have swiped. We'll let you know when the results are ready.",
+  "@swipePicksInBody": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeWaitingOnSomeone": "Waiting on someone who isn't swiping?",
+  "swipeCloseNow": "Close voting now",
+  "swipeCloseQuestion": "Close voting?",
+  "swipeCloseBody": "{count, plural, =1{1 person hasn't swiped yet. Their picks won't count.} other{{count} people haven't swiped yet. Their picks won't count.}}",
+  "@swipeCloseBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeClose": "Close",
+  "swipeResultsLoadFailed": "Could not load the results.",
+  "swipeConfirmedByOther": "Someone else just confirmed the plan.",
+  "swipeDiscardQuestion": "Discard this vote?",
+  "swipeDiscardBodyOthers": "{count, plural, =1{Nothing will be planned, and the picks from you and 1 other person are gone. You can always start a new round.} other{Nothing will be planned, and the picks from you and {count} other people are gone. You can always start a new round.}}",
+  "@swipeDiscardBodyOthers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeDiscardBody": "Nothing will be planned and your picks are gone. You can always start a new round.",
+  "swipeKeep": "Keep",
+  "swipeDiscard": "Discard",
+  "swipeDiscardFailed": "Could not discard the vote. Please try again.",
+  "swipeEveryoneLoved": "Everyone loved it",
+  "swipeEveryoneLiked": "Everyone liked it",
+  "swipeAFavourite": "A favourite",
+  "swipeLikedBy": "{count} liked it",
+  "@swipeLikedBy": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeResults": "Results",
+  "swipeDropToRemove": "Drop a recipe here to take it off its day",
+  "swipeThePlan": "The plan",
+  "swipeDiscardTooltip": "Discard this vote",
+  "swipeNoAgreementTitle": "No agreement this time",
+  "swipeNoAgreementBody": "Nobody swiped right on anything, so there's nothing to plan. Start another round whenever you like.",
+  "swipeAddDays": "{count, plural, =1{Add 1 day to the plan} other{Add {count} days to the plan}}",
+  "@swipeAddDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeApproveForEveryone": "Approve for everyone",
+  "swipeAlsoLiked": "Also liked",
+  "swipeAlsoLikedCount": "Also liked ({count})",
+  "@swipeAlsoLikedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swipeDragToSwap": "Drag by the handle to swap in.",
+  "swipePlanAdded": "This plan has been added to your meal plan.",
+  "swipePlanConfirmedBy": "{name} confirmed this plan. It's already in your meal plan.",
+  "@swipePlanConfirmedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeCategoryMainDish": "Main dish",
+  "recipeCategorySideDish": "Side dish",
+  "recipeCategoryBreakfast": "Breakfast",
+  "recipeCategorySnack": "Snack",
+  "recipeCategoryBaking": "Baking",
+  "recipeCategoryDessert": "Dessert",
+  "recipeCategorySauce": "Sauce & dip",
+  "recipeCategoryDrink": "Drink",
+  "adminCategorised": "{count, plural, =1{Categorised 1 recipe.} other{Categorised {count} recipes.}}",
+  "@adminCategorised": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adminCategorisedWithFailures": "Categorised {count} recipes, {failed} could not be classified.",
+  "@adminCategorisedWithFailures": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "adminBackfillFailed": "Backfill failed: {error}",
+  "@adminBackfillFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "adminBackfillCategories": "Backfill missing categories",
+  "adminAllCategories": "All categories",
+  "adminUncategorized": "Uncategorized",
+  "adminGenerateImage": "Generate image",
+  "adminResolved": "Resolved {count}/{total} ingredients",
+  "@adminResolved": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "adminResolveFailed": "Could not resolve ingredients.",
+  "adminResolveIngredients": "Resolve ingredients",
+  "authPasswordLength": "At least 8 characters",
+  "authPasswordUppercase": "An uppercase letter",
+  "authPasswordLowercase": "A lowercase letter",
+  "authPasswordNumber": "A number",
+  "authPassword": "Password",
+  "authHidePassword": "Hide password",
+  "authShowPassword": "Show password",
+  "authConfirmPassword": "Confirm password",
+  "authPasswordsDontMatch": "Passwords don't match.",
+  "shoppingNewTag": "new",
+  "sharedCopyingTo": "Copying to: {group}",
+  "@sharedCopyingTo": {
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "moneyByYou": "you"
+}

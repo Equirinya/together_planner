@@ -21,7 +21,8 @@ import 'package:couple_planner/features/recipes/servings.dart';
 import 'package:couple_planner/features/recipes/services/recipe_share_education.dart';
 import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/features/groups/pages/group_settings_page.dart' show shareRecipeViewerInvite;
-import 'package:couple_planner/features/settings/dietary_preferences.dart' show dietaryTagIcon, kPrimaryDietOrder;
+import 'package:couple_planner/features/settings/dietary_preferences.dart'
+    show dietaryDisplayLabel, dietaryTagIcon, kPrimaryDietOrder;
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/features/ai/ai_errors.dart';
@@ -554,7 +555,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       });
     } catch (_) {
       if (mounted) setState(() => _saving = false);
-      _snack('Could not save this recipe.');
+      _snack(l10n.recipeSaveFailed);
     }
   }
 
@@ -578,10 +579,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       }
     });
     if (data['generationError'] == true) {
-      final reason = (data['generationErrorReason'] ?? '').toString().trim();
-      _snack(reason.isNotEmpty
-          ? reason
-          : 'Could not finish generating this recipe.');
+      _snack(switch (data['generationErrorCode']) {
+        'inappropriate' => l10n.recipeRejectedInappropriate,
+        'notRecipe' => l10n.recipeRejectedNotRecipe,
+        _ => l10n.recipeGenerationUnfinished,
+      });
     }
     if (hasPending && _pending.isEmpty) {
       _docSub?.cancel();
@@ -711,7 +713,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       context,
       targetRef: ingredientsRef,
       lang: lang,
-      hintText: 'Add ingredient…',
+      hintText: l10n.recipeAddIngredientHint,
     );
   }
 
@@ -802,7 +804,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       });
       await _loadRecipe();
     } catch (e) {
-      _snack(aiLimitMessage(e) ?? 'Could not enhance image: $e');
+      _snack(aiLimitMessage(e) ?? l10n.recipeEnhanceImageFailed);
     } finally {
       if (mounted) setState(() => _enhancing.remove(path));
     }
@@ -878,7 +880,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       await FirebaseStorage.instance.ref().child(path).delete();
     } catch (e) {
       // A cancelled upload (from a re-tap) throws here — stay quiet for those.
-      if (_rotateGen[path] == gen) _snack('Could not rotate image: $e');
+      if (_rotateGen[path] == gen) _snack(l10n.recipeRotateImageFailed);
     } finally {
       if (_rotateGen[path] == gen) {
         _rotateGen.remove(path);
@@ -898,7 +900,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       });
       await _loadRecipe();
     } catch (e) {
-      _snack(aiLimitMessage(e) ?? 'Could not generate image: $e');
+      _snack(aiLimitMessage(e) ?? l10n.recipeGenerateImageFailed);
     } finally {
       if (mounted) setState(() => _generatingImage = false);
     }
@@ -915,7 +917,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         'recipeId': recipeId,
       });
     } catch (e) {
-      _snack(aiLimitMessage(e) ?? 'Could not generate ingredients: $e');
+      _snack(aiLimitMessage(e) ?? l10n.recipeGenerateIngredientsFailed);
     } finally {
       if (mounted) setState(() => _loadingIngredients = false);
     }
@@ -931,7 +933,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       });
       await _reloadStepsOnly();
     } catch (e) {
-      _snack(aiLimitMessage(e) ?? 'Could not generate steps: $e');
+      _snack(aiLimitMessage(e) ?? l10n.recipeGenerateStepsFailed);
     } finally {
       if (mounted) setState(() => _loadingSteps = false);
     }
@@ -1001,7 +1003,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
   Future<void> _saveAndExit() async {
     var name = nameController!.text.trim();
-    if (name.isEmpty) name = 'New Recipe';
+    if (name.isEmpty) name = l10n.recipeNew;
 
     // Drop blank rows, keeping each surviving step's origin next to it.
     final editedSteps = <String>[];
@@ -1078,14 +1080,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
         text: name.isEmpty
-            ? 'Check out this recipe on Together Planner: $link'
-            : 'Check out "$name" on Together Planner: $link',
-        subject: 'Together Planner recipe',
+            ? l10n.recipeShareText(link)
+            : l10n.recipeShareTextNamed(name, link),
+        subject: l10n.recipeShareSubject,
         sharePositionOrigin:
             box != null ? box.localToGlobal(Offset.zero) & box.size : null,
       ));
     } catch (_) {
-      _snack('Could not share this recipe.');
+      _snack(l10n.recipeShareFailed);
       return;
     }
     if (await RecipeShareEducation.recordShareAndShouldEducate() && mounted) {
@@ -1104,9 +1106,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(ShareParams(
       text: name.isEmpty
-          ? 'Check out this recipe on Together Planner: $link'
-          : 'Check out "$name" on Together Planner: $link',
-      subject: 'Together Planner recipe',
+          ? l10n.recipeShareText(link)
+          : l10n.recipeShareTextNamed(name, link),
+      subject: l10n.recipeShareSubject,
       sharePositionOrigin:
           box != null ? box.localToGlobal(Offset.zero) & box.size : null,
     ));
@@ -1120,19 +1122,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         icon: const Icon(Icons.menu_book_outlined),
-        title: const Text('Share all your recipes at once'),
-        content: const Text(
-          'Sharing lots of recipes one by one? You can invite someone as a '
-          'recipe viewer instead — they get to browse every recipe in this '
-          'group and save any of them into their own recipes.',
-        ),
+        title: Text(l10n.recipeViewerEduTitle),
+        content: Text(l10n.recipeViewerEduBody),
         actions: [
           TextButton(
             onPressed: () {
               RecipeShareEducation.markDismissed();
               Navigator.of(ctx).pop();
             },
-            child: const Text('Not now'),
+            child: Text(l10n.commonNotNow),
           ),
           FilledButton(
             onPressed: () {
@@ -1140,7 +1138,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               Navigator.of(ctx).pop();
               shareRecipeViewerInvite(context, widget.groupId);
             },
-            child: const Text('Invite a viewer'),
+            child: Text(l10n.recipeViewerEduInvite),
           ),
         ],
       ),
@@ -1186,8 +1184,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         : const Icon(Icons.bookmark_add_outlined),
                     label: Text(
                       _isSharedPreview && _destGroupName != null
-                          ? 'Save to recipes in $_destGroupName'
-                          : 'Save in own recipes',
+                          ? l10n.recipeSaveToGroup(_destGroupName!)
+                          : l10n.recipeSaveToOwn,
                     ),
                   ),
                 ),
@@ -1205,7 +1203,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           if (_isPublicPreview)
             IconButton(
               icon: const Icon(Icons.ios_share),
-              tooltip: 'Share recipe',
+              tooltip: l10n.recipeShare,
               onPressed: _sharePublicRecipe,
             ),
           if (_isPublicPreview && widget.canEditPublicRecipes)
@@ -1215,13 +1213,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 context: context,
                 builder: (ctx) => AlertDialog(
                   icon: Icon(Icons.delete, color: Theme.of(ctx).colorScheme.error),
-                  title: const Text("Delete Public Recipe"),
-                  content: const Text(
-                      "Are you sure you want to delete this public recipe? This action cannot be undone."),
+                  title: Text(l10n.recipeDeletePublicTitle),
+                  content: Text(l10n.recipeDeletePublicBody),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.of(ctx).pop(),
-                        child: const Text("Cancel")),
+                        child: Text(l10n.commonCancel)),
                     FilledButton(
                       style: FilledButton.styleFrom(
                           backgroundColor: Theme.of(ctx).colorScheme.error),
@@ -1232,7 +1229,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         dialog.pop();
                         page.pop();
                       },
-                      child: const Text("Delete"),
+                      child: Text(l10n.commonDelete),
                     ),
                   ],
                 ),
@@ -1245,13 +1242,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               context: context,
               builder: (ctx) => AlertDialog(
                 icon: Icon(Icons.delete, color: Theme.of(ctx).colorScheme.error),
-                title: const Text("Delete Recipe"),
-                content: const Text(
-                    "Are you sure you want to delete this recipe? This action cannot be undone."),
+                title: Text(l10n.recipeDeleteTitle),
+                content: Text(l10n.recipeDeleteBody),
                 actions: [
                   TextButton(
                       onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text("Cancel")),
+                      child: Text(l10n.commonCancel)),
                   FilledButton(
                     style: FilledButton.styleFrom(
                         backgroundColor: Theme.of(ctx).colorScheme.error),
@@ -1265,7 +1261,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       dialog.pop();
                       page.pop();
                     },
-                    child: const Text("Delete"),
+                    child: Text(l10n.commonDelete),
                   ),
                 ],
               ),
@@ -1274,7 +1270,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
           if (!edit && !_isGenerating && !_isPreview)
             IconButton(
               icon: const Icon(Icons.ios_share),
-              tooltip: 'Share recipe',
+              tooltip: l10n.recipeShare,
               onPressed: _shareRecipe,
             ),
           if (!edit && !_isGenerating && !_isPreview)
@@ -1323,8 +1319,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 child: TextField(
                   controller: nameController,
                   style: Theme.of(context).textTheme.headlineMedium,
-                  decoration: const InputDecoration(
-                    hintText: 'Recipe name',
+                  decoration: InputDecoration(
+                    hintText: l10n.recipeNameHint,
                     isDense: true,
                     contentPadding: EdgeInsets.only(bottom: 4),
                   ),
@@ -1373,8 +1369,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           child: TextField(
                             controller: tagsController,
                             style: Theme.of(context).textTheme.bodyMedium,
-                            decoration: const InputDecoration(
-                              hintText: '#tag1 #tag2…',
+                            decoration: InputDecoration(
+                              hintText: l10n.recipeTagsHint,
                               isDense: true,
                             ),
                           ),
@@ -1570,7 +1566,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: 4),
-                  child: Text("Ingredients",
+                  child: Text(l10n.groupsIngredients,
                       style: Theme.of(context).textTheme.headlineSmall),
                 ),
                 const Spacer(),
@@ -1580,7 +1576,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     !_loadingIngredients)
                   IconButton(
                     icon: const Icon(Icons.auto_awesome),
-                    tooltip: 'Generate with AI',
+                    tooltip: l10n.recipeGenerateWithAi,
                     onPressed: _generateIngredients,
                     constraints: const BoxConstraints(),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1588,7 +1584,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                 if (edit && ingredients.isNotEmpty)
                   IconButton(
                     icon: const Icon(Icons.delete_sweep),
-                    tooltip: 'Clear all',
+                    tooltip: l10n.recipeClearAll,
                     onPressed: _clearIngredients,
                     constraints: const BoxConstraints(),
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -1624,7 +1620,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           children: [
                             const Icon(Icons.restaurant_menu),
                             const SizedBox(width: 12),
-                            Text("Servings",
+                            Text(l10n.recipeServings,
                                 style: Theme.of(context)
                                     .textTheme
                                     .titleMedium),
@@ -1660,7 +1656,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                             child: FilledButton.tonalIcon(
                               icon: const Icon(Icons.straighten),
                               label: Text(
-                                  "Scale amounts to ${formatServings(_recipeServings!)} servings"),
+                                  l10n.recipeScaleTo(formatServings(_recipeServings!))),
                               onPressed: () async {
                                 await _applyScale(_recipeServings!);
                                 if (mounted) setState(() => _autoScale = true);
@@ -1675,7 +1671,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   ListTile(
                     leading: const Icon(Icons.restaurant_menu),
                     title: Text(
-                      '${formatServings(_recipeServings!)} ${_recipeServings == 1 ? 'Serving' : 'Servings'}',
+                      l10n.recipeServingsCount(_recipeServings!, formatServings(_recipeServings!)),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
@@ -1724,7 +1720,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                       color: cs.outlineVariant),
                   ListTile(
                     leading: Icon(Icons.add, color: cs.primary),
-                    title: Text("Add ingredient",
+                    title: Text(l10n.recipeAddIngredient,
                         style: TextStyle(color: cs.primary)),
                     onTap: _addIngredient,
                     shape: const RoundedRectangleBorder(
@@ -1754,7 +1750,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 4, 4),
             child: Row(
               children: [
-                Text("Steps",
+                Text(l10n.recipeSteps,
                     style: Theme.of(context).textTheme.headlineSmall),
                 const Spacer(),
                 if (edit &&
@@ -1763,13 +1759,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     !_loadingSteps)
                   IconButton(
                     icon: const Icon(Icons.auto_awesome),
-                    tooltip: 'Generate with AI',
+                    tooltip: l10n.recipeGenerateWithAi,
                     onPressed: _generateSteps,
                   ),
                 if (edit && steps.any((s) => s.isNotEmpty))
                   IconButton(
                     icon: const Icon(Icons.delete_sweep),
-                    tooltip: 'Clear all',
+                    tooltip: l10n.recipeClearAll,
                     onPressed: _clearSteps,
                   ),
               ],
@@ -1820,7 +1816,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     stepsControllers!.add(TextEditingController());
                     _stepOrigins = [..._stepOrigins, null];
                   }),
-                  child: const Text("Add Step"),
+                  child: Text(l10n.recipeAddStep),
                 ),
               ),
             ),
@@ -1940,7 +1936,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       return GestureDetector(
         onTap: onTap,
         child: Tooltip(
-          message: tag,
+          message: dietaryDisplayLabel(tag),
           child: Container(
             decoration: BoxDecoration(
               color: cs.primaryContainer,
@@ -1995,7 +1991,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         child: Row(
           children: [
             Icon(icon),
-            Text(" ${hour}h ${minute}m",
+            Text(' ${l10n.durationHoursMinutes(hour, minute)}',
                 style: Theme.of(context).textTheme.bodyMedium),
           ],
         ),
@@ -2050,12 +2046,12 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         icon: Icon(Icons.auto_awesome,
                             color: cs.primary),
                         onPressed: () => _enhanceImage(imgPath),
-                        tooltip: 'Enhance with AI',
+                        tooltip: l10n.recipeEnhanceWithAi,
                       ),
                     IconButton(
                       icon: Icon(Icons.rotate_right, color: cs.primary),
                       onPressed: () => _rotateImage(imgPath),
-                      tooltip: 'Rotate',
+                      tooltip: l10n.recipeRotate,
                     ),
                     IconButton(
                       icon: Icon(Icons.cancel, color: cs.error),
@@ -2461,7 +2457,7 @@ class _RecipeIngredientTileState extends State<_RecipeIngredientTile> {
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
-                    hintText: 'preparation note…',
+                    hintText: l10n.recipePrepNoteHint,
                     hintStyle: TextStyle(
                         color: Theme.of(context)
                             .colorScheme
@@ -2568,7 +2564,7 @@ class _AiBadge extends StatelessWidget {
         children: [
           Icon(Icons.auto_awesome, size: 14, color: cs.onSecondaryContainer),
           const SizedBox(width: 4),
-          Text("AI",
+          Text(l10n.recipeAiBadge,
               style: Theme.of(context)
                   .textTheme
                   .labelSmall

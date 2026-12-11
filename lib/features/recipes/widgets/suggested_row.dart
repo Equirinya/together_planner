@@ -532,7 +532,7 @@ class _SuggestedRowWidgetState extends State<SuggestedRowWidget> {
                   child: Align(
                     alignment: AlignmentDirectional.bottomStart,
                     child: Text(
-                      'Suggestions',
+                      l10n.recipeSuggestions,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),

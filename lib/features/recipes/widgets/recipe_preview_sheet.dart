@@ -115,7 +115,7 @@ class RecipePreviewSheet extends StatelessWidget {
                     ),
                   )
               else if (steps.isEmpty)
-                Text('No steps available.', style: TextStyle(color: colorScheme.onSurfaceVariant))
+                Text(l10n.recipeNoSteps, style: TextStyle(color: colorScheme.onSurfaceVariant))
               else
                 for (int i = 0; i < steps.length; i++)
                   Padding(

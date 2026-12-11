@@ -5,6 +5,7 @@ import 'package:couple_planner/features/money/models/money_category.dart';
 import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/pages/entry_detail_page.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// One person's balance and every entry they appear in.
 class PersonDetailPage extends StatelessWidget {
@@ -41,10 +42,10 @@ class PersonDetailPage extends StatelessWidget {
                 children: [
                   Text(
                     net == 0
-                        ? '$name is settled up'
+                        ? l10n.moneyPersonSettled(name)
                         : net > 0
-                            ? '$name is owed ${ctx.format.formatAbs(net)}'
-                            : '$name owes ${ctx.format.formatAbs(net)}',
+                            ? l10n.moneyPersonIsOwed(name, ctx.format.formatAbs(net))
+                            : l10n.moneyPersonOwes(name, ctx.format.formatAbs(net)),
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           color: net == 0
                               ? scheme.onSurface
@@ -60,9 +61,9 @@ class PersonDetailPage extends StatelessWidget {
             ),
           ),
           if (entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Nothing recorded for this person yet.',
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(l10n.moneyPersonEmpty,
                   textAlign: TextAlign.center),
             ),
           for (final entry in entries) _tile(context, entry),
@@ -97,11 +98,12 @@ class PersonDetailPage extends StatelessWidget {
       ),
       title: Text(
         settlement
-            ? 'Payment'
-            : (entry.description.isEmpty ? 'Expense' : entry.description),
+            ? l10n.moneyPayment
+            : (entry.description.isEmpty ? l10n.moneyExpense : entry.description),
       ),
-      subtitle: Text('${entry.date.day}.${entry.date.month}.${entry.date.year}'
-          ' · total ${ctx.format.format(entry.amount)}'),
+      subtitle: Text(l10n.moneyDateAndTotal(
+          '${entry.date.day}.${entry.date.month}.${entry.date.year}',
+          ctx.format.format(entry.amount))),
       trailing: Text(
         (net > 0 ? '+' : '') + ctx.format.format(net),
         style: TextStyle(

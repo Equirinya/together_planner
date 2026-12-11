@@ -48,21 +48,20 @@ class SettingsPage extends StatelessWidget {
     final showSearchIdeas = access.canUseSearchIdeas;
     final showGeneration = access.canEnhanceText || access.canGenerateImage;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 128),
         children: [
-          _SectionHeader('Preferences'),
+          _SectionHeader(l10n.settingsPreferences),
           ValueListenableBuilder<String>(
             valueListenable: LanguageService.instance.code,
             builder: (context, code, _) {
               final service = LanguageService.instance;
-              final option = languageOptionFor(code);
-              final name = option?.english ?? code;
+              final name = languageOptionFor(code)?.name ?? code;
               return ListTile(
                 leading: const Icon(Icons.language_outlined),
-                title: const Text('Language'),
-                subtitle: Text(service.isFollowingDevice ? 'System default ($name)' : name),
+                title: Text(l10n.languageTitle),
+                subtitle: Text(service.isFollowingDevice ? l10n.settingsLanguageSystem(name) : name),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const LanguagePage()),
@@ -77,24 +76,24 @@ class SettingsPage extends StatelessWidget {
             valueListenable: RecipeFeatureSettings.swipeToPlanEnabled,
             builder: (context, enabled, _) => SwitchListTile(
               secondary: Icon(MdiIcons.gestureSwipeHorizontal),
-              title: const Text('Swipe to Plan'),
-              subtitle: const Text(
-                'Offer group recipe votes on the recipe page. A vote you\'re '
-                'already part of stays visible either way.',
-              ),
+              title: Text(l10n.swipeToPlan),
+              subtitle: Text(l10n.settingsSwipeToPlanHint),
               value: enabled,
               onChanged: RecipeFeatureSettings.setSwipeToPlanEnabled,
             ),
           ),
           const Divider(),
-          _SectionHeader('AI features'),
+          _SectionHeader(l10n.settingsNotifications),
+          const _NotificationSection(),
+          const Divider(),
+          _SectionHeader(l10n.settingsAiFeatures),
           if (showMealPlanner)
             ValueListenableBuilder<bool>(
               valueListenable: AiFeatureSettings.mealPlannerEnabled,
               builder: (context, enabled, _) => SwitchListTile(
                 secondary: Icon(MdiIcons.chefHat),
-                title: const Text('Smart meal planner'),
-                subtitle: const Text('Show the AI meal-planning entry points on the recipe page'),
+                title: Text(l10n.settingsMealPlanner),
+                subtitle: Text(l10n.settingsMealPlannerHint),
                 value: enabled,
                 onChanged: AiFeatureSettings.setMealPlannerEnabled,
               ),
@@ -104,8 +103,8 @@ class SettingsPage extends StatelessWidget {
               valueListenable: AiFeatureSettings.searchIdeasEnabled,
               builder: (context, enabled, _) => SwitchListTile(
                 secondary: const Icon(Icons.tips_and_updates_outlined),
-                title: const Text('AI suggestions in search'),
-                subtitle: const Text('Show AI-generated recipe ideas while searching'),
+                title: Text(l10n.settingsAiSearch),
+                subtitle: Text(l10n.settingsAiSearchHint),
                 value: enabled,
                 onChanged: AiFeatureSettings.setSearchIdeasEnabled,
               ),
@@ -115,43 +114,40 @@ class SettingsPage extends StatelessWidget {
               valueListenable: AiFeatureSettings.generationEnabled,
               builder: (context, enabled, _) => SwitchListTile(
                 secondary: const Icon(Icons.auto_fix_high_outlined),
-                title: const Text('AI generation'),
-                subtitle: const Text('Show buttons that generate or enhance content with AI'),
+                title: Text(l10n.settingsAiGeneration),
+                subtitle: Text(l10n.settingsAiGenerationHint),
                 value: enabled,
                 onChanged: AiFeatureSettings.setGenerationEnabled,
               ),
             ),
           const _RecipeSuggestionToggle(),
           const Divider(),
-          _SectionHeader('Notifications'),
-          const _NotificationSection(),
-          const Divider(),
-          _SectionHeader('About'),
+          _SectionHeader(l10n.settingsAbout),
           ListTile(
             leading: const Icon(Icons.mail_outline),
-            title: const Text('Contact'),
-            subtitle: const Text('Feedback, bug reports or feature requests'),
+            title: Text(l10n.settingsContact),
+            subtitle: Text(l10n.settingsContactHint),
             onTap: () => _open('mailto:$_contactEmail'),
           ),
           ListTile(
             leading: const Icon(Icons.public),
-            title: const Text('Website'),
+            title: Text(l10n.settingsWebsite),
             onTap: () => _open(_homeUrl),
           ),
           ListTile(
             leading: const Icon(Icons.shield_outlined),
-            title: const Text('Privacy Policy'),
+            title: Text(l10n.settingsPrivacy),
             onTap: () => _open(_privacyUrl),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
-            title: const Text('Terms & Conditions'),
+            title: Text(l10n.settingsTerms),
             onTap: () => _open(_termsUrl),
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),
-            title: const Text('About'),
-            subtitle: const Text('App information and licenses'),
+            title: Text(l10n.settingsAbout),
+            subtitle: Text(l10n.settingsAboutHint),
             onTap: () async {
               final info = await PackageInfo.fromPlatform();
               if (context.mounted) {
@@ -268,8 +264,8 @@ class _NotificationSectionState extends State<_NotificationSection> with Widgets
           Icons.notifications_active_outlined,
           color: Theme.of(context).colorScheme.primary,
         ),
-        title: const Text('Turn on notifications'),
-        subtitle: const Text('Get notified when someone you plan with makes a change'),
+        title: Text(l10n.notificationsTurnOn),
+        subtitle: Text(l10n.notificationsTurnOnHint),
         trailing: const Icon(Icons.chevron_right),
         onTap: () async {
           await Navigator.of(context).push(
@@ -321,16 +317,14 @@ class _BlockedBanner extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Notifications are blocked',
+                        l10n.notificationsBlocked,
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       const SizedBox(height: 4),
                       Text(
                         Platform.isIOS
-                            ? 'Your device is blocking notifications for this app. '
-                                'Open Settings, tap Notifications and allow them.'
-                            : 'Your device is blocking notifications for this app. '
-                                'Turn them on in the system settings.',
+                            ? l10n.notificationsBlockedIos
+                            : l10n.notificationsBlockedAndroid,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -349,7 +343,7 @@ class _BlockedBanner extends StatelessWidget {
                   await onReturned();
                 },
                 icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('Open settings'),
+                label: Text(l10n.notificationsOpenSettings),
               ),
             ),
           ],
@@ -391,8 +385,8 @@ class _RecipeSuggestionToggleState extends State<_RecipeSuggestionToggle> {
       children: [
         SwitchListTile(
           secondary: const Icon(Icons.restaurant_menu_outlined),
-          title: const Text('Recipe suggestions'),
-          subtitle: const Text('Show "Suggested for you" on the recipe page'),
+          title: Text(l10n.settingsRecipeSuggestions),
+          subtitle: Text(l10n.settingsRecipeSuggestionsHint),
           value: _enabled,
           onChanged: (v) async {
             setState(() => _enabled = v);
@@ -403,8 +397,8 @@ class _RecipeSuggestionToggleState extends State<_RecipeSuggestionToggle> {
         ),
         SwitchListTile(
           secondary: const Icon(Icons.vertical_align_top),
-          title: const Text('Show suggestions at the top'),
-          subtitle: const Text('Above your recipes instead of below them'),
+          title: Text(l10n.settingsSuggestionsOnTop),
+          subtitle: Text(l10n.settingsSuggestionsOnTopHint),
           value: _onTop,
           onChanged: _enabled
               ? (v) async {
@@ -418,7 +412,7 @@ class _RecipeSuggestionToggleState extends State<_RecipeSuggestionToggle> {
         ListTile(
           enabled: _enabled,
           leading: const Icon(Icons.refresh),
-          title: const Text('Reset dismissed recipe suggestions'),
+          title: Text(l10n.settingsResetSuggestions),
           onTap: () async {
             final prefs = await SharedPreferences.getInstance();
             // Both halves of the dismissal state must go: the cumulative
@@ -431,7 +425,7 @@ class _RecipeSuggestionToggleState extends State<_RecipeSuggestionToggle> {
             RecipeSuggestionNotifier.notify();
             if (context.mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Dismissed suggestions reset')),
+                SnackBar(content: Text(l10n.settingsResetSuggestionsDone)),
               );
             }
           },

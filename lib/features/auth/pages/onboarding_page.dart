@@ -22,6 +22,7 @@ import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/firebase_options.dart';
 import 'package:couple_planner/features/auth/widgets/auth_form.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 // Hosted on GitHub Pages (see /docs). jekyll-relative-links serves these as .html.
 const String _termsUrl = 'https://equirinya.github.io/together_planner/terms.html';
@@ -31,27 +32,38 @@ const String _privacyUrl = 'https://equirinya.github.io/together_planner/privacy
 /// shown as "coming soon": greyed out and not selectable. Keys match
 /// `enabledFeatures` in the group document and the feature registry in main.dart.
 const List<FeatureSpec> kOnboardingFeatures = [
-  FeatureSpec('shopping_list', Icons.shopping_bag, 'Shopping List', true),
-  FeatureSpec('recipes', Icons.restaurant_menu, 'Recipes', true),
-  FeatureSpec('todos', Icons.checklist, "To-Do's", false),
-  FeatureSpec('money', Icons.account_balance_wallet, 'Money Splitting', true),
+  FeatureSpec('shopping_list', Icons.shopping_bag, true),
+  FeatureSpec('recipes', Icons.restaurant_menu, true),
+  FeatureSpec('todos', Icons.checklist, false),
+  FeatureSpec('money', Icons.account_balance_wallet, true),
 ];
 
 class FeatureSpec {
-  const FeatureSpec(this.key, this.icon, this.label, this.implemented);
+  const FeatureSpec(this.key, this.icon, this.implemented);
 
   final String key;
   final IconData icon;
-  final String label;
   final bool implemented;
+
+  String get label => featureLabel(key);
 }
 
-const Map<String, String> _featureBlurbs = {
-  'shopping_list': 'Shared lists that stay in sync for everyone.',
-  'recipes': 'Collect recipes and plan meals together.',
-  'todos': 'Split chores and tasks with your group.',
-  'money': 'Track and split shared expenses.',
-};
+/// The name of a feature (a tab), by its key in `enabledFeatures`.
+String featureLabel(String key) => switch (key) {
+      'shopping_list' => l10n.featureShoppingList,
+      'recipes' => l10n.featureRecipes,
+      'todos' => l10n.featureTodos,
+      'money' => l10n.featureMoney,
+      _ => key,
+    };
+
+String? _featureBlurb(String key) => switch (key) {
+      'shopping_list' => l10n.featureShoppingListBlurb,
+      'recipes' => l10n.featureRecipesBlurb,
+      'todos' => l10n.featureTodosBlurb,
+      'money' => l10n.featureMoneyBlurb,
+      _ => null,
+    };
 
 enum _Step { showcase, login, name, dietary, choose, createGroup, invite }
 
@@ -150,7 +162,7 @@ class _WelcomePageState extends State<WelcomePage> {
     }
     if (!_groupEdited) {
       final base = text.trim();
-      _groupCtrl.text = base.isEmpty ? '' : "$base's Group";
+      _groupCtrl.text = base.isEmpty ? '' : l10n.onboardingDefaultGroupName(base);
     }
     if (mounted) setState(() {});
   }
@@ -175,33 +187,33 @@ class _WelcomePageState extends State<WelcomePage> {
   /// [_goLogin] takes over from there and finishes onboarding.
   Future<String?> _signIn(String email, String password) async {
     if (email.isEmpty || !email.contains('@')) {
-      return 'Please enter a valid email address.';
+      return l10n.authInvalidEmail;
     }
     if (password.isEmpty) {
-      return 'Please enter your password.';
+      return l10n.authEnterPassword;
     }
     try {
       await auth.signInWithEmailAndPassword(email: email, password: password);
     } on FirebaseAuthException catch (e) {
       switch (e.code) {
         case 'user-not-found':
-          return 'No account found with this email address.';
+          return l10n.authUserNotFound;
         case 'wrong-password':
         case 'invalid-credential':
-          return 'Wrong email address or password.';
+          return l10n.authWrongPassword;
         case 'invalid-email':
-          return 'Invalid email address.';
+          return l10n.authInvalidEmailShort;
         case 'user-disabled':
-          return 'This account has been disabled.';
+          return l10n.authUserDisabled;
         case 'too-many-requests':
-          return 'Too many attempts. Please try again later.';
+          return l10n.authTooManyRequests;
         case 'network-request-failed':
-          return "You're not connected to the internet.";
+          return l10n.authOffline;
         default:
-          return 'Sign-in failed. Please try again.';
+          return l10n.authSignInFailed;
       }
     } catch (_) {
-      return 'Sign-in failed. Please try again.';
+      return l10n.authSignInFailed;
     }
     return null;
   }
@@ -332,8 +344,8 @@ class _WelcomePageState extends State<WelcomePage> {
     if (link == null) return;
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(ShareParams(
-      text: 'Join my group on Together Planner: $link',
-      subject: 'Together Planner invite',
+      text: l10n.inviteShareGroup(link),
+      subject: l10n.inviteShareSubject,
       sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
     ));
   }
@@ -344,7 +356,7 @@ class _WelcomePageState extends State<WelcomePage> {
     await Clipboard.setData(ClipboardData(text: link));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invite link copied')),
+        SnackBar(content: Text(l10n.onboardingInviteCopied)),
       );
     }
   }
@@ -355,13 +367,10 @@ class _WelcomePageState extends State<WelcomePage> {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('Almost there!'),
-        content: const Text(
-          'To join a group, one of your friends has to invite you. '
-              'Ask them to send you an invite link, then open it to join their group.',
-        ),
+        title: Text(l10n.onboardingAlmostThere),
+        content: Text(l10n.onboardingJoinInfo),
         actions: [
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Got it')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(l10n.commonGotIt)),
         ],
       ),
     );
@@ -382,14 +391,14 @@ class _WelcomePageState extends State<WelcomePage> {
     } on FirebaseAuthException catch (e) {
       switch (e.code) {
         case 'network-request-failed':
-          return "You're not connected to the internet.";
+          return l10n.authOffline;
         case 'operation-not-allowed':
-          return 'Anonymous sign-in is disabled. Please try again later.';
+          return l10n.authAnonymousDisabled;
         default:
-          return 'Could not get you started. Please try again.';
+          return l10n.authStartFailed;
       }
     } catch (_) {
-      return 'An unknown error occurred.';
+      return l10n.authUnknownError;
     }
 
     // Wait for the auth user to be available before writing Firestore docs.
@@ -400,7 +409,7 @@ class _WelcomePageState extends State<WelcomePage> {
       uid = auth.currentUser?.uid;
       tries++;
     }
-    if (uid == null) return 'Could not complete sign up. Please try again.';
+    if (uid == null) return l10n.authSignUpFailed;
 
     final db = firestore;
     final username = _usernameCtrl.text.trim();
@@ -421,7 +430,7 @@ class _WelcomePageState extends State<WelcomePage> {
     String? groupId;
     if (!_joinOnly) {
       final ordered = kOnboardingFeatures.where((f) => _selected.contains(f.key)).map((f) => f.key).toList();
-      final groupName = _groupCtrl.text.trim().isEmpty ? "$username's Group" : _groupCtrl.text.trim();
+      final groupName = _groupCtrl.text.trim().isEmpty ? l10n.onboardingDefaultGroupName(username) : _groupCtrl.text.trim();
       // Server-side (see createGroup in functions/src/userManagement.ts): the
       // group doc and the creator's admin member doc must be written together,
       // and the rules no longer permit a client to create either. Unlike the
@@ -434,7 +443,7 @@ class _WelcomePageState extends State<WelcomePage> {
           defaultPage: ordered.contains('recipes') ? 'recipes' : ordered.first,
         );
       } catch (_) {
-        return 'Could not create your group. Please try again.';
+        return l10n.onboardingCreateGroupFailed;
       }
     }
 
@@ -523,7 +532,7 @@ class _WelcomePageState extends State<WelcomePage> {
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: AuthForm(
             mode: AuthFormMode.login,
-            submitText: 'Login',
+            submitText: l10n.authLogin,
             reserveErrorSpace: true,
             onSubmit: _signIn,
           ),
@@ -556,8 +565,8 @@ class _WelcomePageState extends State<WelcomePage> {
                 const SizedBox(height: 24),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
-                  child: const Text(
-                    'Choose the name the others in your group will see:',
+                  child: Text(
+                    l10n.onboardingChooseName,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.black87, fontSize: 14),
                   ),
@@ -573,9 +582,9 @@ class _WelcomePageState extends State<WelcomePage> {
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
                     onSubmitted: (_) => _forward(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       prefixIcon: Icon(Icons.person_outline),
-                      hintText: 'The name others will see',
+                      hintText: l10n.onboardingNameHint,
                     ),
                   ),
                 ),
@@ -601,12 +610,12 @@ class _WelcomePageState extends State<WelcomePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Nice to meet you, ${_usernameCtrl.text.trim()}!',
+                    l10n.onboardingNiceToMeetYou(_usernameCtrl.text.trim()),
                     style: const TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Any dietary preferences? (optional)',
+                  Text(
+                    l10n.onboardingDietaryQuestion,
                     style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
@@ -642,16 +651,16 @@ class _WelcomePageState extends State<WelcomePage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'How would you like to start?',
+                  Text(
+                    l10n.onboardingHowToStart,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.black, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 20),
                   _ChoiceCard(
                     icon: Icons.add_circle_outline,
-                    title: 'New group',
-                    subtitle: 'Start a group and invite your friends or family.',
+                    title: l10n.groupsNew,
+                    subtitle: l10n.onboardingNewGroupHint,
                     onTap: _loading
                         ? null
                         : () => setState(() {
@@ -662,8 +671,8 @@ class _WelcomePageState extends State<WelcomePage> {
                   const SizedBox(height: 16),
                   _ChoiceCard(
                     icon: Icons.login,
-                    title: 'Join group',
-                    subtitle: 'Someone already invited you? Join their group.',
+                    title: l10n.joinGroup,
+                    subtitle: l10n.onboardingJoinGroupHint,
                     onTap: _loading
                         ? null
                         : () {
@@ -688,9 +697,8 @@ class _WelcomePageState extends State<WelcomePage> {
       const SizedBox(height: 8),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: const Text(
-          "You can later create more groups - with friends, family or anyone else. "
-              "But let's start with your first one:",
+        child: Text(
+          l10n.onboardingFirstGroup,
           style: TextStyle(color: Colors.black87, fontSize: 14),
         ),
       ),
@@ -703,17 +711,17 @@ class _WelcomePageState extends State<WelcomePage> {
           onChanged: (_) {
             if (!_groupEdited) setState(() => _groupEdited = true);
           },
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             prefixIcon: Icon(Icons.group_outlined),
-            hintText: 'Group name',
+            hintText: l10n.groupName,
           ),
         ),
       ),
       const SizedBox(height: 20),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: const Text(
-          'Which features would you like to use with this group?',
+        child: Text(
+          l10n.onboardingWhichFeatures,
           style: TextStyle(color: Colors.black, fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
@@ -754,7 +762,7 @@ class _WelcomePageState extends State<WelcomePage> {
   /// group link. No recipe-viewer option here — this is a plain member invite.
   Widget _invitePage() {
     final groupName = _groupCtrl.text.trim().isEmpty
-        ? "${_usernameCtrl.text.trim()}'s Group"
+        ? l10n.onboardingDefaultGroupName(_usernameCtrl.text.trim())
         : _groupCtrl.text.trim();
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -770,15 +778,13 @@ class _WelcomePageState extends State<WelcomePage> {
                   const Icon(Icons.celebration_rounded, size: 56, color: Colors.black),
                   const SizedBox(height: 16),
                   Text(
-                    '"$groupName" is ready!',
+                    l10n.onboardingGroupReady(groupName),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Colors.black, fontSize: 22, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Together Planner is better with company. Invite your '
-                    'friends or family by sharing your group link: anyone who '
-                    'opens it can join and start planning with you.',
+                  Text(
+                    l10n.onboardingInviteBody,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.black87, fontSize: 15),
                   ),
@@ -816,12 +822,11 @@ class _WelcomePageState extends State<WelcomePage> {
                     FilledButton.icon(
                       onPressed: _shareInvite,
                       icon: const Icon(Icons.ios_share),
-                      label: const Text('Share invite link'),
+                      label: Text(l10n.onboardingShareInvite),
                     ),
                   ] else
-                    const Text(
-                      'You can create an invite link any time from your group '
-                      'settings.',
+                    Text(
+                      l10n.onboardingInviteLater,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.black54, fontSize: 13),
                     ),
@@ -841,11 +846,11 @@ class _WelcomePageState extends State<WelcomePage> {
       TextSpan(
         style: base,
         children: [
-          const TextSpan(text: 'By continuing you agree to the '),
-          TextSpan(text: 'Terms & Conditions', style: link, recognizer: TapGestureRecognizer()..onTap = () => _openLink(_termsUrl)),
-          const TextSpan(text: ' and the '),
-          TextSpan(text: 'Privacy Policy', style: link, recognizer: TapGestureRecognizer()..onTap = () => _openLink(_privacyUrl)),
-          const TextSpan(text: '.'),
+          TextSpan(text: l10n.onboardingTermsBefore),
+          TextSpan(text: l10n.settingsTerms, style: link, recognizer: TapGestureRecognizer()..onTap = () => _openLink(_termsUrl)),
+          TextSpan(text: l10n.onboardingTermsBetween),
+          TextSpan(text: l10n.settingsPrivacy, style: link, recognizer: TapGestureRecognizer()..onTap = () => _openLink(_privacyUrl)),
+          TextSpan(text: l10n.onboardingTermsAfter),
         ],
       ),
       textAlign: TextAlign.center,
@@ -873,12 +878,12 @@ class _WelcomePageState extends State<WelcomePage> {
                 IconButton(
                   onPressed: _loading ? null : _back,
                   icon: const Icon(Icons.arrow_back, color: Colors.black),
-                  tooltip: 'Back',
+                  tooltip: l10n.commonBack,
                 ),
                 Expanded(
                   child: FilledButton(
                     onPressed: enabled ? _finishAccount : null,
-                    child: _loading ? const CupertinoActivityIndicator() : const Text("Let's plan together"),
+                    child: _loading ? const CupertinoActivityIndicator() : Text(l10n.onboardingStart),
                   ),
                 ),
               ],
@@ -893,7 +898,7 @@ class _WelcomePageState extends State<WelcomePage> {
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
         child: FilledButton(
           onPressed: _finish,
-          child: const Text('Done'),
+          child: Text(l10n.commonDone),
         ),
       );
     }
@@ -904,8 +909,8 @@ class _WelcomePageState extends State<WelcomePage> {
     final forwardEnabled = !_loading && (step != _Step.name || _nameValid);
     // Dietary is optional, so the label reflects whether anything was picked.
     final forwardLabel = step == _Step.dietary
-        ? (_dietary.isEmpty ? 'Skip for now' : 'Save & continue')
-        : 'Continue';
+        ? (_dietary.isEmpty ? l10n.onboardingSkip : l10n.onboardingSaveContinue)
+        : l10n.commonContinue;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
@@ -922,7 +927,7 @@ class _WelcomePageState extends State<WelcomePage> {
               IconButton(
                 onPressed: _loading ? null : _back,
                 icon: const Icon(Icons.arrow_back, color: Colors.black),
-                tooltip: 'Back',
+                tooltip: l10n.commonBack,
               ),
               if (hasForward)
                 Expanded(
@@ -1053,7 +1058,7 @@ class _ShowcasePage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
             child: Text(
-              "You've been invited to a group: create an account or sign in to join.",
+              l10n.onboardingInvitedBanner,
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.black87, fontSize: 14),
             ),
@@ -1070,9 +1075,9 @@ class _ShowcasePage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
           child: Column(
             children: [
-              FilledButton(onPressed: onStart, child: Text(joinMode ? 'Create an account to join' : "Let's plan together")),
+              FilledButton(onPressed: onStart, child: Text(joinMode ? l10n.onboardingCreateToJoin : l10n.onboardingStart)),
               const SizedBox(height: 8),
-              TextButton(onPressed: onLogin, child: const Text('I already have an account')),
+              TextButton(onPressed: onLogin, child: Text(l10n.onboardingHaveAccount)),
             ],
           ),
         ),
@@ -1088,7 +1093,7 @@ class _FeaturePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blurb = _featureBlurbs[feature.key] ?? '';
+    final blurb = _featureBlurb(feature.key) ?? '';
     final enabled = feature.implemented;
     final iconColor = enabled ? Colors.black87 : Colors.black38;
     return Padding(
@@ -1156,7 +1161,7 @@ Widget _comingSoonChip() {
   return Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(color: Colors.black12, borderRadius: BorderRadius.circular(8)),
-    child: const Text('coming soon', style: TextStyle(fontSize: 11, color: Colors.black54)),
+    child: Text(l10n.groupComingSoon, style: TextStyle(fontSize: 11, color: Colors.black54)),
   );
 }
 
@@ -1437,7 +1442,7 @@ class _BubbleWidget extends StatelessWidget {
                     ),
                   ),
                   if (!enabled)
-                    const Text('coming soon', style: TextStyle(fontSize: 10, color: Colors.white54)),
+                    Text(l10n.groupComingSoon, style: TextStyle(fontSize: 10, color: Colors.white54)),
                 ],
               ),
             ),

@@ -1,5 +1,26 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:couple_planner/l10n/app_localizations.dart';
+
+/// Languages the app itself is translated into (lib/l10n/app_<code>.arb).
+/// Any other language still works for recipes and ingredients, with the app
+/// shown in English.
+const List<String> kAppLanguages = ['en', 'de'];
+
+/// The app language for a language code: itself when translated, else English.
+String appLanguageFor(String code) => kAppLanguages.contains(code) ? code : 'en';
+
+/// The app's strings in the current language.
+///
+/// A global rather than `AppLocalizations.of(context)` so services, models and
+/// dialogs can use it without a BuildContext. Changing the language restarts
+/// the app (see LanguagePage), so nothing keeps a stale string around.
+AppLocalizations get l10n =>
+    _l10n ??= lookupAppLocalizations(Locale(LanguageService.instance.code.value));
+AppLocalizations? _l10n;
 
 /// Reduces any locale tag to a bare 2-letter language code, defaulting to 'en'.
 String sanitizeLang(String code) =>
@@ -207,9 +228,9 @@ LanguageOption? languageOptionFor(String code) {
 
 /// App language, split into the device language and an optional user override.
 ///
-/// App strings are English for now; [code] is the language passed alongside
-/// backend operations (ingredient/recipe localization). A null override means
-/// "follow the device". The effective, sanitized code is exposed via [code] so
+/// [code] is both the language the app is shown in (when translated, see
+/// [kAppLanguages]) and the language passed alongside backend operations
+/// (ingredient/recipe localization). A null override means "follow the device". The effective, sanitized code is exposed via [code] so
 /// widgets can rebuild when it changes.
 class LanguageService {
   LanguageService._();
@@ -217,13 +238,17 @@ class LanguageService {
 
   static const _prefsKey = 'language_override';
 
-  /// The effective language code (override, else device), always sanitized.
-  final ValueNotifier<String> code = ValueNotifier(_deviceCode());
+  /// The effective language code: the override, else the device language when
+  /// the app is translated into it, else English. Always one of [kAppLanguages],
+  /// so the app's text and its recipes are in the same language.
+  final ValueNotifier<String> code = ValueNotifier(appLanguageFor(_deviceCode()));
 
   String? _override;
 
-  static String _deviceCode() => sanitizeLang(
-      WidgetsBinding.instance.platformDispatcher.locale.languageCode);
+  // PlatformDispatcher rather than WidgetsBinding, so this also works before
+  // the binding exists (plain unit tests, code run ahead of runApp).
+  static String _deviceCode() =>
+      sanitizeLang(PlatformDispatcher.instance.locale.languageCode);
 
   /// The device's current language, sanitized to a bare 2-letter code.
   String get deviceCode => _deviceCode();
@@ -239,11 +264,18 @@ class LanguageService {
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _override = prefs.getString(_prefsKey);
-    code.value = _override ?? deviceCode;
+    // Only translated languages can be picked; an older pick of any other
+    // language goes back to following the device.
+    if (_override != null && !kAppLanguages.contains(_override)) {
+      _override = null;
+      await prefs.remove(_prefsKey);
+    }
+    code.value = _override ?? appLanguageFor(deviceCode);
+    _l10n = null;
   }
 
   /// Set (or clear, with null) the override, persist it, and publish the new
-  /// effective code.
+  /// effective code. Only [kAppLanguages] can be chosen.
   Future<void> setOverride(String? lang) async {
     _override = lang;
     final prefs = await SharedPreferences.getInstance();
@@ -252,6 +284,7 @@ class LanguageService {
     } else {
       await prefs.setString(_prefsKey, lang);
     }
-    code.value = lang ?? deviceCode;
+    code.value = lang ?? appLanguageFor(deviceCode);
+    _l10n = null;
   }
 }

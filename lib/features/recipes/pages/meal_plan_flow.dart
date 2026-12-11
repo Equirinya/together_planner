@@ -41,6 +41,18 @@ const List<String> kMealPlanStyles = [
   'Meal-Prep Friendly',
 ];
 
+/// A style's label in the app language. The stored and sent value stays the
+/// English key above, which the backend matches against.
+String mealPlanStyleLabel(String style) => switch (style) {
+      'Quick & Easy' => l10n.styleQuickEasy,
+      'High Protein' => l10n.styleHighProtein,
+      'Comfort Food' => l10n.styleComfortFood,
+      'Budget-Friendly' => l10n.styleBudget,
+      'One-Pot / Low Effort' => l10n.styleOnePot,
+      'Meal-Prep Friendly' => l10n.styleMealPrep,
+      _ => style,
+    };
+
 const Map<String, IconData> _kStyleIcons = {
   'Quick & Easy': Icons.bolt,
   'High Protein': Icons.fitness_center,
@@ -192,8 +204,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
     if (!_isSwipe || _includePublic || count == null) return null;
     final deckSize = swipeDeckSize(_days);
     if (count >= deckSize) return null;
-    return 'You have only $count own ${count == 1 ? 'recipe' : 'recipes'} to swipe '
-        'through, and we\'d suggest around $deckSize for this many days.';
+    return l10n.swipeThinCollection(count, deckSize);
   }
 
   /// Swipe mode only: every member who could take part, and who currently is.
@@ -403,16 +414,16 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
       setState(() => _starting = false);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(switch (e.code) {
-          'already-exists' => 'A swipe session is already running for this group.',
-          'failed-precondition' => 'There aren\'t enough recipes to swipe on yet.',
-          _ => 'Could not start the session. Please try again.',
+          'already-exists' => l10n.swipeAlreadyRunning,
+          'failed-precondition' => l10n.swipeNotEnoughRecipes,
+          _ => l10n.swipeStartFailed,
         }),
       ));
     } catch (_) {
       if (!mounted) return;
       setState(() => _starting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not start the session. Please try again.')),
+        SnackBar(content: Text(l10n.swipeStartFailed)),
       );
     }
   }
@@ -471,7 +482,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
     final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
 
     final left = <Widget>[
-      const SectionLabel('How many days?'),
+      SectionLabel(l10n.mealPlanHowManyDays),
       StepperRow(
         icon: Icons.calendar_month,
         value: _days,
@@ -489,11 +500,11 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
                 dense: true,
                 value: _wantExtra,
                 onChanged: (v) => setState(() => _wantExtra = v),
-                title: const Text('Add a side recipe'),
+                title: Text(l10n.mealPlanAddSide),
               ),
       ),
       const SizedBox(height: 20),
-      const SectionLabel('For how many people?'),
+      SectionLabel(l10n.mealPlanHowManyPeople),
       StepperRow(
         icon: Icons.people_outline,
         value: _people,
@@ -509,7 +520,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
       // silently do nothing, the swipe flow omits them.
       if (!_isSwipe) ...[
         const SizedBox(height: 24),
-        const SectionLabel('Style'),
+        SectionLabel(l10n.mealPlanStyle),
         GridView.count(
           crossAxisCount: 3,
           shrinkWrap: true,
@@ -521,7 +532,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
           children: [
             for (final style in kMealPlanStyles)
               DietaryOptionButton(
-                label: style,
+                label: mealPlanStyleLabel(style),
                 icon: _kStyleIcons[style] ?? Icons.restaurant,
                 checked: _styles.contains(style),
                 disabled: false,
@@ -537,14 +548,14 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
           textInputAction: TextInputAction.done,
           minLines: 1,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'Anything else? e.g. "use up the zucchini"…',
+          decoration: InputDecoration(
+            hintText: l10n.mealPlanNotesHint,
           ),
         ),
       ],
       if (showParticipants) ...[
         const SizedBox(height: 24),
-        const SectionLabel('Who\'s swiping?'),
+        SectionLabel(l10n.swipeWhosSwiping),
         for (final uid in _memberUids)
           _ParticipantTile(
             uid: uid,
@@ -558,7 +569,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
       ],
     ];
     final right = <Widget>[
-      const SectionLabel('Dietary preferences'),
+      SectionLabel(l10n.dietTitle),
       DietaryPreferencesSelector(
         value: _dietary,
         onChanged: (v) => setState(() => _dietary = v),
@@ -576,20 +587,20 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
       // rather than drawing them from a corpus.
       if (_isSwipe) ...[
         const SizedBox(height: 24),
-        const SectionLabel('Recipe pool'),
+        SectionLabel(l10n.swipeRecipePool),
         SettingSwitchCard(
           value: _includePublic,
           onChanged: (v) => setState(() => _includePublic = v),
           icon: Icons.public,
-          title: 'Include public recipes',
-          subtitle: 'Mix in main dishes from the community',
+          title: l10n.swipeIncludePublic,
+          subtitle: l10n.swipeIncludePublicHint,
           notice: _thinCollectionNotice,
         ),
       ],
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isSwipe ? 'Swipe to Plan' : 'Plan the next days')),
+      appBar: AppBar(title: Text(_isSwipe ? l10n.swipeToPlan : l10n.mealPlanTitle)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : landscape
@@ -624,7 +635,7 @@ class _MealPlanSettingsPageState extends State<MealPlanSettingsPage> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Icon(_isSwipe ? MdiIcons.gestureSwipeHorizontal : Icons.auto_awesome),
-          label: Text(_isSwipe ? 'Start swiping' : 'Generate plan'),
+          label: Text(_isSwipe ? l10n.swipeStart : l10n.mealPlanGenerate),
         ),
       ),
     );
@@ -969,7 +980,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
         // Silence here reads as "the switch does nothing": the days are all
         // reused from cache, so an extra that never arrives leaves the screen
         // looking exactly as it did with the switch off.
-        _snack('Could not add a side recipe this time.');
+        _snack(l10n.mealPlanSideFailed);
         return;
       }
       _remember([extra]);
@@ -979,7 +990,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
     } catch (_) {
       // The plan itself is unaffected, but say so rather than leave the user
       // wondering whether the switch took effect.
-      if (mounted) _snack('Could not add a side recipe this time.');
+      if (mounted) _snack(l10n.mealPlanSideFailed);
     } finally {
       if (mounted) setState(() => _extraPending = false);
     }
@@ -1008,7 +1019,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
       );
       final extra = result.extra;
       if (extra == null || !mounted) {
-        if (mounted) _snack('Could not find another extra right now.');
+        if (mounted) _snack(l10n.mealPlanNoOtherExtra);
         return;
       }
       _remember([extra]);
@@ -1018,7 +1029,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
       extra.removed = current.removed;
       setState(() => _extra = extra);
     } catch (_) {
-      if (mounted) _snack('Could not swap the extra. Please try again.');
+      if (mounted) _snack(l10n.mealPlanSwapExtraFailed);
     } finally {
       if (mounted && _extra == current) setState(() => current.regenerating = false);
     }
@@ -1026,9 +1037,9 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
 
   String _messageFor(Object e) {
     if (e is FirebaseFunctionsException && e.code == 'failed-precondition') {
-      return 'This time window is already fully planned.';
+      return l10n.mealPlanAlreadyPlanned;
     }
-    return 'Could not generate a plan. Please try again.';
+    return l10n.mealPlanGenerateFailed;
   }
 
   /// Kicks off the work that shouldn't wait for confirm: starting "new" idea
@@ -1082,7 +1093,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
         if (idx != -1) _slots![idx] = fresh;
       });
     } catch (_) {
-      if (mounted) _snack('Could not swap this day. Please try again.');
+      if (mounted) _snack(l10n.mealPlanSwapDayFailed);
     } finally {
       if (mounted) setState(() => slot.regenerating = false);
     }
@@ -1104,7 +1115,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (_) => const MealPlanBlockingDialog(text: 'Adding your plan…'),
+      builder: (_) => MealPlanBlockingDialog(text: l10n.mealPlanAdding),
     );
     try {
       final committed = await commitMealPlan(
@@ -1130,7 +1141,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
     } catch (_) {
       if (!mounted) return;
       Navigator.of(context, rootNavigator: true).pop();
-      _snack('Something went wrong while creating your plan.');
+      _snack(l10n.mealPlanCreateFailed);
     } finally {
       if (mounted) setState(() => _committing = false);
     }
@@ -1171,7 +1182,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
         );
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Your meal plan')),
+        appBar: AppBar(title: Text(l10n.mealPlanYourPlan)),
         body: _error != null
             ? MealPlanErrorState(message: _error!, onRetry: _generateInitial)
             : _slots == null
@@ -1221,7 +1232,7 @@ class _MealPlanOverviewPageState extends State<MealPlanOverviewPage> {
                 child: FilledButton.icon(
                   onPressed: _committableSlots.isEmpty || _committing ? null : _confirm,
                   icon: const Icon(Icons.check),
-                  label: const Text('Looks good! Add to meal plan'),
+                  label: Text(l10n.mealPlanConfirm),
                 ),
               ),
       ),
@@ -1254,7 +1265,7 @@ class _ExtraPendingTile extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
             child: Text(
-              'Finding something extra…',
+              l10n.mealPlanFindingExtra,
               style: Theme.of(context)
                   .textTheme
                   .bodyMedium
@@ -1279,11 +1290,11 @@ class _LoadingStateState extends State<_LoadingState> with TickerProviderStateMi
   Timer? _phraseTimer;
   int _phraseIndex = 0;
 
-  static const _phrases = [
-    'Curating your meals…',
-    'Balancing your week…',
-    'Mixing in some variety…',
-    'Almost there…',
+  static List<String> get _phrases => [
+    l10n.mealPlanLoading1,
+    l10n.mealPlanLoading2,
+    l10n.mealPlanLoading3,
+    l10n.mealPlanLoading4,
   ];
 
   @override
@@ -1358,7 +1369,7 @@ class _AdditionallyHeader extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            'Additionally?',
+            l10n.mealPlanAdditionallyQuestion,
             style: Theme.of(context)
                 .textTheme
                 .labelLarge
@@ -1402,8 +1413,8 @@ class _MealPlanDayTile extends StatelessWidget {
       return _SkippedTile(
         date: slot.date,
         onRestore: onToggleRemove!,
-        title: slot.isExtra ? 'Additionally' : null,
-        subtitle: slot.isExtra ? 'Not added' : null,
+        title: slot.isExtra ? l10n.mealPlanAdditionally : null,
+        subtitle: slot.isExtra ? l10n.mealPlanNotAdded : null,
       );
     }
 
@@ -1428,7 +1439,7 @@ class _MealPlanDayTile extends StatelessWidget {
                     // The extra now lands on a real day too, so show which one
                     // — the section header above already marks it as the extra.
                     slot.isExtra
-                        ? 'Alongside ${getRelativeDateString(slot.date)}'
+                        ? l10n.mealPlanAlongside(getRelativeDateString(slot.date))
                         : getRelativeDateString(slot.date),
                     style: Theme.of(context)
                         .textTheme
@@ -1544,14 +1555,14 @@ class _TileActions extends StatelessWidget {
       children: [
         IconButton(
           visualDensity: VisualDensity.compact,
-          tooltip: isExtra ? 'Suggest a different extra' : 'Regenerate this day',
+          tooltip: isExtra ? l10n.mealPlanOtherExtra : l10n.mealPlanRegenerateDay,
           onPressed: onSwap,
           icon: const Icon(Icons.refresh, size: 20),
         ),
         if (onToggleRemove != null)
           IconButton(
             visualDensity: VisualDensity.compact,
-            tooltip: isExtra ? "Don't add this extra" : 'Skip this day',
+            tooltip: isExtra ? l10n.mealPlanDontAddExtra : l10n.mealPlanSkipDay,
             onPressed: onToggleRemove,
             icon: const Icon(Icons.remove_circle_outline, size: 20),
           ),
@@ -1606,7 +1617,7 @@ class _SkippedTile extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 2),
                     Text(
-                      subtitle ?? 'Skipped',
+                      subtitle ?? l10n.mealPlanSkipped,
                       style: Theme.of(context)
                           .textTheme
                           .bodySmall
@@ -1615,7 +1626,7 @@ class _SkippedTile extends StatelessWidget {
                   ],
                 ),
               ),
-              TextButton(onPressed: onRestore, child: const Text('Restore')),
+              TextButton(onPressed: onRestore, child: Text(l10n.mealPlanRestore)),
             ],
           ),
         ),

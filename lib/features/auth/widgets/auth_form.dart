@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Which variant of the shared credential form to render.
 enum AuthFormMode {
@@ -160,10 +161,10 @@ class _AuthFormState extends State<AuthForm> {
   List<(String, bool)> get _passwordChecks {
     final p = _passCtrl.text;
     return [
-      ('At least 8 characters', p.length >= 8),
-      ('An uppercase letter', p.contains(RegExp(r'[A-Z]'))),
-      ('A lowercase letter', p.contains(RegExp(r'[a-z]'))),
-      ('A number', p.contains(RegExp(r'[0-9]'))),
+      (l10n.authPasswordLength, p.length >= 8),
+      (l10n.authPasswordUppercase, p.contains(RegExp(r'[A-Z]'))),
+      (l10n.authPasswordLowercase, p.contains(RegExp(r'[a-z]'))),
+      (l10n.authPasswordNumber, p.contains(RegExp(r'[0-9]'))),
     ];
   }
 
@@ -252,9 +253,9 @@ class _AuthFormState extends State<AuthForm> {
               autocorrect: false,
               autofillHints: const [AutofillHints.username, AutofillHints.email],
               onSubmitted: (_) => _passNode.requestFocus(),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.email_outlined),
-                hintText: 'Email',
+                hintText: l10n.profileEmail,
               ),
             ),
             const SizedBox(height: 12),
@@ -273,11 +274,11 @@ class _AuthFormState extends State<AuthForm> {
               onSubmitted: (_) => _isRegister ? _pass2Node.requestFocus() : _submit(),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.lock_outline),
-                hintText: 'Password',
+                hintText: l10n.authPassword,
                 suffixIcon: ExcludeFocus(
                   child: IconButton(
                     icon: Icon(_passVisible ? Icons.visibility : Icons.visibility_off),
-                    tooltip: _passVisible ? 'Hide password' : 'Show password',
+                    tooltip: _passVisible ? l10n.authHidePassword : l10n.authShowPassword,
                     onPressed: () => setState(() => _passVisible = !_passVisible),
                   ),
                 ),
@@ -303,11 +304,11 @@ class _AuthFormState extends State<AuthForm> {
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.lock_outline),
-                  hintText: 'Confirm password',
+                  hintText: l10n.authConfirmPassword,
                   suffixIcon: ExcludeFocus(
                     child: IconButton(
                       icon: Icon(_pass2Visible ? Icons.visibility : Icons.visibility_off),
-                      tooltip: _pass2Visible ? 'Hide password' : 'Show password',
+                      tooltip: _pass2Visible ? l10n.authHidePassword : l10n.authShowPassword,
                       onPressed: () => setState(() => _pass2Visible = !_pass2Visible),
                     ),
                   ),
@@ -317,7 +318,7 @@ class _AuthFormState extends State<AuthForm> {
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    "Passwords don't match.",
+                    l10n.authPasswordsDontMatch,
                     style: TextStyle(color: theme.colorScheme.error, fontSize: 13),
                   ),
                 ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:couple_planner/features/money/money_context.dart';
 import 'package:couple_planner/features/money/models/money_person.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Who can appear on an expense: the group's members, plus placeholders for
 /// people who have no account yet.
@@ -76,14 +77,14 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
   Future<void> _addPerson() async {
     final name = await _askName();
     if (name == null || name.isEmpty) return;
-    await _run(() => ctx.repo.addPerson(name), 'Could not add that person.');
+    await _run(() => ctx.repo.addPerson(name), l10n.moneyAddPersonFailed);
   }
 
   Future<void> _linkTo(MoneyPerson person) async {
     final uid = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: Text('Link ${person.name} to'),
+        title: Text(l10n.moneyLinkPersonTo(person.name)),
         children: [
           for (final memberUid in ctx.directory.memberUids)
             SimpleDialogOption(
@@ -92,7 +93,7 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
             ),
           SimpleDialogOption(
             onPressed: () => Navigator.of(context).pop(''),
-            child: const Text('Nobody (unlink)'),
+            child: Text(l10n.moneyLinkNobody),
           ),
         ],
       ),
@@ -100,7 +101,7 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
     if (uid == null) return;
     await _run(
       () => ctx.repo.setPersonClaim(person.id, uid.isEmpty ? null : uid),
-      'Could not change that link.',
+      l10n.moneyLinkFailed,
     );
   }
 
@@ -139,32 +140,30 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
             : const <MoneyPerson>[];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('People')),
+      appBar: AppBar(title: Text(l10n.moneyPeople)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _busy ? null : _addPerson,
         icon: const Icon(Icons.person_add_alt),
-        label: const Text('Add person'),
+        label: Text(l10n.moneyAddPerson),
       ),
       body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 96),
         children: [
-          const _Header('Members'),
+          _Header(l10n.moneyMembers),
           for (final uid in ctx.directory.memberUids)
             _memberTile(uid, visibleLinks(uid)),
-          const _Header('Not in the group yet'),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          _Header(l10n.moneyNotInGroupYet),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Text(
-              'Add someone here to split with them before they have an '
-              'account. When they join they can pick themselves, and their '
-              'history moves over.',
-              style: TextStyle(fontSize: 13),
+              l10n.moneyNotInGroupYetHint,
+              style: const TextStyle(fontSize: 13),
             ),
           ),
           if (ghosts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text('Nobody yet.', style: TextStyle(fontSize: 13)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Text(l10n.moneyNobodyYet, style: const TextStyle(fontSize: 13)),
             ),
           for (final person in ghosts) _personTile(person),
         ],
@@ -175,9 +174,9 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
   Widget _memberTile(String uid, List<MoneyPerson> linked) {
     final hidden = (_hidden ?? ctx.directory.hiddenMembers).contains(uid);
     final notes = <String>[
-      if (uid == ctx.myUid) 'you',
-      if (hidden) 'hidden from splitting',
-      if (linked.isNotEmpty) 'also added as ${linked.map((p) => p.name).join(', ')}',
+      if (uid == ctx.myUid) l10n.moneyNoteYou,
+      if (hidden) l10n.moneyNoteHidden,
+      if (linked.isNotEmpty) l10n.moneyNoteAlsoAddedAs(linked.map((p) => p.name).join(', ')),
     ];
 
     return ListTile(
@@ -202,23 +201,23 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
             onSelected: (action) {
               if (action == 'hide') {
                 _run(() => ctx.repo.setMemberHidden(uid, !hidden),
-                    'Could not change that.');
+                    l10n.moneyChangeFailed);
               } else {
                 _run(() => ctx.repo.setPersonClaim(action, null),
-                    'Could not unlink that person.');
+                    l10n.moneyUnlinkFailed);
               }
             },
             itemBuilder: (context) => [
               PopupMenuItem(
                 value: 'hide',
-                child: Text(hidden ? 'Show in splitting' : 'Hide from splitting'),
+                child: Text(hidden ? l10n.moneyShowInSplitting : l10n.moneyHideFromSplitting),
               ),
               // Placeholder ids are Firestore auto-ids, so they never collide
               // with 'hide'.
               for (final person in linked)
                 PopupMenuItem(
                   value: person.id,
-                  child: Text('Unlink ${person.name}'),
+                  child: Text(l10n.moneyUnlinkName(person.name)),
                 ),
             ],
           ),
@@ -244,8 +243,8 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
       ),
       subtitle: Text(
         stranded
-            ? 'linked to someone who left the group'
-            : (person.archived ? 'archived' : 'not linked to an account'),
+            ? l10n.moneyLinkedToFormer
+            : (person.archived ? l10n.moneyArchived : l10n.moneyNotLinked),
         style: const TextStyle(fontSize: 12),
       ),
       trailing: PopupMenuButton<String>(
@@ -256,28 +255,28 @@ class _MoneyPeoplePageState extends State<MoneyPeoplePage> {
               final name = await _askName(initial: person.name);
               if (name == null || name.isEmpty) return;
               await _run(() => ctx.repo.renamePerson(person.id, name),
-                  'Could not rename.');
+                  l10n.moneyRenameFailed);
             case 'archive':
               await _run(
                   () => ctx.repo.setPersonArchived(person.id, !person.archived),
-                  'Could not archive.');
+                  l10n.moneyArchiveFailed);
             case 'claim':
               await _run(() => ctx.repo.setPersonClaim(person.id, ctx.myUid),
-                  'Could not link you to that person.');
+                  l10n.moneyClaimFailed);
             case 'link':
               await _linkTo(person);
           }
         },
         itemBuilder: (context) => [
-          const PopupMenuItem(value: 'rename', child: Text('Rename')),
+          PopupMenuItem(value: 'rename', child: Text(l10n.moneyRename)),
           PopupMenuItem(
             value: 'archive',
-            child: Text(person.archived ? 'Unarchive' : 'Archive'),
+            child: Text(person.archived ? l10n.moneyUnarchive : l10n.moneyArchive),
           ),
           if (!stranded)
-            const PopupMenuItem(value: 'claim', child: Text("That's me")),
+            PopupMenuItem(value: 'claim', child: Text(l10n.moneyThatsMe)),
           if (ctx.isAdmin)
-            const PopupMenuItem(value: 'link', child: Text('Link to a member…')),
+            PopupMenuItem(value: 'link', child: Text(l10n.moneyLinkToMember)),
         ],
       ),
     );
@@ -334,21 +333,21 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.initial.isEmpty ? 'Add a person' : 'Rename'),
+      title: Text(widget.initial.isEmpty ? l10n.moneyAddAPerson : l10n.moneyRename),
       content: TextField(
         controller: _controller,
         autofocus: true,
         textCapitalization: TextCapitalization.words,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
-        decoration: const InputDecoration(hintText: 'Name'),
+        decoration: InputDecoration(hintText: l10n.moneyName),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
+        FilledButton(onPressed: _submit, child: Text(l10n.commonSave)),
       ],
     );
   }

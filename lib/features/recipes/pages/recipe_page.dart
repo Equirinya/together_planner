@@ -28,6 +28,7 @@ import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/settings/recipe_feature_settings.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Lets a parent widget (the bottom-nav host) query whether the recipe page's
 /// search is currently active and clear it, so a system back press can close
@@ -1335,7 +1336,7 @@ class _RecipePageState extends State<RecipePage>
                             RoundedRectangleBorder(),
                           ),
                           controller: _searchController,
-                          hintText: 'Search recipes',
+                          hintText: l10n.recipeSearchHint,
                           leading: Padding(
                             padding: const EdgeInsets.only(left: 8),
                             child: Icon(Icons.search,

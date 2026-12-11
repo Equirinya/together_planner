@@ -17,10 +17,10 @@ Future<bool> _confirmDelete(BuildContext context, String id) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => AlertDialog(
-      title: const Text('Delete ingredient?'),
+      title: Text(l10n.adminDeleteIngredientQuestion),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.commonCancel)),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.commonDelete)),
       ],
     ),
   );
@@ -29,7 +29,7 @@ Future<bool> _confirmDelete(BuildContext context, String id) async {
     await _ingRef(id).delete();
     return true;
   } catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.commonError('$e'))));
     return false;
   }
 }
@@ -40,9 +40,9 @@ Future<void> _regenerateIcon(BuildContext context, String id) async {
     await FirebaseFunctions.instanceFor(region: 'europe-west1')
         .httpsCallable('ingredientsIcon-regenerateIcon')
         .call({'ingredientId': id});
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Icon regenerating…')));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.adminIconRegenerating)));
   } catch (e) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.commonError('$e'))));
   }
 }
 
@@ -53,21 +53,18 @@ Future<void> _backfillSuggest(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (_) => AlertDialog(
-      title: const Text('Backfill "suggest"?'),
-      content: const Text(
-        'Classifies every ingredient that has no suggest flag yet via the AI, in '
-        'batches. Values you set by hand are never overwritten. Costs tokens.',
-      ),
+      title: Text(l10n.adminBackfillQuestion),
+      content: Text(l10n.adminBackfillBody),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Run')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.commonCancel)),
+        TextButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.adminRun)),
       ],
     ),
   );
   if (ok != true || !context.mounted) return;
 
   final messenger = ScaffoldMessenger.of(context);
-  messenger.showSnackBar(const SnackBar(content: Text('Backfilling…')));
+  messenger.showSnackBar(SnackBar(content: Text(l10n.adminBackfilling)));
   try {
     // A full pass classifies hundreds of ingredients in batches, so it can run
     // well past the 60s callable default.
@@ -79,10 +76,10 @@ Future<void> _backfillSuggest(BuildContext context) async {
         .call(<String, dynamic>{});
     final data = Map<String, dynamic>.from(res.data as Map);
     messenger.showSnackBar(SnackBar(
-      content: Text('Updated ${data['updated']}, ${data['remaining']} left'),
+      content: Text(l10n.adminBackfillResult('${data['updated']}', '${data['remaining']}')),
     ));
   } catch (e) {
-    messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
+    messenger.showSnackBar(SnackBar(content: Text(l10n.commonError('$e'))));
   }
 }
 
@@ -165,10 +162,10 @@ class _IngredientAdminPageState extends State<IngredientAdminPage> {
         : _docs.where((d) => _nameFor(d).toLowerCase().contains(_query.toLowerCase())).toList();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ingredients'),
+        title: Text(l10n.groupsIngredients),
         actions: [
           IconButton(
-            tooltip: 'Backfill "suggest"',
+            tooltip: l10n.adminBackfill,
             icon: const Icon(Icons.auto_fix_high),
             onPressed: () async {
               await _backfillSuggest(context);
@@ -189,8 +186,8 @@ class _IngredientAdminPageState extends State<IngredientAdminPage> {
             padding: const EdgeInsets.all(8),
             child: TextField(
               controller: _searchController,
-              decoration: const InputDecoration(
-                hintText: 'Search',
+              decoration: InputDecoration(
+                hintText: l10n.commonSearch,
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (v) {
@@ -337,9 +334,9 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
         'defaultUnit': _defaultUnit,
         'suggest': _suggest,
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.commonSaved)));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.commonError('$e'))));
     }
   }
 
@@ -350,7 +347,7 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
     final units = [...picker.common, ...picker.other];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Edit ingredient'),
+        title: Text(l10n.adminEditIngredient),
         actions: [IconButton(onPressed: _save, icon: const Icon(Icons.save))],
       ),
       body: _loading
@@ -363,24 +360,24 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
                 for (final l in _nameCtrls.keys) ...[
                   TextField(
                     controller: _nameCtrls[l],
-                    decoration: InputDecoration(labelText: 'Name (${l.toUpperCase()})'),
+                    decoration: InputDecoration(labelText: l10n.adminNameIn(l.toUpperCase())),
                   ),
                   TextField(
                     controller: _synCtrls[l],
-                    decoration: InputDecoration(labelText: 'Synonyms (${l.toUpperCase()})'),
+                    decoration: InputDecoration(labelText: l10n.adminSynonymsIn(l.toUpperCase())),
                   ),
                   const SizedBox(height: 16),
                 ],
                 DropdownButtonFormField<String>(
                   initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: l10n.moneyFieldCategory),
                   items: [for (final c in kCategories) DropdownMenuItem(value: c, child: Text(c))],
                   onChanged: (v) => setState(() => _category = v),
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: units.any((u) => u.id == _defaultUnit) ? _defaultUnit : null,
-                  decoration: const InputDecoration(labelText: 'Default unit'),
+                  decoration: InputDecoration(labelText: l10n.adminDefaultUnit),
                   items: [
                     for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.display(lang, 1))),
                   ],
@@ -391,12 +388,8 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
                   contentPadding: EdgeInsets.zero,
                   value: _suggest,
                   onChanged: (v) => setState(() => _suggest = v),
-                  title: const Text('Suggest while typing'),
-                  subtitle: const Text(
-                    'On for anything a supermarket or drugstore sells. Off for things you '
-                    'never put in a grocery basket (fridge, bowl, clothing) — those are '
-                    'still found when the name is typed out in full.',
-                  ),
+                  title: Text(l10n.adminSuggestWhileTyping),
+                  subtitle: Text(l10n.adminSuggestWhileTypingHint),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -408,7 +401,7 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
                           if (context.mounted) Navigator.of(context).pop();
                         },
                         icon: const Icon(Icons.delete),
-                        label: const Text('Delete'),
+                        label: Text(l10n.commonDelete),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -416,7 +409,7 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
                       child: FilledButton.icon(
                         onPressed: () => _regenerateIcon(context, widget.id),
                         icon: const Icon(Icons.refresh),
-                        label: const Text('Regenerate icon'),
+                        label: Text(l10n.adminRegenerateIcon),
                       ),
                     ),
                   ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Preset dietary preference labels. Stored as-is in users/{uid}.dietaryPreferences
 /// alongside any free-text entries the user adds.
@@ -128,6 +129,22 @@ Set<String> dietarySynonyms(String label) {
 /// implies pescatarian, so a recipe usually carries all three and only the
 /// tightest one that applies is worth showing.
 const List<String> kPrimaryDietOrder = ['Vegan', 'Vegetarian', 'Pescatarian'];
+
+/// How a dietary label is shown: a standard diet in the app language (the
+/// stored value stays the canonical English label), anything else as typed.
+String dietaryDisplayLabel(String label) => switch (canonicalDietaryLabel(label)) {
+      'Vegetarian' => l10n.dietVegetarian,
+      'Vegan' => l10n.dietVegan,
+      'Pescatarian' => l10n.dietPescatarian,
+      'Gluten-free' => l10n.dietGlutenFree,
+      'Lactose-free' => l10n.dietLactoseFree,
+      'Nut-free' => l10n.dietNutFree,
+      'Halal' => l10n.dietHalal,
+      'Kosher' => l10n.dietKosher,
+      'Jain' => l10n.dietJain,
+      'Low-carb' => l10n.dietLowCarb,
+      _ => label,
+    };
 
 /// Drops the implied members of [kPrimaryDietOrder] from a recipe's `dietary`
 /// list, keeping only the strictest one it satisfies. Everything else (
@@ -282,7 +299,7 @@ class _DietaryPreferencesSelectorState extends State<DietaryPreferencesSelector>
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'Custom entries aren\'t considered for suggestions, but are used when generating recipes.',
+                    l10n.dietCustomInfo,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -299,8 +316,8 @@ class _DietaryPreferencesSelectorState extends State<DietaryPreferencesSelector>
                 child: TextField(
                   controller: _customCtrl,
                   textInputAction: TextInputAction.done,
-                  decoration: const InputDecoration(
-                    hintText: 'e.g. "no shellfish", "avoids cilantro"…',
+                  decoration: InputDecoration(
+                    hintText: l10n.dietCustomHint,
                   ),
                   onSubmitted: (_) => _addCustom(),
                 ),
@@ -308,7 +325,7 @@ class _DietaryPreferencesSelectorState extends State<DietaryPreferencesSelector>
               const SizedBox(width: 8),
               IconButton.filled(
                 icon: const Icon(Icons.add),
-                tooltip: 'Add',
+                tooltip: l10n.commonAdd,
                 onPressed: _addCustom,
               ),
             ],
@@ -343,7 +360,7 @@ class _OptionRow extends StatelessWidget {
         for (int i = 0; i < options.length; i++) ...[
           Expanded(
             child: DietaryOptionButton(
-              label: options[i].label,
+              label: dietaryDisplayLabel(options[i].label),
               icon: options[i].icon,
               checked: selected.contains(options[i].label),
               disabled: false,

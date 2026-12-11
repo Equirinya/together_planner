@@ -12,6 +12,7 @@ import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 import 'package:couple_planner/features/ingredients/services/ingredient_index.dart';
 import 'package:couple_planner/features/ingredients/services/item_writer.dart';
 import 'package:couple_planner/features/ingredients/widgets/avatar.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Debounce before the typed text is taken to the server to look through done
 /// items. Much shorter than the cloud-function debounce — it's a plain indexed
@@ -53,14 +54,14 @@ class IngredientSearchSheet extends StatefulWidget {
     super.key,
     required this.targetRef,
     required this.lang,
-    this.hintText = 'Add item…',
+    this.hintText,
     this.trackContributions = false,
     this.windowDoneItems = false,
   });
 
   final CollectionReference<Map<String, dynamic>> targetRef;
   final String lang;
-  final String hintText;
+  final String? hintText;
 
   /// Whether adds should record who made them, in the item's
   /// `manualQuantities` map (see manual_contributions.dart). On for the
@@ -84,7 +85,7 @@ class IngredientSearchSheet extends StatefulWidget {
       BuildContext context, {
         required CollectionReference<Map<String, dynamic>> targetRef,
         required String lang,
-        String hintText = 'Add item…',
+        String? hintText,
         bool trackContributions = false,
         bool windowDoneItems = false,
       }) =>
@@ -531,7 +532,7 @@ class _IngredientSearchSheetState extends State<IngredientSearchSheet> {
 
     if (!result.ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error adding item')),
+        SnackBar(content: Text(l10n.ingredientAddFailed)),
       );
     }
   }
@@ -568,7 +569,7 @@ class _IngredientSearchSheetState extends State<IngredientSearchSheet> {
                 controller: _searchCtrl,
                 focusNode: _searchFocus,
                 autoFocus: true,
-                hintText: widget.hintText,
+                hintText: widget.hintText ?? l10n.ingredientAddHint,
                 elevation: const WidgetStatePropertyAll(0),
                 leading: const Padding(
                   padding: EdgeInsets.only(left: 8),
@@ -585,7 +586,7 @@ class _IngredientSearchSheetState extends State<IngredientSearchSheet> {
                 fallback: isEmptyQuery ? null : _fallback,
                 headerLabel:
                 isEmptyQuery && _suggestions.isNotEmpty
-                    ? 'Last marked done'
+                    ? l10n.ingredientLastDone
                     : null,
                 lang: _lang,
                 onTap: _tapSuggestion,
@@ -664,9 +665,9 @@ class _SuggestionsList extends StatelessWidget {
             isAdditive: _wouldCombine(effectiveFallback, currentItems),
           ),
         if (isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: Text('Start typing to add an item.')),
+            child: Center(child: Text(l10n.ingredientStartTyping)),
           ),
       ],
     );

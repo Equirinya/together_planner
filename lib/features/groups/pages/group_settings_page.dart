@@ -10,6 +10,7 @@ import 'package:couple_planner/core/widgets/load_builders.dart';
 import 'package:couple_planner/features/auth/pages/onboarding_page.dart' show kOnboardingFeatures, FeatureSpec;
 import 'package:couple_planner/features/money/services/money_format.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Shows the invite-type picker and, if confirmed, creates and shares the link.
 /// Can be called from any page that knows the [groupId].
@@ -35,15 +36,15 @@ Future<void> showGroupInvitePicker(BuildContext context, String groupId) async {
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(ShareParams(
       text: recipeViewer
-          ? 'View my recipes on Together Planner: $link'
-          : 'Join my group on Together Planner: $link',
-      subject: 'Together Planner invite',
+          ? l10n.inviteShareRecipes(link)
+          : l10n.inviteShareGroup(link),
+      subject: l10n.inviteShareSubject,
       sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
     ));
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not create the invite link.')),
+        SnackBar(content: Text(l10n.inviteCreateFailed)),
       );
     }
   }
@@ -68,14 +69,14 @@ Future<void> shareRecipeViewerInvite(BuildContext context, String groupId) async
     if (!context.mounted) return;
     final box = context.findRenderObject() as RenderBox?;
     await SharePlus.instance.share(ShareParams(
-      text: 'View my recipes on Together Planner: $link',
-      subject: 'Together Planner invite',
+      text: l10n.inviteShareRecipes(link),
+      subject: l10n.inviteShareSubject,
       sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
     ));
   } catch (_) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not create the invite link.')),
+        SnackBar(content: Text(l10n.inviteCreateFailed)),
       );
     }
   }
@@ -87,21 +88,21 @@ class _InviteTypeDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Invite as'),
+      title: Text(l10n.inviteAs),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           _InviteTypeOption(
             icon: Icons.group,
-            label: 'Members',
-            description: 'Full access to all group features',
+            label: l10n.groupMembers,
+            description: l10n.inviteMembersHint,
             onTap: () => Navigator.of(context).pop(false),
           ),
           const SizedBox(height: 8),
           _InviteTypeOption(
             icon: Icons.menu_book_outlined,
-            label: 'Recipe Viewers',
-            description: 'Can view and copy recipes only',
+            label: l10n.groupRecipeViewers,
+            description: l10n.inviteRecipeViewersHint,
             onTap: () => Navigator.of(context).pop(true),
           ),
         ],
@@ -227,7 +228,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     final enabled = List<String>.from(_enabledFeatures);
     if (enabled.contains(key)) {
       if (enabled.length <= 1) {
-        _snack('Keep at least one feature enabled.');
+        _snack(l10n.groupKeepOneFeature);
         return;
       }
       enabled.remove(key);
@@ -256,10 +257,10 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Group currency',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.groupCurrency,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
             for (final code in MoneyFormat.common)
               ListTile(
@@ -277,19 +278,16 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Change the currency?'),
-        content: Text(
-          'Existing amounts are not converted. They will simply be shown in '
-          '$picked from now on.',
-        ),
+        title: Text(l10n.groupChangeCurrencyQuestion),
+        content: Text(l10n.groupChangeCurrencyBody(picked)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Change'),
+            child: Text(l10n.groupChange),
           ),
         ],
       ),
@@ -299,7 +297,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     try {
       await _groupRef.update({'currency': picked});
     } catch (_) {
-      _snack('Could not change the currency.');
+      _snack(l10n.groupCurrencyFailed);
     }
   }
 
@@ -308,11 +306,11 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Group name'),
+        title: Text(l10n.groupName),
         content: TextField(controller: controller, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text), child: Text(l10n.commonSave)),
         ],
       ),
     );
@@ -345,13 +343,13 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
       final box = context.findRenderObject() as RenderBox?;
       await SharePlus.instance.share(ShareParams(
         text: recipeViewer
-            ? 'View my recipes on Together Planner: $link'
-            : 'Join my group on Together Planner: $link',
-        subject: 'Together Planner invite',
+            ? l10n.inviteShareRecipes(link)
+            : l10n.inviteShareGroup(link),
+        subject: l10n.inviteShareSubject,
         sharePositionOrigin: box != null ? box.localToGlobal(Offset.zero) & box.size : null,
       ));
     } catch (_) {
-      _snack('Could not create the invite link.');
+      _snack(l10n.inviteCreateFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -389,25 +387,25 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     final others = _activeMembers.where((m) => m.id != _uid).toList();
     final otherAdmins = others.where((m) => m.data()['role'] == 'admin');
     if (_isAdmin && others.isNotEmpty && otherAdmins.isEmpty) {
-      _snack('You are the only admin. Make someone else an admin before leaving.');
+      _snack(l10n.groupOnlyAdmin);
       return;
     }
 
-    final confirmed = await _confirm('Leave group?', 'You can rejoin later with an invite link.');
+    final confirmed = await _confirm(l10n.groupLeaveQuestion, l10n.groupLeaveBody);
     if (!confirmed) return;
     await _db.collection('users').doc(_uid).collection('groups').doc(widget.groupId).delete();
     if (mounted) Navigator.of(context).pop();
   }
 
   Future<void> _deleteGroup() async {
-    final confirmed = await _confirm('Delete group?', 'This permanently deletes the group and all its data for everyone.');
+    final confirmed = await _confirm(l10n.groupDeleteQuestion, l10n.groupDeleteBody);
     if (!confirmed) return;
     setState(() => _busy = true);
     try {
       await invites.deleteGroup(widget.groupId);
       if (mounted) Navigator.of(context).pop();
     } on FirebaseFunctionsException catch (e) {
-      _snack(e.message ?? 'Could not delete the group.');
+      _snack(e.message ?? l10n.groupDeleteFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -426,8 +424,8 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Confirm')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonConfirm)),
         ],
       ),
     );
@@ -439,13 +437,13 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
   @override
   Widget build(BuildContext context) {
     if (_group == null) {
-      return Scaffold(appBar: AppBar(title: const Text('Group settings')), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(appBar: AppBar(title: Text(l10n.groupSettings)), body: const Center(child: CircularProgressIndicator()));
     }
     return Scaffold(
       appBar: AppBar(
-        title: Text((_group?['name'] ?? 'Group settings').toString()),
+        title: Text((_group?['name'] ?? l10n.groupSettings).toString()),
         actions: [
-          if (_isAdmin) IconButton(icon: const Icon(Icons.edit_outlined), tooltip: 'Rename', onPressed: _renameGroup),
+          if (_isAdmin) IconButton(icon: const Icon(Icons.edit_outlined), tooltip: l10n.moneyRename, onPressed: _renameGroup),
         ],
       ),
       body: ListView(
@@ -458,13 +456,13 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
           const Divider(height: 32),
           ListTile(
             leading: const Icon(Icons.logout),
-            title: const Text('Leave group'),
+            title: Text(l10n.groupLeave),
             onTap: _busy ? null : _leave,
           ),
           if (_isAdmin)
             ListTile(
               leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
-              title: Text('Delete group', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              title: Text(l10n.groupDelete, style: TextStyle(color: Theme.of(context).colorScheme.error)),
               onTap: _busy ? null : _deleteGroup,
             ),
           const SizedBox(height: 24),
@@ -479,7 +477,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     return ListTile(
       leading: Icon(f.icon),
       title: Text(f.label),
-      subtitle: f.implemented ? null : const Text('coming soon'),
+      subtitle: f.implemented ? null : Text(l10n.groupComingSoon),
       onTap: (f.implemented && _canEditFeatures) ? () => _toggleFeature(f.key) : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -487,7 +485,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
           if (enabled)
             IconButton(
               icon: Icon(isDefault ? Icons.home : Icons.home_outlined),
-              tooltip: 'Set as default page',
+              tooltip: l10n.groupSetDefaultPage,
               onPressed: (_canEditFeatures && !isDefault) ? () => _setDefaultPage(f.key) : () {},
             ),
           Checkbox(
@@ -501,11 +499,11 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
 
   List<Widget> _buildFeatures() {
     return [
-      const _SectionHeader('Features'),
+      _SectionHeader(l10n.groupFeatures),
       if (!_canEditFeatures)
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text('Only admins can change features in this group.', style: TextStyle(fontSize: 13)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text(l10n.groupOnlyAdminsFeatures, style: const TextStyle(fontSize: 13)),
         ),
       for (final f in kOnboardingFeatures) _featureTile(f),
     ];
@@ -516,33 +514,33 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
   List<Widget> _buildMoney() {
     if (!_enabledFeatures.contains('money')) return const [];
     return [
-      const _SectionHeader('Money'),
+      _SectionHeader(l10n.notifMoneyTitle),
       ListTile(
         leading: const Icon(Icons.payments_outlined),
-        title: const Text('Currency'),
+        title: Text(l10n.groupCurrencyTitle),
         subtitle: Text('$_currency  ${MoneyFormat(_currency).symbol}'),
         enabled: _isAdmin && !_busy,
         onTap: _pickCurrency,
       ),
       if (!_isAdmin)
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Text('Only admins can change the currency.',
-              style: TextStyle(fontSize: 13)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Text(l10n.groupOnlyAdminsCurrency,
+              style: const TextStyle(fontSize: 13)),
         ),
     ];
   }
 
   List<Widget> _buildPermissions() {
     return [
-      const _SectionHeader('Permissions'),
+      _SectionHeader(l10n.groupPermissions),
       SwitchListTile(
-        title: const Text('Members can change features'),
+        title: Text(l10n.groupMembersCanEditFeatures),
         value: _membersCanEditFeatures,
         onChanged: (v) => _setBoolSetting('membersCanEditFeatures', v),
       ),
       SwitchListTile(
-        title: const Text('Members can create invite links'),
+        title: Text(l10n.groupMembersCanInvite),
         value: _membersCanInvite,
         onChanged: (v) => _setBoolSetting('membersCanInvite', v),
       ),
@@ -557,20 +555,20 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     }).toList();
 
     return [
-      const _SectionHeader('Invite links'),
+      _SectionHeader(l10n.groupInviteLinks),
       if (_canInvite)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: FilledButton.icon(
             onPressed: _busy ? null : _pickAndShareInvite,
             icon: const Icon(Icons.add_link),
-            label: const Text('Create invite link'),
+            label: Text(l10n.groupCreateInvite),
           ),
         ),
       if (active.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(16),
-          child: Text('No active invite links.', style: TextStyle(fontSize: 13)),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(l10n.groupNoInvites, style: const TextStyle(fontSize: 13)),
         ),
       for (final inv in active) _inviteCard(inv),
     ];
@@ -601,24 +599,24 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        isRecipeViewer ? 'Recipe Viewers' : 'Members',
+                        isRecipeViewer ? l10n.groupRecipeViewers : l10n.groupMembers,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      Text('Expires in $daysLeft day${daysLeft == 1 ? '' : 's'}',
+                      Text(l10n.groupInviteExpires(daysLeft),
                           style: const TextStyle(fontSize: 12)),
                     ],
                   ),
                 ),
                 if (canRevoke)
-                  TextButton(onPressed: () => _revokeInvite(inv.id), child: const Text('Revoke')),
+                  TextButton(onPressed: () => _revokeInvite(inv.id), child: Text(l10n.groupRevoke)),
               ],
             ),
             if (_isAdmin && joiners.isNotEmpty) ...[
               const Divider(),
               Row(
                 children: [
-                  Expanded(child: Text('Joined via this link (${joiners.length})', style: const TextStyle(fontWeight: FontWeight.w600))),
-                  TextButton(onPressed: () => _removeAllJoinedVia(inv.id), child: const Text('Remove all')),
+                  Expanded(child: Text(l10n.groupJoinedViaLink(joiners.length), style: const TextStyle(fontWeight: FontWeight.w600))),
+                  TextButton(onPressed: () => _removeAllJoinedVia(inv.id), child: Text(l10n.groupRemoveAll)),
                 ],
               ),
               for (final m in joiners)
@@ -629,7 +627,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
                   title: _Username(uid: m.id),
                   trailing: IconButton(
                     icon: const Icon(Icons.person_remove_outlined),
-                    tooltip: 'Remove',
+                    tooltip: l10n.commonRemove,
                     onPressed: () => _removeMember(m.id),
                   ),
                 ),
@@ -642,10 +640,10 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
 
   List<Widget> _buildMembers() {
     return [
-      const _SectionHeader('Members'),
+      _SectionHeader(l10n.groupMembers),
       for (final m in _fullMembers) _memberTile(m),
       if (_recipeViewers.isNotEmpty) ...[
-        const _SectionHeader('Recipe viewers'),
+        _SectionHeader(l10n.groupRecipeViewers),
         for (final m in _recipeViewers) _recipeViewerTile(m),
       ],
     ];
@@ -656,7 +654,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     return ListTile(
       leading: const CircleAvatar(child: Icon(Icons.menu_book_outlined)),
       title: _Username(uid: m.id),
-      subtitle: const Text('Can view recipes'),
+      subtitle: Text(l10n.groupCanViewRecipes),
       trailing: (!isMe && _isAdmin)
           ? PopupMenuButton<String>(
               onSelected: (v) {
@@ -664,8 +662,8 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
                 if (v == 'remove') _removeMember(m.id);
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(value: 'upgrade', child: Text('Make full member')),
-                const PopupMenuItem(value: 'remove', child: Text('Remove')),
+                PopupMenuItem(value: 'upgrade', child: Text(l10n.groupMakeFullMember)),
+                PopupMenuItem(value: 'remove', child: Text(l10n.commonRemove)),
               ],
             )
           : null,
@@ -679,9 +677,9 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
 
     Widget? trailing;
     if (isMe) {
-      trailing = const SizedBox(
+      trailing = SizedBox(
         width: 48,
-        child: Center(child: Text('You')),
+        child: Center(child: Text(l10n.moneyYou)),
       );
     } else if (_isAdmin) {
       trailing = PopupMenuButton<String>(
@@ -690,8 +688,8 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
           if (v == 'remove') _removeMember(m.id);
         },
         itemBuilder: (context) => [
-          if (!isMemberAdmin) const PopupMenuItem(value: 'promote', child: Text('Make admin')),
-          const PopupMenuItem(value: 'remove', child: Text('Remove from group')),
+          if (!isMemberAdmin) PopupMenuItem(value: 'promote', child: Text(l10n.groupMakeAdmin)),
+          PopupMenuItem(value: 'remove', child: Text(l10n.groupRemoveFromGroup)),
         ],
       );
     }
@@ -699,7 +697,7 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
     return ListTile(
       leading: const CircleAvatar(child: Icon(Icons.person)),
       title: _Username(uid: m.id),
-      subtitle: Text(isMemberAdmin ? 'Admin' : 'Member'),
+      subtitle: Text(isMemberAdmin ? l10n.groupRoleAdmin : l10n.groupRoleMember),
       trailing: trailing,
     );
   }
@@ -732,7 +730,7 @@ class _Username extends StatelessWidget {
   Widget build(BuildContext context) {
     return LoadDocumentBuilder(
       docRef: firestore.collection('users_public').doc(uid),
-      builder: (data) => Text((data['username'] ?? 'Member').toString()),
+      builder: (data) => Text((data['username'] ?? l10n.groupRoleMember).toString()),
     );
   }
 }

@@ -1,8 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
-/// Per-category push notification opt-outs.
+/// One kind of push notification the user can switch on or off.
+///
+/// [key] is the key inside `users/{uid}.notificationPrefs`, and [defaultOn] is
+/// what it is before the user touches the switch. Both must match `DEFAULT_ON`
+/// in firebase/functions/src/lib/push.ts, which decides who gets a push.
+class NotificationCategory {
+  NotificationCategory(this.key, {required this.defaultOn})
+      : enabled = ValueNotifier<bool>(defaultOn);
+
+  final String key;
+  final bool defaultOn;
+  final ValueNotifier<bool> enabled;
+
+  /// Local cache key (SharedPreferences).
+  String get _cacheKey => 'notif_${key}_enabled';
+}
+
+/// Per-category push notification switches.
 ///
 /// The **source of truth is the Firestore user profile** (`users/{uid}`, field
 /// [kFirestoreField]) so Cloud Functions can honour these when deciding whether
@@ -12,101 +30,74 @@ import 'package:couple_planner/core/firebase.dart';
 /// queue replays the write when connectivity returns).
 ///
 /// Named `NotificationFeatureSettings` rather than `NotificationSettings` to
-/// avoid clashing with `firebase_messaging`'s own `NotificationSettings` type
-/// (the return value of `getNotificationSettings()` / `requestPermission()`),
+/// avoid clashing with `firebase_messaging`'s own `NotificationSettings` type,
 /// which is imported alongside this file in several places.
-///
-/// The individual toggle tiles are produced by [buildTiles] so the exact same
-/// list can be dropped into both the App Settings page and the notification
-/// info/priming page. New categories can be added here later without touching
-/// either of those call sites.
 class NotificationFeatureSettings {
   NotificationFeatureSettings._();
 
-  /// Field on `users/{uid}` holding the switches. Read this server-side before
-  /// sending a push; a missing field or key means the user is opted in.
+  /// Field on `users/{uid}` holding the switches. A missing key means the
+  /// category's default.
   static const kFirestoreField = 'notificationPrefs';
 
-  // Keys inside the Firestore map.
-  static const _fShoppingList = 'shoppingList';
-  static const _fReminders = 'reminders';
+  /// A meal vote started, finished, or its plan was confirmed.
+  static final swipeToPlan = NotificationCategory('swipeToPlan', defaultOn: true);
 
-  // Local cache keys (SharedPreferences).
-  static const _kShoppingListKey = 'notif_shopping_list_enabled';
-  static const _kRemindersKey = 'notif_reminders_enabled';
+  /// An expense or payment the user is part of was added.
+  static final money = NotificationCategory('money', defaultOn: true);
 
-  /// Items were added to or checked off the shared shopping list.
-  static final ValueNotifier<bool> shoppingListEnabled = ValueNotifier<bool>(true);
+  /// Someone added to or checked off the shopping list. Sent as one summary
+  /// once they're done, not per item.
+  static final shopping = NotificationCategory('shopping', defaultOn: false);
 
-  /// Chores and to-dos: assignments, due dates and reminders.
-  static final ValueNotifier<bool> remindersEnabled = ValueNotifier<bool>(true);
+  /// Someone added recipes to the cooking plan, also sent as one summary.
+  static final cookingPlan = NotificationCategory('cookingPlan', defaultOn: false);
+
+  static final List<NotificationCategory> all = [shopping, cookingPlan, swipeToPlan, money];
 
   /// Loads the locally cached values and publishes them. Call before runApp so
   /// the first frame already reflects the stored choice; [syncFromUserDoc] then
   /// reconciles against the profile once it's read.
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    shoppingListEnabled.value = prefs.getBool(_kShoppingListKey) ?? true;
-    remindersEnabled.value = prefs.getBool(_kRemindersKey) ?? true;
+    for (final c in all) {
+      c.enabled.value = prefs.getBool(c._cacheKey) ?? c.defaultOn;
+    }
   }
 
   /// Adopts the values stored on the user profile (the source of truth), called
-  /// whenever the user document is read. If the profile has no
-  /// [kFirestoreField] yet — existing accounts, or a fresh sign-up — the current
-  /// local values are backfilled to Firestore so the backend always has
-  /// something to read.
+  /// whenever the user document is read. Keys that aren't there yet keep their
+  /// default and are not written back, so the backend applies the same default.
   static Future<void> syncFromUserDoc(Map<String, dynamic>? data) async {
     final raw = data?[kFirestoreField];
-    if (raw is! Map) {
-      await _pushToFirestore();
-      return;
+    final map = raw is Map ? raw : const {};
+    for (final c in all) {
+      c.enabled.value = map[c.key] as bool? ?? c.defaultOn;
     }
-    shoppingListEnabled.value = raw[_fShoppingList] as bool? ?? true;
-    remindersEnabled.value = raw[_fReminders] as bool? ?? true;
     await _cacheLocally();
   }
 
-  /// The switches as stored on the user profile.
-  static Map<String, dynamic> toMap() => <String, dynamic>{
-        _fShoppingList: shoppingListEnabled.value,
-        _fReminders: remindersEnabled.value,
-      };
-
-  static Future<void> setShoppingListEnabled(bool value) async {
-    shoppingListEnabled.value = value;
-    await _persist();
-  }
-
-  static Future<void> setRemindersEnabled(bool value) async {
-    remindersEnabled.value = value;
-    await _persist();
-  }
-
-  static Future<void> _persist() async {
+  static Future<void> setEnabled(NotificationCategory category, bool value) async {
+    category.enabled.value = value;
     await _cacheLocally();
-    await _pushToFirestore();
-  }
-
-  static Future<void> _cacheLocally() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kShoppingListKey, shoppingListEnabled.value);
-    await prefs.setBool(_kRemindersKey, remindersEnabled.value);
-  }
-
-  /// Mirrors the whole map onto the user profile. No-op while signed out; the
-  /// next [syncFromUserDoc] after sign-in backfills it.
-  static Future<void> _pushToFirestore() async {
+    // Only this key is written, so switches the user never touched stay
+    // missing and follow the default.
     final uid = auth.currentUser?.uid;
     if (uid == null) return;
     await firestore
         .collection('users')
         .doc(uid)
-        .update({kFirestoreField: toMap()}).catchError((_) {});
+        .update({'$kFirestoreField.${category.key}': value}).catchError((_) {});
   }
 
-  /// The reusable list of on/off tiles, shown both in App Settings and on the
-  /// notification info page. Add future notification categories here once and
-  /// they appear in both places.
+  static Future<void> _cacheLocally() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final c in all) {
+      await prefs.setBool(c._cacheKey, c.enabled.value);
+    }
+  }
+
+  /// The on/off tiles, shown both in App Settings and on the notification
+  /// info page.
   ///
   /// Pass `enabled: false` when the OS has notifications blocked for the app.
   /// The switches then render greyed out and ignore taps: their stored values
@@ -114,21 +105,34 @@ class NotificationFeatureSettings {
   /// but nothing can be delivered while the OS is blocking, and a live-looking
   /// switch there just implies otherwise.
   static List<Widget> buildTiles({bool enabled = true}) {
+    // Same order as the tabs: shopping list, recipes, money.
     return [
       _NotificationToggleTile(
         icon: Icons.shopping_bag_outlined,
-        title: 'Shopping list',
-        subtitle: 'When items are added to or checked off the shared list',
-        notifier: shoppingListEnabled,
-        onChanged: setShoppingListEnabled,
+        title: l10n.notifShoppingTitle,
+        subtitle: l10n.notifShoppingHint,
+        category: shopping,
         enabled: enabled,
       ),
       _NotificationToggleTile(
-        icon: Icons.checklist_outlined,
-        title: 'Chores & to-do reminders',
-        subtitle: 'When a chore or to-do is assigned to you or falls due',
-        notifier: remindersEnabled,
-        onChanged: setRemindersEnabled,
+        icon: Icons.calendar_month_outlined,
+        title: l10n.notifCookingPlanTitle,
+        subtitle: l10n.notifCookingPlanHint,
+        category: cookingPlan,
+        enabled: enabled,
+      ),
+      _NotificationToggleTile(
+        icon: Icons.swipe_outlined,
+        title: l10n.swipeToPlan,
+        subtitle: l10n.notifSwipeHint,
+        category: swipeToPlan,
+        enabled: enabled,
+      ),
+      _NotificationToggleTile(
+        icon: Icons.account_balance_wallet_outlined,
+        title: l10n.notifMoneyTitle,
+        subtitle: l10n.notifMoneyHint,
+        category: money,
         enabled: enabled,
       ),
     ];
@@ -142,16 +146,14 @@ class _NotificationToggleTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.notifier,
-    required this.onChanged,
+    required this.category,
     this.enabled = true,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final ValueNotifier<bool> notifier;
-  final Future<void> Function(bool) onChanged;
+  final NotificationCategory category;
 
   /// False greys the tile out — see [NotificationFeatureSettings.buildTiles].
   final bool enabled;
@@ -159,14 +161,14 @@ class _NotificationToggleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<bool>(
-      valueListenable: notifier,
+      valueListenable: category.enabled,
       builder: (context, value, _) => SwitchListTile(
         secondary: Icon(icon),
         title: Text(title),
         subtitle: Text(subtitle),
         value: value,
         // A null callback is what makes SwitchListTile paint itself disabled.
-        onChanged: enabled ? onChanged : null,
+        onChanged: enabled ? (v) => NotificationFeatureSettings.setEnabled(category, v) : null,
       ),
     );
   }

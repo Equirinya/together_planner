@@ -5,6 +5,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import 'package:couple_planner/features/recipes/widgets/recipe_photo.dart';
 import 'package:couple_planner/features/settings/dietary_preferences.dart';
 import 'package:couple_planner/features/recipes/services/swipe_session_service.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Turns the card's drag offset into a verdict.
 ///
@@ -144,14 +145,14 @@ class SwipeCardView extends StatelessWidget {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (card.time != null && card.time! > 0)
-                      _CardChip(icon: Icons.schedule, label: '${card.time} min'),
+                      _CardChip(icon: Icons.schedule, label: l10n.durationMin(card.time!)),
                     if (card.usageHint != null)
                       _CardChip(icon: MdiIcons.silverwareForkKnife, label: card.usageHint!),
                     // Collapsed first: a vegan recipe is tagged vegan,
                     // vegetarian and pescatarian, and showing all three would
                     // spend the card's three chip slots saying one thing.
                     for (final d in collapseDietaryLabels(card.dietary).take(3))
-                      _CardChip(icon: dietaryTagIcon(d), label: d),
+                      _CardChip(icon: dietaryTagIcon(d), label: dietaryDisplayLabel(d)),
                   ],
                 ),
               ],
@@ -187,7 +188,7 @@ class SwipeCardView extends StatelessWidget {
                   icon: up
                       ? Icons.favorite
                       : (right ? Icons.check_rounded : Icons.close_rounded),
-                  label: up ? 'Love it' : (right ? 'Yes' : 'No'),
+                  label: up ? l10n.swipeLoveIt : (right ? l10n.swipeYes : l10n.swipeNo),
                   strength: state.strength.clamp(0.3, 1.0),
                 );
               },

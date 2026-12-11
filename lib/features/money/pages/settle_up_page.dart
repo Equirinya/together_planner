@@ -9,6 +9,7 @@ import 'package:couple_planner/features/money/services/balance_engine.dart';
 import 'package:couple_planner/features/money/services/settlement_solver.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Shows the shortest set of payments that clears every balance, and lets a
 /// payment be recorded once it has actually happened.
@@ -48,21 +49,20 @@ class _SettleUpPageState extends State<SettleUpPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Record this payment?'),
-        content: Text(
-          '${ctx.directory.properNameFor(payment.from)} pays '
-          '${ctx.directory.properNameFor(payment.to)} '
-          '${ctx.format.format(payment.amount)}.\n\n'
-          'This only records the payment. The app does not move any money.',
-        ),
+        title: Text(l10n.moneyRecordPaymentQuestion),
+        content: Text(l10n.moneyRecordPaymentBody(
+          ctx.directory.properNameFor(payment.from),
+          ctx.directory.properNameFor(payment.to),
+          ctx.format.format(payment.amount),
+        )),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Record'),
+            child: Text(l10n.moneyRecord),
           ),
         ],
       ),
@@ -83,7 +83,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not record the payment.')),
+        SnackBar(content: Text(l10n.moneyRecordPaymentFailed)),
       );
     }
   }
@@ -109,7 +109,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
       if (!mounted) return;
       setState(() => _busy = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not record the payment.')),
+        SnackBar(content: Text(l10n.moneyRecordPaymentFailed)),
       );
     }
   }
@@ -124,40 +124,40 @@ class _SettleUpPageState extends State<SettleUpPage> {
         : plan.payments;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settle up')),
+      appBar: AppBar(title: Text(l10n.moneySettleUp)),
       body: ReadableWidth(child: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           _myTotals(),
           ..._balances(),
           if (plan.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 48),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
               child: Column(
                 children: [
-                  Icon(Icons.check_circle_outline, size: 40),
-                  SizedBox(height: 12),
-                  Text('Everyone is settled up.', textAlign: TextAlign.center),
+                  const Icon(Icons.check_circle_outline, size: 40),
+                  const SizedBox(height: 12),
+                  Text(l10n.moneyEveryoneSettledSentence, textAlign: TextAlign.center),
                 ],
               ),
             )
           else ...[
             // No sentence restating the plan: the cards below already say how
             // many payments there are and who makes them.
-            const MoneyListHeader('PAYMENTS'),
+            MoneyListHeader(l10n.moneyHeaderPayments),
             SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
               visualDensity: VisualDensity.compact,
               dense: true,
-              title: const Text('Only payments involving me',
-                  style: TextStyle(fontSize: 14)),
+              title: Text(l10n.moneyOnlyMyPayments,
+                  style: const TextStyle(fontSize: 14)),
               value: _onlyMine,
               onChanged: (v) => setState(() => _onlyMine = v),
             ),
             if (visible.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('None of the remaining payments involve you.',
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(l10n.moneyNoPaymentsForYou,
                     textAlign: TextAlign.center),
               ),
             for (final payment in visible) _paymentCard(payment, plan),
@@ -165,8 +165,8 @@ class _SettleUpPageState extends State<SettleUpPage> {
           const Divider(height: 32),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
-            title: const Text('Record a payment'),
-            subtitle: const Text('For a payment that already happened'),
+            title: Text(l10n.moneyRecordAPayment),
+            subtitle: Text(l10n.moneyRecordAPaymentHint),
             onTap: _busy ? null : _recordManual,
           ),
         ],
@@ -231,7 +231,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
             // What the figures count: since the last settle-up, or everything.
             Row(
               children: [
-                Expanded(child: Text('SPENDING', style: moneyLabelStyle(context))),
+                Expanded(child: Text(l10n.moneyHeaderSpending, style: moneyLabelStyle(context))),
                 // The period as quiet text with a menu, like a finance app's
                 // statement period, rather than a control that competes with
                 // the figures.
@@ -239,7 +239,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
                   PopupMenuButton<bool>(
                     key: const ValueKey('spending-period'),
                     initialValue: _allTime,
-                    tooltip: 'Choose period',
+                    tooltip: l10n.moneyChoosePeriod,
                     position: PopupMenuPosition.under,
                     onSelected: (allTime) async {
                       setState(() => _allTime = allTime);
@@ -253,14 +253,14 @@ class _SettleUpPageState extends State<SettleUpPage> {
                         if (!mounted) return;
                         setState(() => _allTime = false);
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Could not load the earlier expenses.')),
+                          SnackBar(content: Text(l10n.moneyLoadEarlierFailed)),
                         );
                       }
                     },
                     itemBuilder: (_) => [
                       for (final (allTime, label) in [
-                        (false, 'Since settling up on ${moneyDateLabel(settledAt.toDate())}'),
-                        (true, 'All time'),
+                        (false, l10n.moneySinceSettleUp(moneyDateLabel(settledAt.toDate(), relative: false))),
+                        (true, l10n.moneyAllTime),
                       ])
                         PopupMenuItem(
                           value: allTime,
@@ -281,7 +281,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _allTime ? 'All time' : 'Since ${moneyDateLabel(settledAt.toDate())}',
+                            _allTime ? l10n.moneyAllTime : l10n.moneySince(moneyDateLabel(settledAt.toDate(), relative: false)),
                             style: Theme.of(context)
                                 .textTheme
                                 .labelLarge
@@ -297,9 +297,9 @@ class _SettleUpPageState extends State<SettleUpPage> {
             const SizedBox(height: 12),
             Row(
               children: [
-                figure('You paid', totals.paid),
-                figure('Your share', totals.share),
-                figure('Group spent', groupSpent),
+                figure(l10n.moneyFigureYouPaid, totals.paid),
+                figure(l10n.moneyFigureYourShare, totals.share),
+                figure(l10n.moneyFigureGroupSpent, groupSpent),
               ],
             ),
           ],
@@ -314,7 +314,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
     final open = ctx.ledger.openIdentities;
     if (open.isEmpty) return const [];
     return [
-      const MoneyListHeader('BALANCES'),
+      MoneyListHeader(l10n.moneyHeaderBalances),
       for (final id in open)
         ListTile(
           leading: CircleAvatar(
@@ -322,7 +322,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
           ),
           title: Text(ctx.directory.properNameFor(id)),
           subtitle: ctx.directory.isFormer(id)
-              ? const Text('no longer in the group')
+              ? Text(l10n.moneyNoLongerInGroup)
               : null,
           trailing: Text(
             ctx.format.formatAbs(ctx.netFor(id)),
@@ -368,8 +368,8 @@ class _SettleUpPageState extends State<SettleUpPage> {
             leading: CircleAvatar(child: Icon(icon)),
             title: Text(
               youPay
-                  ? 'You pay $to'
-                  : (youReceive ? '$from pays you' : '$from pays $to'),
+                  ? l10n.moneyYouPay(to)
+                  : (youReceive ? l10n.moneyPaysYou(from) : l10n.moneyPays(from, to)),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             trailing: Text(
@@ -385,7 +385,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
                 const Spacer(),
                 FilledButton.tonal(
                   onPressed: _busy ? null : () => _record(payment),
-                  child: const Text('Mark as paid'),
+                  child: Text(l10n.moneyMarkAsPaid),
                 ),
               ],
             ),
@@ -403,7 +403,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
 
     (ctx.ledger.owes[debtor] ?? const <String, int>{}).forEach((creditor, amount) {
       lines.add(_DerivationLine(
-        text: '${_owePhrase(debtor)} ${ctx.directory.properNameFor(creditor)}',
+        text: _oweLine(debtor, creditor),
         amount: amount,
         sources: ctx.ledger.sourcesFor(debtor, creditor),
       ));
@@ -412,8 +412,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
       final amount = owed[debtor];
       if (other == debtor || amount == null || amount <= 0) return;
       lines.add(_DerivationLine(
-        text: '${ctx.directory.properNameFor(other)} '
-            '${other == ctx.myUid ? 'owe' : 'owes'} ${_youOrName(debtor)}',
+        text: _oweLine(other, debtor),
         amount: -amount,
         sources: ctx.ledger.sourcesFor(other, debtor),
       ));
@@ -427,7 +426,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
 
     return ExpansionTile(
       tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-      title: const Text('What does this cover?', style: TextStyle(fontSize: 13)),
+      title: Text(l10n.moneyWhatDoesThisCover, style: const TextStyle(fontSize: 13)),
       children: [
         for (final line in lines)
           Padding(
@@ -449,7 +448,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
                   Padding(
                     padding: const EdgeInsets.only(left: 12, top: 2),
                     child: Text(
-                      '${source.isSettlement ? 'Payment' : (source.description.isEmpty ? 'Expense' : source.description)}'
+                      '${source.isSettlement ? l10n.moneyPayment : (source.description.isEmpty ? l10n.moneyExpense : source.description)}'
                       ' · ${ctx.format.format(source.amount)}',
                       style: TextStyle(
                           fontSize: 12,
@@ -459,7 +458,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
                 if (line.sources.length > 6)
                   Padding(
                     padding: const EdgeInsets.only(left: 12, top: 2),
-                    child: Text('and ${line.sources.length - 6} more',
+                    child: Text(l10n.moneyAndMore(line.sources.length - 6),
                         style: TextStyle(
                             fontSize: 12,
                             color: Theme.of(context).colorScheme.outline)),
@@ -471,8 +470,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Text(
-              'Settled by this and ${paymentsByDebtor - 1} other payment'
-              '${paymentsByDebtor - 1 == 1 ? '' : 's'}.',
+              l10n.moneySettledByOthers(paymentsByDebtor - 1),
               style: TextStyle(
                   fontSize: 12, color: Theme.of(context).colorScheme.outline),
             ),
@@ -481,11 +479,13 @@ class _SettleUpPageState extends State<SettleUpPage> {
     );
   }
 
-  String _owePhrase(String debtor) =>
-      debtor == ctx.myUid ? 'You owe' : '${ctx.directory.properNameFor(debtor)} owes';
-
-  String _youOrName(String id) =>
-      id == ctx.myUid ? 'you' : ctx.directory.properNameFor(id);
+  /// "You owe Anna", "Anna owes you" or "Anna owes Ben".
+  String _oweLine(String debtor, String creditor) {
+    if (debtor == ctx.myUid) return l10n.moneyYouOweName(ctx.directory.properNameFor(creditor));
+    if (creditor == ctx.myUid) return l10n.moneyNameOwesYou(ctx.directory.properNameFor(debtor));
+    return l10n.moneyNameOwesName(
+        ctx.directory.properNameFor(debtor), ctx.directory.properNameFor(creditor));
+  }
 }
 
 class _DerivationLine {
@@ -560,14 +560,14 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
     final valid = amount > 0 && _from != _to;
 
     return AlertDialog(
-      title: const Text('Record a payment'),
+      title: Text(l10n.moneyRecordAPayment),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(
               initialValue: _from,
-              decoration: const InputDecoration(labelText: 'From'),
+              decoration: InputDecoration(labelText: l10n.moneyFrom),
               items: [
                 for (final id in people)
                   DropdownMenuItem(value: id, child: Text(ctx.nameFor(id))),
@@ -577,7 +577,7 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _to,
-              decoration: const InputDecoration(labelText: 'To'),
+              decoration: InputDecoration(labelText: l10n.moneyTo),
               items: [
                 for (final id in people)
                   DropdownMenuItem(value: id, child: Text(ctx.nameFor(id))),
@@ -593,7 +593,7 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
               ],
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: l10n.moneyAmount,
                 prefixText: '${ctx.format.symbol} ',
               ),
               onChanged: (_) => setState(() {}),
@@ -602,7 +602,7 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
             TextField(
               controller: _noteCtrl,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Note (optional)'),
+              decoration: InputDecoration(labelText: l10n.moneyNoteOptional),
             ),
             const SizedBox(height: 8),
             Align(
@@ -627,7 +627,7 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: valid
@@ -639,7 +639,7 @@ class _ManualPaymentDialogState extends State<_ManualPaymentDialog> {
                     note: _noteCtrl.text,
                   ))
               : null,
-          child: const Text('Record'),
+          child: Text(l10n.moneyRecord),
         ),
       ],
     );

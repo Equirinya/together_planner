@@ -5,6 +5,7 @@ import 'package:couple_planner/core/widgets/load_builders.dart';
 import 'package:couple_planner/core/widgets/storage_image.dart';
 import 'package:couple_planner/features/recipes/services/swipe_session_service.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Minimum height for a result row, so the list reads as a steady column of
 /// similar cards. Deliberately a *minimum*, not a fixed height: a two-line
@@ -281,7 +282,7 @@ class SwipeEmptySlot extends StatelessWidget {
       height: kSwipeResultTileMinHeight - 24,
       alignment: Alignment.center,
       child: Text(
-        canDrag ? 'Drag a recipe here' : 'Nothing planned',
+        canDrag ? l10n.swipeDragHere : l10n.swipeNothingPlanned,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: colorScheme.onSurfaceVariant,
             ),
@@ -428,7 +429,7 @@ class _MemberAvatar extends StatelessWidget {
             ? Colors.white
             : Colors.black87;
         return Tooltip(
-          message: loved ? '$name loved this' : '$name liked this',
+          message: loved ? l10n.swipeLoved(name) : l10n.swipeLiked(name),
           child: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,

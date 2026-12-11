@@ -16,6 +16,7 @@ import 'package:couple_planner/features/settings/pages/dietary_preferences_page.
 import 'package:couple_planner/features/settings/pages/profile_page.dart';
 import 'package:couple_planner/features/settings/pages/settings_page.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Lists the groups the user belongs to: tap to make one active, open its
 /// settings, or create a new group.
@@ -84,19 +85,19 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your groups')),
+      appBar: AppBar(title: Text(l10n.groupsTitle)),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createGroup,
         icon: const Icon(Icons.add),
-        label: const Text('New group'),
+        label: Text(l10n.groupsNew),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
         children: [
           if (_groupIds.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(24),
-              child: Text('You are not a member of any groups yet.', textAlign: TextAlign.center),
+              child: Text(l10n.groupsEmpty, textAlign: TextAlign.center),
             ),
           for (final id in _groupIds)
             Card(
@@ -108,7 +109,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
                 ),
                 title: LoadDocumentBuilder(
                   docRef: _db.collection('groups').doc(id),
-                  builder: (data) => Text((data['name'] ?? 'Group').toString()),
+                  builder: (data) => Text((data['name'] ?? l10n.groupFallbackName).toString()),
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -116,7 +117,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
                     if (_groupIds.length > 1)
                       IconButton(
                         icon: Icon(Icons.copy_outlined),
-                        tooltip: 'Copy recipes',
+                        tooltip: l10n.groupsCopyRecipes,
                         constraints: const BoxConstraints(),
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
@@ -126,13 +127,13 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
                       ),
                     IconButton(
                       icon: const Icon(Icons.person_add_alt),
-                      tooltip: 'Share invite',
+                      tooltip: l10n.groupsShareInvite,
                       constraints: const BoxConstraints(),
                       onPressed: () => showGroupInvitePicker(context, id),
                     ),
                     IconButton(
                       icon: const Icon(Icons.settings_outlined),
-                      tooltip: 'Group settings',
+                      tooltip: l10n.groupSettings,
                       constraints: const BoxConstraints(),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => GroupSettingsPage(groupId: id)),
@@ -151,7 +152,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
           if (widget.canEditIngredients)
             ListTile(
               leading: const Icon(Icons.fact_check),
-              title: const Text('Ingredients'),
+              title: Text(l10n.groupsIngredients),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const IngredientAdminPage()),
@@ -160,7 +161,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
           if (widget.canEditPublicRecipes)
             ListTile(
               leading: const Icon(Icons.restaurant_menu),
-              title: const Text('Public recipes'),
+              title: Text(l10n.groupsPublicRecipes),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
@@ -171,7 +172,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
           if (widget.viewAIUsage)
             ListTile(
               leading: const Icon(Icons.query_stats),
-              title: const Text('AI usage'),
+              title: Text(l10n.aiUsageTitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const AiUsageOverviewPage()),
@@ -180,7 +181,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
           if (widget.canEditIngredients || widget.canEditPublicRecipes || widget.viewAIUsage) const Divider(),
           ListTile(
             leading: const Icon(Icons.person_outline),
-            title: const Text('Profile'),
+            title: Text(l10n.profileTitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const ProfilePage()),
@@ -188,7 +189,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
           ),
           ListTile(
             leading: const Icon(Icons.restaurant_outlined),
-            title: const Text('Dietary preferences'),
+            title: Text(l10n.dietTitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const DietaryPreferencesPage()),
@@ -196,7 +197,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
           ),
           ListTile(
             leading: const Icon(Icons.tune),
-            title: const Text('App Settings'),
+            title: Text(l10n.groupsAppSettings),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => SettingsPage(access: widget.aiAccess)),
@@ -222,9 +223,9 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Divider(),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text('Groups you can view recipes from'),
+                child: Text(l10n.groupsViewerGroups),
               ),
               for (final d in docs)
                 Card(
@@ -232,7 +233,7 @@ class _GroupOverviewPageState extends State<GroupOverviewPage> {
                     leading: const Icon(Icons.menu_book_outlined),
                     title: LoadDocumentBuilder(
                       docRef: _db.collection('groups').doc(d.id),
-                      builder: (data) => Text((data['name'] ?? 'Group').toString()),
+                      builder: (data) => Text((data['name'] ?? l10n.groupFallbackName).toString()),
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => Navigator.of(context).push(

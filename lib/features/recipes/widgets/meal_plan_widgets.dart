@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Small building blocks shared by the Smart Meal Planner and Swipe to Plan
 /// flows. Lifted verbatim out of `meal_plan_flow.dart`, where they were
@@ -208,7 +209,7 @@ class MealPlanErrorState extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Try again')),
+            FilledButton(onPressed: onRetry, child: Text(l10n.commonTryAgain)),
           ],
         ),
       ),
@@ -255,7 +256,7 @@ class SheetTimeRow extends StatelessWidget {
         Icon(Icons.schedule, size: 18, color: colorScheme.onSurfaceVariant),
         const SizedBox(width: 6),
         Text(
-          hours > 0 ? '${hours}h ${mins}m' : '${mins}m',
+          hours > 0 ? l10n.durationHoursMinutes(hours, mins) : l10n.durationMinutesShort(mins),
           style:
               Theme.of(context).textTheme.bodyMedium?.copyWith(color: colorScheme.onSurfaceVariant),
         ),

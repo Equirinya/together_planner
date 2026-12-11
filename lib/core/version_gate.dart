@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Fallback store links, used when `config/app` doesn't override them.
 const String _kIosAppId = '6758244336';
@@ -157,7 +158,7 @@ class UpdateRequiredPage extends StatelessWidget {
     }
     if (opened || !context.mounted) return;
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(content: Text("Couldn't open the store")),
+      SnackBar(content: Text(l10n.updateStoreFailed)),
     );
   }
 
@@ -181,21 +182,20 @@ class UpdateRequiredPage extends StatelessWidget {
                   Icon(Icons.system_update, size: 56, color: scheme.primary),
                   const SizedBox(height: 24),
                   Text(
-                    'Update required',
+                    l10n.updateRequired,
                     style: Theme.of(context).textTheme.headlineSmall,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'This version of the app is no longer supported. '
-                    'Please update to continue.',
+                    l10n.updateRequiredBody,
                     style: Theme.of(context).textTheme.bodyLarge,
                     textAlign: TextAlign.center,
                   ),
                   if (installedVersion != null && requiredVersion != null) ...[
                     const SizedBox(height: 16),
                     Text(
-                      'Installed $installedVersion · required $requiredVersion',
+                      l10n.updateVersions(installedVersion!, requiredVersion!),
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -206,7 +206,7 @@ class UpdateRequiredPage extends StatelessWidget {
                   FilledButton.icon(
                     onPressed: () => _openStore(context),
                     icon: const Icon(Icons.open_in_new),
-                    label: Text('Open $storeName'),
+                    label: Text(l10n.updateOpenStore(storeName)),
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(220, 52),
                     ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import 'package:couple_planner/core/push_token_service.dart';
 import 'package:couple_planner/features/settings/notification_feature_settings.dart';
+import 'package:couple_planner/core/language.dart';
 
 /// Explains what group notifications are good for, lets the user pre-configure
 /// which categories they care about, and — via a big call-to-action at the
@@ -95,7 +96,7 @@ class _NotificationInfoPageState extends State<NotificationInfoPage> with Widget
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Stay in the loop')),
+      appBar: AppBar(title: Text(l10n.settingsNotifications)),
       body: Column(
         children: [
           Expanded(
@@ -111,17 +112,13 @@ class _NotificationInfoPageState extends State<NotificationInfoPage> with Widget
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Never miss what happens in your group',
+                  l10n.notifInfoHeadline,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Now that you share a group, we can let you know when the '
-                  'people you plan with make changes — like adding a recipe, '
-                  'updating the shopping list, or setting a reminder. Pick what '
-                  'you want to hear about below; you can change these any time '
-                  'in Settings.',
+                  l10n.notifInfoBody,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: scheme.onSurfaceVariant,
@@ -156,9 +153,9 @@ class _NotificationInfoPageState extends State<NotificationInfoPage> with Widget
                                 child: CircularProgressIndicator(strokeWidth: 2.5),
                               )
                             : const Icon(Icons.favorite, size: 24),
-                        label: const Text(
-                          'Yes, keep me in the loop!',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                        label: Text(
+                          l10n.notificationsTurnOn,
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                         ),
                         style: FilledButton.styleFrom(
                           shape: RoundedRectangleBorder(
@@ -199,11 +196,8 @@ class _NotificationInfoPageState extends State<NotificationInfoPage> with Widget
                 Expanded(
                   child: Text(
                     Platform.isIOS
-                        ? 'Notifications are turned off for this app. Open '
-                            'Settings, tap Notifications and allow them — then '
-                            'come back here.'
-                        : 'Notifications are turned off for this app. Turn them '
-                            'on in your device settings, then come back here.',
+                        ? l10n.notifInfoDeniedIos
+                        : l10n.notifInfoDeniedAndroid,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -217,7 +211,7 @@ class _NotificationInfoPageState extends State<NotificationInfoPage> with Widget
               child: FilledButton.tonalIcon(
                 onPressed: PushTokenService.openNotificationSettings,
                 icon: const Icon(Icons.open_in_new, size: 18),
-                label: const Text('Open settings'),
+                label: Text(l10n.notificationsOpenSettings),
               ),
             ),
           ],
