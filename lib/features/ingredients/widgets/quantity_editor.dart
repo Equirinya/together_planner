@@ -80,7 +80,9 @@ class _QuantityEditorState extends State<QuantityEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final units = UnitsCache.instance.all;
+    final units = UnitsCache.instance.forPicker(widget.lang);
+    DropdownMenuItem<String> item(UnitModel u) =>
+        DropdownMenuItem(value: u.id, child: Text(u.display(widget.lang, _qty)));
     return Padding(
       padding: EdgeInsets.fromLTRB(
           12, 12, 12, MediaQuery.of(context).viewInsets.bottom + 12),
@@ -110,12 +112,13 @@ class _QuantityEditorState extends State<QuantityEditor> {
           ),
           const SizedBox(width: 8),
           DropdownButton<String>(
-            value: units.any((u) => u.id == _unitId) ? _unitId : null,
+            value: UnitsCache.instance.byId(_unitId) != null ? _unitId : null,
+            // The everyday units first, the rest alphabetically below a line.
             items: [
-              for (final u in units)
-                DropdownMenuItem(
-                    value: u.id,
-                    child: Text(u.display(widget.lang, _qty))),
+              for (final u in units.common) item(u),
+              if (units.common.isNotEmpty && units.other.isNotEmpty)
+                const DropdownMenuItem(enabled: false, value: '', child: Divider()),
+              for (final u in units.other) item(u),
             ],
             onChanged: (v) {
               if (v == null) return;

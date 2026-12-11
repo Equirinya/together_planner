@@ -243,14 +243,23 @@ class _SettleUpPageState extends State<SettleUpPage> {
                     position: PopupMenuPosition.under,
                     onSelected: (allTime) async {
                       setState(() => _allTime = allTime);
-                      if (allTime && _earlierEntries == null) {
+                      if (!allTime || _earlierEntries != null) return;
+                      try {
+                        // The same checkpoint ctx.entries were loaded after,
+                        // so the two lists together hold every entry once.
                         final earlier = await ctx.repo.loadSettledEntries(settledAt);
                         if (mounted) setState(() => _earlierEntries = earlier);
+                      } catch (_) {
+                        if (!mounted) return;
+                        setState(() => _allTime = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Could not load the earlier expenses.')),
+                        );
                       }
                     },
                     itemBuilder: (_) => [
                       for (final (allTime, label) in [
-                        (false, 'Since settling up on ${moneyDateLabel(settledAt)}'),
+                        (false, 'Since settling up on ${moneyDateLabel(settledAt.toDate())}'),
                         (true, 'All time'),
                       ])
                         PopupMenuItem(
@@ -272,7 +281,7 @@ class _SettleUpPageState extends State<SettleUpPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _allTime ? 'All time' : 'Since ${moneyDateLabel(settledAt)}',
+                            _allTime ? 'All time' : 'Since ${moneyDateLabel(settledAt.toDate())}',
                             style: Theme.of(context)
                                 .textTheme
                                 .labelLarge

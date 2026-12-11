@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/recipes/services/adopt_public_recipe.dart';
 import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
@@ -400,7 +401,8 @@ Future<List<MealPlanRecipeSection>> loadShoppingSections({
 
 /// Merges ingredient contributions from every entry in [sections] into the
 /// group's shopping list and records each plan's own contribution on its
-/// cooking_plan doc. Rows across recipes that share an `ingredientId` are
+/// cooking_plan doc. Rows across recipes that are the same item (same
+/// ingredient, name and note, the rule the single-recipe dialog uses too) are
 /// summed into a single shared shopping-list doc, while each plan's own
 /// `itemIds`/`quantities` still reflects only what THAT recipe contributed —
 /// so a later single-plan removal (RecipePage._removePlan) subtracts the
@@ -414,36 +416,47 @@ Future<void> applyIngredientContributions({
   required DocumentReference<Map<String, dynamic>> group,
   required List<MealPlanRecipeSection> sections,
 }) async {
-  final totals = <String, Map<String, num>>{};
-  final meta = <String, (String name, String category)>{};
-  final perSectionRows = <List<(String id, Map<String, num> q)>>[];
+  // One item per ingredient, name and note: "Dosentomaten" and "Tomaten"
+  // share an ingredient but are different things to buy.
+  final totals = <(String, String, String), Map<String, num>>{};
+  final categories = <(String, String, String), String>{};
+  final perSectionRows = <List<((String, String, String) key, Map<String, num> q)>>[];
 
   for (final section in sections) {
-    final rows = <(String, Map<String, num>)>[];
+    final rows = <((String, String, String), Map<String, num>)>[];
     for (final row in section.rows.where((r) => r.added)) {
-      final q = <String, num>{};
+      final key = (row.id, row.name, row.description);
+      final raw = <String, num>{};
       row.cur.forEach((k, v) {
-        if (v != null && v > 0) q[k] = v;
+        if (v != null && v > 0) raw[k] = v;
       });
-      rows.add((row.id, q));
-      final total = totals.putIfAbsent(row.id, () => <String, num>{});
+      // In g and ml, so amounts from different recipes add up in one unit.
+      final q = UnitsCache.instance.inSmallUnits(raw);
+      rows.add((key, q));
+      final total = totals.putIfAbsent(key, () => <String, num>{});
       q.forEach((k, v) => total[k] = (total[k] ?? 0) + v);
-      meta.putIfAbsent(row.id, () => (row.name, row.category));
+      categories.putIfAbsent(key, () => row.category);
     }
     perSectionRows.add(rows);
   }
 
-  final ids = totals.keys.toList();
+  final keys = totals.keys.toList();
   final existing = await Future.wait([
-    for (final id in ids) group.collection('shopping_list').where('ingredientId', isEqualTo: id).get(),
+    for (final key in keys) group.collection('shopping_list').where('ingredientId', isEqualTo: key.$1).get(),
   ]);
 
   final batch = firestore.batch();
-  final itemRefFor = <String, DocumentReference<Map<String, dynamic>>>{};
-  for (int i = 0; i < ids.length; i++) {
-    final id = ids[i];
-    final total = totals[id]!;
-    final active = existing[i].docs.where((d) => d.data()['doneAt'] == null).toList();
+  final itemRefFor = <(String, String, String), DocumentReference<Map<String, dynamic>>>{};
+  for (int i = 0; i < keys.length; i++) {
+    final key = keys[i];
+    final (id, name, description) = key;
+    final total = totals[key]!;
+    final active = existing[i].docs.where((d) {
+      final data = d.data();
+      return data['doneAt'] == null &&
+          (data['displayName'] ?? '').toString() == name &&
+          (data['description'] ?? '').toString() == description;
+    }).toList();
     final DocumentReference<Map<String, dynamic>> itemRef;
     if (active.isNotEmpty) {
       itemRef = active.first.reference;
@@ -454,15 +467,15 @@ Future<void> applyIngredientContributions({
       itemRef = group.collection('shopping_list').doc();
       batch.set(itemRef, {
         'ingredientId': id,
-        'displayName': meta[id]!.$1,
-        'description': '',
+        'displayName': name,
+        'description': description,
         'createdAt': FieldValue.serverTimestamp(),
         'quantity': total.isEmpty ? null : total,
         'doneAt': null,
-        'category': meta[id]!.$2,
+        'category': categories[key],
       });
     }
-    itemRefFor[id] = itemRef;
+    itemRefFor[key] = itemRef;
   }
 
   for (int i = 0; i < sections.length; i++) {

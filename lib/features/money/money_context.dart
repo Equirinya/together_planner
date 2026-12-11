@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/models/money_person.dart';
 import 'package:couple_planner/features/money/services/balance_engine.dart';
@@ -29,8 +31,9 @@ class MoneyContext {
   final bool isAdmin;
 
   /// Where the group last settled up. [entries] and [ledger] only cover what
-  /// was added after it; everything before adds up to zero.
-  final DateTime? settledAt;
+  /// was added after it; everything up to it adds up to zero. Kept as the
+  /// exact stored [Timestamp], since it is the boundary of the queries.
+  final Timestamp? settledAt;
 
   String get groupId => repo.groupId;
   String get myUid => directory.myUid;

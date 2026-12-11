@@ -205,8 +205,6 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   // ── ingredients (live stream) ─────────────────────────────────────────────
   List<Map<String, dynamic>> ingredients = [];
   StreamSubscription? _ingredientsSub;
-  // Bumped per ingredients snapshot, so a slow older snapshot can't overwrite a newer one.
-  int _ingredientsSnapshot = 0;
 
   // ── staged generation ─────────────────────────────────────────────────────
   // The set of parts still being generated, mirrored from the doc's `pending`
@@ -608,47 +606,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   }
 
   void _startIngredientsSubscription() {
-    _ingredientsSub = ingredientsRef.snapshots().listen((snap) async {
+    _ingredientsSub = ingredientsRef.snapshots().listen((snap) {
       if (!mounted) return;
-      final snapshotNumber = ++_ingredientsSnapshot;
-      // AI-generated recipe ingredients only store an (AI-translated)
-      // displayName in the language the recipe was generated in, so for those
-      // we prefer the master /ingredients doc's curated per-language name (see
-      // resolveOrCreateIngredient in functions/src/ingredients.ts), same as the
-      // add-to-shopping-list dialog. Ingredients the user added by hand through
-      // the search sheet instead carry a deliberately chosen displayName (and
-      // no `translations` map) — that choice must be preserved rather than
-      // replaced by the ingredient's base name. Still-pending ingredients have
-      // no matching master doc, so the fetch resolves to an empty snapshot —
-      // harmless.
-      // A failed lookup only loses the curated name, never the whole update.
-      final masterDocs = await Future.wait(snap.docs.map((d) async {
-        final id = (d.data()['ingredientId'] ?? '').toString();
-        if (id.isEmpty) return null;
-        try {
-          return await firestore.collection('ingredients').doc(id).get();
-        } catch (_) {
-          return null;
-        }
-      }));
-      if (!mounted || snapshotNumber != _ingredientsSnapshot) return;
+      // Each ingredient shows the recipe's own name ("Dosentomaten"), in the
+      // app language when the recipe has a translation for it. Never the
+      // matched ingredient's base name ("Tomaten"): that one only picks the
+      // icon and the category.
       final list = <Map<String, dynamic>>[
-        for (int i = 0; i < snap.docs.length; i++)
-          () {
-            final raw = snap.docs[i].data();
-            final localized = localizeIngredientData(raw, lang);
-            // Only generated ingredients carry a translations map; a
-            // hand-added one keeps its own displayName verbatim.
-            final isGenerated = raw.containsKey('translations');
-            final masterName =
-                (masterDocs[i]?.data()?['name'] as Map?)?[lang]?.toString();
-            return <String, dynamic>{
-              ...localized,
-              if (isGenerated && masterName != null && masterName.isNotEmpty)
-                'displayName': masterName,
-              'id': snap.docs[i].id,
-            };
-          }(),
+        for (final doc in snap.docs) {...localizeIngredientData(doc.data(), lang), 'id': doc.id},
       ];
       list.sort((a, b) => categoryRank((a['category'] as String?) ?? '')
           .compareTo(categoryRank((b['category'] as String?) ?? '')));
@@ -2453,7 +2418,7 @@ class _RecipeIngredientTileState extends State<_RecipeIngredientTile> {
         q == null ? null : (widget.editMode ? q.qty : q.qty * widget.scale);
     final qtyLabel = (q == null || displayQty == null)
         ? ''
-        : '${fmtQty(displayQty)} ${UnitsCache.instance.display(q.unitId, widget.lang, displayQty)}';
+        : UnitsCache.instance.format(displayQty, q.unitId, widget.lang);
 
     if (!widget.editMode) {
       return ListTile(

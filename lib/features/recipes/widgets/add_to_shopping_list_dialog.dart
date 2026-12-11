@@ -7,17 +7,28 @@ import 'package:flutter/cupertino.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:couple_planner/features/ingredients/models/ingredients.dart'
-    show kDefaultUnitId, kPendingIngredient, kUnknownIngredient;
+    show kDefaultUnitId;
 import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/ingredients/services/units_cache.dart' show UnitsCache;
 import 'package:couple_planner/features/ingredients/models/categories.dart' show categoryRank;
 import 'package:couple_planner/features/recipes/widgets/ingredient_row_tile.dart';
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
 
 /// Immutable snapshot of a recipe ingredient used to (pre)load the shopping
 /// list dialog: id, localised name, base quantities, default add flag and
 /// category. Kept separate from [_IngRow] so cached preloads stay pristine
 /// across repeated drags while each dialog gets its own mutable rows.
+/// Whether a recipe ingredient is plain water, which nobody buys for a
+/// recipe. Goes by the matched ingredient's English name, or by the recipe's
+/// own word when it is not matched yet. "Mineralwasser" is something you buy
+/// and stays a normal ingredient.
+bool isWater(String name, Map<String, dynamic>? ingredient) {
+  const words = {'water', 'wasser', 'tap water', 'leitungswasser', 'eau', 'agua', 'acqua'};
+  final english = ((ingredient?['name'] as Map?)?['en'] ?? '').toString().trim().toLowerCase();
+  return words.contains(english) || words.contains(name.trim().toLowerCase());
+}
+
 class IngPreload {
   final String id;
   final String name;
@@ -169,7 +180,6 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     // time. Future.wait preserves order, so the rows stay in recipe order.
     final preload = await Future.wait(ingSnap.docs.map((ing) async {
       final id = ing['ingredientId'].toString();
-      final description = (ing.data()['description'] ?? '').toString();
 
       final ingDoc =
       await firestore.collection('ingredients').doc(id).get();
@@ -177,22 +187,15 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
       final category = (ingData?['category'] ?? '').toString();
       final rawUnit = (ingData?['defaultUnit'] ?? '').toString();
       final unit = rawUnit.isEmpty ? kDefaultUnitId : rawUnit;
-      // Matched ingredients already have a curated name in every supported
-      // language on their master /ingredients doc (see resolveOrCreateIngredient
-      // in functions/src/ingredients.ts) — prefer that over the recipe's own
-      // `displayName`, which is only ever stored in the language the recipe was
-      // generated/entered in. Falls back to the recipe's translated/raw name for
-      // still-pending ingredients, which have no master doc yet.
-      final matched = id != kPendingIngredient && id != kUnknownIngredient;
+      // The recipe's own name and note go onto the list ("Dosentomaten",
+      // "Tomaten · gestückelt"), in the app language when the recipe has a
+      // translation for it. The matched ingredient's base name ("Tomaten") is
+      // only the fallback for an ingredient without a name of its own.
+      final localized = localizeIngredientData(ing.data(), effectiveLang);
+      final ownName = (localized['displayName'] ?? '').toString();
       final masterName = (ingData?['name'] as Map?)?[effectiveLang]?.toString();
-      final recipeTranslations = ing.data()['translations'] as Map?;
-      final recipeLocalizedName =
-          (recipeTranslations?[effectiveLang] as Map?)?['displayName']?.toString();
-      final name = ((matched ? masterName : null)?.isNotEmpty ?? false)
-          ? masterName!
-          : (recipeLocalizedName?.isNotEmpty ?? false)
-              ? recipeLocalizedName!
-              : (ing.data()['displayName'] ?? ingData?['name']?['en'] ?? id).toString();
+      final name = ownName.isNotEmpty ? ownName : masterName ?? id;
+      final description = (localized['description'] ?? '').toString();
 
       // A quantity map with a real amount is used as-is (a null amount for a
       // present unit is treated as 1). A missing, empty, or zero quantity is
@@ -208,9 +211,11 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
 
       final bool added;
       if (recent.isEmpty) {
-        // First time: add everything except spices/herbs and condiments/sauces.
+        // First time: add everything except spices/herbs, condiments/sauces
+        // and water. After that the recent plans decide, as below.
         added = category != 'spices_and_herbs' &&
-            category != 'condiments_and_sauces';
+            category != 'condiments_and_sauces' &&
+            !isWater(name, ingData);
       } else {
         // Majority of the last 5 plans; ties favour adding.
         final addCount = recentAdded.where((s) => s.contains(id)).length;
@@ -246,7 +251,8 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
       row.cur.forEach((k, v) {
         if (v != null && v > 0) q[k] = v;
       });
-      pending.add((row, q));
+      // In g and ml, so it adds up with what is already on the list.
+      pending.add((row, UnitsCache.instance.inSmallUnits(q)));
     }
     final existing = await Future.wait([
       for (final p in pending)

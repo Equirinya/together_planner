@@ -47,8 +47,15 @@ class _MoneyPageState extends State<MoneyPage> {
 
   /// Everything added up to here added up to zero for everyone, so only the
   /// entries after it are loaded. Null until the group has settled once.
-  DateTime? _settledAt;
+  Timestamp? _settledAt;
   bool _groupLoaded = false;
+
+  /// The checkpoint [_entries] were loaded after. It trails [_settledAt] for a
+  /// moment whenever the checkpoint moves, and everything that combines the
+  /// entries with the settled past goes by this one, so the two never overlap
+  /// or leave a gap.
+  Timestamp? _entriesFrom;
+  bool _savingCheckpoint = false;
 
   /// The settled past, loaded only when somebody asks to see it.
   List<MoneyEntry>? _settledEntries;
@@ -95,7 +102,6 @@ class _MoneyPageState extends State<MoneyPage> {
       if (!_groupLoaded || settledAt != _settledAt) {
         _groupLoaded = true;
         _settledAt = settledAt;
-        _settledEntries = null;
         _listenToEntries();
       }
     }, onError: (Object e) => debugPrint('money group: $e'));
@@ -127,9 +133,12 @@ class _MoneyPageState extends State<MoneyPage> {
 
   void _listenToEntries() {
     _entriesSub?.cancel();
-    _entriesSub = _repo.watchEntries(settledAt: _settledAt).listen((snap) {
+    final from = _settledAt;
+    _entriesSub = _repo.watchEntries(settledAt: from).listen((snap) {
       if (!mounted) return;
       setState(() {
+        if (from != _entriesFrom) _settledEntries = null;
+        _entriesFrom = from;
         _entries = snap.entries;
         _entriesFromCache = snap.fromCache;
         _entriesReady = true;
@@ -145,8 +154,13 @@ class _MoneyPageState extends State<MoneyPage> {
   /// a few minutes old (the rules insist on that too): an entry saved at the
   /// same moment on another phone must already be in the list, or it would end
   /// up behind the checkpoint without being counted.
+  ///
+  /// This is only the cheap first look. The repository reads everything again
+  /// in a transaction before it writes, so a change that lands meanwhile on
+  /// another phone cannot slip under the checkpoint.
   void _maybeSaveCheckpoint() {
     if (!_entriesReady || !_membersReady || _entriesFromCache || _entries.isEmpty) return;
+    if (_entriesFrom != _settledAt || _savingCheckpoint) return;
     final ctx = _ctx;
     if (!ctx.ledger.isSettled || ctx.ledger.invalid.isNotEmpty) return;
     DateTime? newest;
@@ -156,16 +170,24 @@ class _MoneyPageState extends State<MoneyPage> {
       if (newest == null || created.isAfter(newest)) newest = created;
     }
     if (newest == null || DateTime.now().difference(newest) < const Duration(minutes: 10)) return;
-    _repo.saveSettledCheckpoint(newest).catchError((Object e) => debugPrint('money checkpoint: $e'));
+    _savingCheckpoint = true;
+    _repo
+        .moveCheckpointIfSettled(
+          from: _entriesFrom,
+          entryIds: [for (final entry in _entries) entry.id],
+          personIds: [for (final person in _people) person.id],
+        )
+        .catchError((Object e) => debugPrint('money checkpoint: $e'))
+        .whenComplete(() => _savingCheckpoint = false);
   }
 
   Future<void> _showSettledEntries() async {
-    final settledAt = _settledAt;
+    final settledAt = _entriesFrom;
     if (settledAt == null || _loadingSettled) return;
     setState(() => _loadingSettled = true);
     try {
       final entries = await _repo.loadSettledEntries(settledAt);
-      if (mounted && settledAt == _settledAt) setState(() => _settledEntries = entries);
+      if (mounted && settledAt == _entriesFrom) setState(() => _settledEntries = entries);
     } catch (e) {
       debugPrint('money settled entries: $e');
     } finally {
@@ -205,7 +227,7 @@ class _MoneyPageState extends State<MoneyPage> {
       entries: _entries,
       ledger: buildLedger(_entries, directory.resolve),
       isAdmin: _isAdmin,
-      settledAt: _settledAt,
+      settledAt: _entriesFrom,
     );
   }
 
@@ -407,7 +429,7 @@ class _MoneyPageState extends State<MoneyPage> {
   // ── activity ──────────────────────────────────────────────────────────────
 
   List<Widget> _activity(MoneyContext ctx) {
-    final settledAt = _settledAt;
+    final settledAt = ctx.settledAt;
     if (ctx.entries.isEmpty && settledAt == null) {
       return const [
         Padding(
@@ -464,7 +486,7 @@ class _MoneyPageState extends State<MoneyPage> {
             Icon(Icons.check_circle_outline, size: 18, color: scheme.outline),
             const SizedBox(width: 8),
             Text(
-              'All settled up · ${moneyDateLabel(settledAt)}',
+              'All settled up · ${moneyDateLabel(settledAt.toDate())}',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: scheme.outline),
             ),
           ],

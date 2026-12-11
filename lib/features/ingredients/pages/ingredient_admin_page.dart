@@ -346,7 +346,8 @@ class _IngredientEditPageState extends State<IngredientEditPage> {
   @override
   Widget build(BuildContext context) {
     final lang = LanguageService.instance.code.value;
-    final units = UnitsCache.instance.all;
+    final picker = UnitsCache.instance.forPicker(lang);
+    final units = [...picker.common, ...picker.other];
     return Scaffold(
       appBar: AppBar(
         title: const Text('Edit ingredient'),

@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/models/money_person.dart';
 import 'package:couple_planner/features/money/models/split_mode.dart';
+import 'package:couple_planner/features/money/services/balance_engine.dart';
 import 'package:couple_planner/core/firebase.dart';
 
 /// Firestore access for one group's money feature. Everything that knows about
@@ -34,9 +35,13 @@ class MoneyRepository {
   /// The entries added after [settledAt] (all of them when null). Everything
   /// before a settled checkpoint adds up to zero for everyone, so balances
   /// never need it. `fromCache` says whether the server has confirmed the list.
-  Stream<({List<MoneyEntry> entries, bool fromCache})> watchEntries({DateTime? settledAt}) {
+  ///
+  /// The checkpoint stays a [Timestamp] all the way from the group doc into
+  /// the query: a DateTime on the web only keeps milliseconds, and a
+  /// checkpoint rounded down would let the last settled entry count again.
+  Stream<({List<MoneyEntry> entries, bool fromCache})> watchEntries({Timestamp? settledAt}) {
     var query = entriesRef.orderBy('createdAt', descending: true);
-    if (settledAt != null) query = query.endBefore([Timestamp.fromDate(settledAt)]);
+    if (settledAt != null) query = query.endBefore([settledAt]);
     return query.snapshots().map((snap) => (
           entries: sortMoneyEntriesForDisplay(snap.docs.map(entryFromDoc).toList()),
           fromCache: snap.metadata.isFromCache,
@@ -44,10 +49,12 @@ class MoneyRepository {
   }
 
   /// The entries up to and including a settled checkpoint, for the history.
-  Future<List<MoneyEntry>> loadSettledEntries(DateTime settledAt) async {
+  /// Together with [watchEntries] for the same checkpoint this is every entry
+  /// exactly once.
+  Future<List<MoneyEntry>> loadSettledEntries(Timestamp settledAt) async {
     final snap = await entriesRef
         .orderBy('createdAt', descending: true)
-        .startAt([Timestamp.fromDate(settledAt)])
+        .startAt([settledAt])
         .get();
     return sortMoneyEntriesForDisplay(snap.docs.map(entryFromDoc).toList());
   }
@@ -101,7 +108,6 @@ class MoneyRepository {
     String? note,
     String? imagePath,
     MoneyEntry? previous,
-    DateTime? settledAt,
   }) async {
     final data = <String, dynamic>{
       'type': MoneyEntryType.expense.key,
@@ -154,23 +160,63 @@ class MoneyRepository {
       }
       final batch = _db.batch();
       batch.update(entriesRef.doc(entryId), data);
-      if (previous != null && _isBefore(previous, settledAt)) {
-        batch.update(groupRef, {moneySettledAtField: null});
-      }
+      if (await _insideSettledPast(entryId)) batch.update(groupRef, {moneySettledAtField: null});
       await batch.commit();
     }
   }
 
-  /// Whether [entry] lies inside the settled past. Changing such an entry
-  /// changes old balances, so the checkpoint has to go.
-  static bool _isBefore(MoneyEntry entry, DateTime? settledAt) {
-    final created = entry.createdAt;
-    return settledAt != null && created != null && !created.isAfter(settledAt);
+  /// Whether the entry lies inside the settled past, so changing or deleting
+  /// it changes old balances and the checkpoint has to go with it.
+  ///
+  /// Asks the group doc as it is now, not the checkpoint the page was opened
+  /// with: it may have moved up since. The security rules check the same
+  /// thing and refuse the write if it is still wrong.
+  Future<bool> _insideSettledPast(String entryId) async {
+    final settledAt = settledAtOf((await groupRef.get()).data());
+    if (settledAt == null) return false;
+    final created = (await entriesRef.doc(entryId).get()).data()?['createdAt'];
+    // Without a server time yet the entry is brand new, so after any checkpoint.
+    return created is Timestamp && created.compareTo(settledAt) <= 0;
   }
 
-  /// Marks everything added up to [at] as settled.
-  Future<void> saveSettledCheckpoint(DateTime at) =>
-      groupRef.update({moneySettledAtField: Timestamp.fromDate(at)});
+  /// Moves the settled checkpoint up to the newest of [entryIds], the entries
+  /// loaded after [from], if they still leave everyone at zero.
+  ///
+  /// Everything is read again inside one transaction, which Firestore retries
+  /// if any of it changes before the write: an entry edited or deleted, a
+  /// placeholder claimed or released, or the checkpoint moved by someone
+  /// else. So the checkpoint only ever covers a past that really adds up to
+  /// zero. Entries added meanwhile are newer and stay outside it.
+  Future<void> moveCheckpointIfSettled({
+    required Timestamp? from,
+    required List<String> entryIds,
+    required List<String> personIds,
+  }) =>
+      _db.runTransaction((tx) async {
+        final group = await tx.get(groupRef);
+        if (settledAtOf(group.data()) != from) return;
+        final people = await Future.wait(personIds.map((id) => tx.get(peopleRef.doc(id))));
+        final docs = await Future.wait(entryIds.map((id) => tx.get(entriesRef.doc(id))));
+        if (docs.isEmpty || docs.any((doc) => !doc.exists)) return;
+
+        final claims = <String, String>{
+          for (final person in people.where((doc) => doc.exists).map(personFromDoc))
+            if (person.claimedBy != null) person.id: person.claimedBy!,
+        };
+        final ledger = buildLedger(docs.map(entryFromDoc).toList(), (id) => claims[id] ?? id);
+        if (!ledger.isSettled || ledger.invalid.isNotEmpty) return;
+
+        Timestamp? newest;
+        for (final doc in docs) {
+          final created = doc.data()?['createdAt'];
+          if (created is! Timestamp) return;
+          if (newest == null || created.compareTo(newest) > 0) newest = created;
+        }
+        // The rules want it at least 5 minutes old; 10 leaves room for a
+        // phone clock that is a little off.
+        if (DateTime.now().difference(newest!.toDate()) < const Duration(minutes: 10)) return;
+        tx.update(groupRef, {moneySettledAtField: newest});
+      });
 
   /// Records a payment from one person to another. In the ledger this is just
   /// an entry where [from] put the money in and [to] consumed it, which is why
@@ -199,10 +245,10 @@ class MoneyRepository {
     });
   }
 
-  Future<void> deleteEntry(MoneyEntry entry, {DateTime? settledAt}) async {
+  Future<void> deleteEntry(MoneyEntry entry) async {
     final batch = _db.batch();
     batch.delete(entriesRef.doc(entry.id));
-    if (_isBefore(entry, settledAt)) batch.update(groupRef, {moneySettledAtField: null});
+    if (await _insideSettledPast(entry.id)) batch.update(groupRef, {moneySettledAtField: null});
     await batch.commit();
     final path = entry.imagePath;
     if (path != null && path.isNotEmpty) {
@@ -249,9 +295,6 @@ class MoneyRepository {
     return batch.commit();
   }
 
-  Future<void> deletePerson(String personId) =>
-      peopleRef.doc(personId).delete();
-
   /// Hides a member from money splitting, or brings them back. Stored on the
   /// group doc rather than the member doc, which is server-managed.
   Future<void> setMemberHidden(String memberUid, bool hidden) =>
@@ -276,7 +319,10 @@ class MoneyRepository {
   static const moneyHiddenMembersField = 'moneyHiddenMembers';
   static const moneySettledAtField = 'moneySettledAt';
 
-  static DateTime? settledAtOf(Map<String, dynamic>? group) => _date(group?[moneySettledAtField]);
+  static Timestamp? settledAtOf(Map<String, dynamic>? group) {
+    final value = group?[moneySettledAtField];
+    return value is Timestamp ? value : null;
+  }
 
   static Set<String> hiddenMembersOf(Map<String, dynamic>? group) {
     final value = group?[moneyHiddenMembersField];

@@ -828,8 +828,7 @@ class _ShoppingItem extends StatelessWidget {
             child: q == null
                 ? const SizedBox(width: 32, height: 32)
                 : Text(
-              '${fmtQty(q.qty)} '
-                  '${UnitsCache.instance.display(q.unitId, lang, q.qty)}',
+              UnitsCache.instance.format(q.qty, q.unitId, lang),
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -1027,8 +1026,7 @@ class _RecipeSourcesDialog extends StatelessWidget {
   }
 
   String _amountLabel(Map<String, num> q) => q.entries
-      .map((e) =>
-          '${fmtQty(e.value)} ${UnitsCache.instance.display(e.key, lang, e.value)}')
+      .map((e) => UnitsCache.instance.format(e.value, e.key, lang))
       .join(', ');
 
   Future<(List<_RecipeSource>, List<_ManualSource>)> _loadAll() async {

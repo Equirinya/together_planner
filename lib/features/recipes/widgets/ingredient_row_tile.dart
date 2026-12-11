@@ -33,15 +33,13 @@ class IngredientRowTile extends StatelessWidget {
   final VoidCallback? onDecrease;
   final String quantitySeparator;
 
-  static String _fmt(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toStringAsFixed(2);
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final toggleIcon = Icon(added ? Icons.remove_shopping_cart : Icons.add_shopping_cart);
     final quantityText = cur.entries
         .where((e) => e.value != null && e.value! > 0)
-        .map((e) => '${_fmt(e.value!)} ${UnitsCache.instance.display(e.key, lang, e.value!)}')
+        .map((e) => UnitsCache.instance.format(e.value!, e.key, lang))
         .join(quantitySeparator);
 
     return Dismissible(

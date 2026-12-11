@@ -47,7 +47,7 @@ class EntryDetailPage extends StatelessWidget {
     );
     if (confirmed != true) return;
     try {
-      await ctx.repo.deleteEntry(entry, settledAt: ctx.settledAt);
+      await ctx.repo.deleteEntry(entry);
       if (context.mounted) Navigator.of(context).pop();
     } catch (_) {
       if (!context.mounted) return;

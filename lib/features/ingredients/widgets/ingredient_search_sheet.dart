@@ -722,8 +722,7 @@ class _SuggestionTile extends StatelessWidget {
         if (qty == null && !isAdditive) return null;
         final effectiveQty = qty ?? 1;
         final qtyText =
-            '${isAdditive ? '+' : ''}${fmtQty(effectiveQty)} '
-            '${UnitsCache.instance.display(suggestion.unitId, lang, effectiveQty)}';
+            '${isAdditive ? '+' : ''}${UnitsCache.instance.format(effectiveQty, suggestion.unitId, lang)}';
         final textWidget = Text(qtyText, style: Theme.of(context).textTheme.bodyMedium);
         if (!isAdditive) return textWidget;
         return Container(

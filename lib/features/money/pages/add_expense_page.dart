@@ -490,7 +490,6 @@ class _AddExpensePageState extends State<AddExpensePage> {
         note: _noteCtrl.text,
         imagePath: imagePath,
         previous: widget.entry,
-        settledAt: ctx.settledAt,
       );
       if (mounted) Navigator.of(context).pop();
     } catch (e) {

@@ -1,0 +1,482 @@
+[
+ {
+  "id": "uwUgwnCr4EHiQsvhJ2Qd",
+  "name": {
+   "en": {
+    "singular": "bar",
+    "plural": "bars"
+   },
+   "de": {
+    "singular": "Tafel",
+    "plural": "Tafeln"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "bars",
+    "bar"
+   ],
+   "de": [
+    "tafel",
+    "tafeln",
+    "tf."
+   ]
+  }
+ },
+ {
+  "id": "NjL00WVjcszBxF5RvYVO",
+  "name": {
+   "en": {
+    "singular": "btl",
+    "plural": "btls"
+   },
+   "de": {
+    "singular": "Fl.",
+    "plural": "Fl."
+   }
+  },
+  "synonyms": {
+   "en": [
+    "bottle",
+    "bottles"
+   ],
+   "de": [
+    "flasche",
+    "flaschen"
+   ]
+  }
+ },
+ {
+  "id": "cLUGQgR6jGhCuQiD8Vye",
+  "name": {
+   "en": {
+    "singular": "bunch",
+    "plural": "bunches"
+   },
+   "de": {
+    "singular": "Bd.",
+    "plural": "Bde."
+   }
+  },
+  "synonyms": {
+   "en": [
+    "bunch",
+    "bunches",
+    "bundle",
+    "bundles",
+    "bch"
+   ],
+   "de": [
+    "bund",
+    "bünde",
+    "bunde",
+    "bd.",
+    "bde"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "LUUZNJpmiz6MSoKU1bXF",
+  "name": {
+   "en": {
+    "singular": "can",
+    "plural": "cans"
+   },
+   "de": {
+    "singular": "Dose",
+    "plural": "Dosen"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "tin",
+    "tins"
+   ],
+   "de": [
+    "dos.",
+    "büchse",
+    "büchsen",
+    "dose",
+    "dosen"
+   ]
+  }
+ },
+ {
+  "id": "CDubrdeoBUD8m67cpN7H",
+  "name": {
+   "en": {
+    "singular": "clove",
+    "plural": "cloves"
+   },
+   "de": {
+    "singular": "Zehe",
+    "plural": "Zehen"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "cloves of garlic",
+    "garlic clove",
+    "clove"
+   ],
+   "de": [
+    "knoblauchzehe",
+    "knoblauchzehen",
+    "zehe",
+    "zehen"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "48vLKX0unxx9kDc1JVKE",
+  "name": {
+   "en": {
+    "singular": "g",
+    "plural": "g"
+   },
+   "de": {
+    "singular": "g",
+    "plural": "g"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "gram",
+    "grams",
+    "gramme",
+    "grammes"
+   ],
+   "de": [
+    "gramm",
+    "g"
+   ]
+  }
+ },
+ {
+  "id": "VNd7bNIkkFNR6cKB8cKU",
+  "name": {
+   "en": {
+    "singular": "jar",
+    "plural": "jars"
+   },
+   "de": {
+    "singular": "Glas",
+    "plural": "Gläser"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "glass",
+    "glasses"
+   ],
+   "de": [
+    "gläser",
+    "gl.",
+    "glas"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "MlvUrzGTbVUImY1KgkRO",
+  "name": {
+   "en": {
+    "singular": "ml",
+    "plural": "ml"
+   },
+   "de": {
+    "singular": "ml",
+    "plural": "ml"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "milliliter",
+    "milliliters",
+    "millilitre",
+    "millilitres"
+   ],
+   "de": [
+    "milliliter",
+    "ml"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "QDXQ6Du2gQgEOoRIRsqJ",
+  "name": {
+   "en": {
+    "singular": "pc",
+    "plural": "pcs"
+   },
+   "de": {
+    "singular": "Stk",
+    "plural": "Stk"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "piece",
+    "pieces",
+    "each",
+    "count"
+   ],
+   "de": [
+    "stück",
+    "stuck",
+    "stk.",
+    "stücke",
+    "stk"
+   ]
+  }
+ },
+ {
+  "id": "BjQiMZ1sdJTSa5xcn4fV",
+  "name": {
+   "en": {
+    "singular": "pinch",
+    "plural": "pinches"
+   },
+   "de": {
+    "singular": "Prise",
+    "plural": "Prisen"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "pinch",
+    "pinches"
+   ],
+   "de": [
+    "prise",
+    "prisen",
+    "messerspitze",
+    "msp"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "rYgyebvoXkP7fL0Br0LP",
+  "name": {
+   "en": {
+    "singular": "pinch",
+    "plural": "pinches"
+   },
+   "de": {
+    "singular": "Prise",
+    "plural": "Prisen"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "pinch",
+    "pinches"
+   ],
+   "de": [
+    "prise",
+    "prisen"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "zkaom2M8YuSObWOn2dEO",
+  "name": {
+   "en": {
+    "singular": "pkg",
+    "plural": "pkgs"
+   },
+   "de": {
+    "singular": "Pkg",
+    "plural": "Pkg"
+   }
+  },
+  "defaultIncrement": 1,
+  "synonyms": {
+   "en": [
+    "package",
+    "packages",
+    "pack",
+    "packs",
+    "packet",
+    "packets",
+    "pkt"
+   ],
+   "de": [
+    "packung",
+    "packungen",
+    "packg",
+    "pkt",
+    "paket",
+    "pck",
+    "päckchen",
+    "pck.",
+    "pkg",
+    "pock",
+    "päckl"
+   ]
+  }
+ },
+ {
+  "id": "IvoBshtwqn1mIJuCXv0Z",
+  "name": {
+   "en": {
+    "singular": "sprig",
+    "plural": "sprigs"
+   },
+   "de": {
+    "singular": "Zweig",
+    "plural": "Zweige"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "sprig",
+    "sprigs"
+   ],
+   "de": [
+    "zweig",
+    "zweige",
+    "stängel",
+    "staengel",
+    "zweigelein"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "qgHeQYGOCarLDhxdsurU",
+  "name": {
+   "en": {
+    "singular": "sprig",
+    "plural": "sprigs"
+   },
+   "de": {
+    "singular": "Zweig",
+    "plural": "Zweige"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "sprigs"
+   ],
+   "de": [
+    "zweige",
+    "zweig",
+    "stängel",
+    "stengel",
+    "ästchen"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "xo3SlktwGKLXMTkVPCvt",
+  "name": {
+   "en": {
+    "singular": "stalk",
+    "plural": "stalks"
+   },
+   "de": {
+    "singular": "Stange",
+    "plural": "Stangen"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "stick",
+    "sticks",
+    "stalk",
+    "stalks"
+   ],
+   "de": [
+    "stange",
+    "stangen"
+   ]
+  },
+  "defaultIncrement": 1
+ },
+ {
+  "id": "80h04p9j2XiJbtOabiUJ",
+  "name": {
+   "en": {
+    "singular": "tbsp",
+    "plural": "tbsp"
+   },
+   "de": {
+    "singular": "EL",
+    "plural": "EL"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "tablespoon",
+    "tablespoons",
+    "tbsp."
+   ],
+   "de": [
+    "esslöffel",
+    "essloeffel",
+    "el",
+    "tbsp"
+   ]
+  },
+  "defaultIncrement": 0.25
+ },
+ {
+  "id": "aRPd9rqznKWFTxHBGqUK",
+  "name": {
+   "en": {
+    "singular": "tbsp",
+    "plural": "tbsp"
+   },
+   "de": {
+    "singular": "EL",
+    "plural": "EL"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "tablespoon",
+    "tablespoons",
+    "tbsp."
+   ],
+   "de": [
+    "esslöffel",
+    "essloeffel",
+    "el.",
+    "tbsp"
+   ]
+  },
+  "defaultIncrement": 0.25
+ },
+ {
+  "id": "p6ooKeMDL7K516ejNJWg",
+  "name": {
+   "en": {
+    "singular": "tsp",
+    "plural": "tsp"
+   },
+   "de": {
+    "singular": "TL",
+    "plural": "TL"
+   }
+  },
+  "synonyms": {
+   "en": [
+    "teaspoon",
+    "teaspoons"
+   ],
+   "de": [
+    "teelöffel",
+    "teeloeffel",
+    "tl"
+   ]
+  },
+  "defaultIncrement": 0.25
+ }
+]
