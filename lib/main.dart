@@ -604,7 +604,9 @@ class _HomePageState extends State<HomePage> {
     }
     // Show the shimmering placeholder immediately so something appears on
     // screen the moment the link arrives, even before we know the doc id.
-    if (!_shareSkeletonShown) {
+    // Not while signed out: it would cover onboarding, and the share is
+    // replayed once a group has loaded.
+    if (!_shareSkeletonShown && auth.currentUser != null) {
       _shareSkeletonShown = true;
       Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => const RecipeDetailSkeleton(),
@@ -713,7 +715,9 @@ class _HomePageState extends State<HomePage> {
     if (!mounted) return;
     // Show the shimmering placeholder immediately so something appears on
     // screen the moment the image arrives, even before we know the doc id.
-    if (!_shareSkeletonShown) {
+    // Not while signed out: it would cover onboarding, and the share is
+    // replayed once a group has loaded.
+    if (!_shareSkeletonShown && auth.currentUser != null) {
       _shareSkeletonShown = true;
       Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => const RecipeDetailSkeleton(),

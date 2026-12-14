@@ -75,7 +75,10 @@ dependencies:
   sensors_plus: ^7.0.0
   app_links: ^6.4.0
   share_plus: ^13.1.0
-  receive_sharing_intent: 1.8.1
+  # Vendored 1.8.1 with fixes for shares that were dropped or crashed the app
+  # on launch; each change is marked "Patched" in packages/receive_sharing_intent.
+  receive_sharing_intent:
+    path: packages/receive_sharing_intent
   quick_actions: ^1.0.7
 
   # Siri / Shortcuts / Spotlight via Apple's App Intents framework. The plugin
