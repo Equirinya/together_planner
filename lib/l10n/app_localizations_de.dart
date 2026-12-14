@@ -2556,4 +2556,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get moneyByYou => 'dir';
+
+  @override
+  String get portionsTitle => 'Portionen anpassen';
+
+  @override
+  String get portionsHint =>
+      'Gib die Portionen ein oder die Menge einer Zutat. Alles andere passt sich an.';
 }

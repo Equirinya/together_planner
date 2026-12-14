@@ -29,6 +29,22 @@ bool isWater(String name, Map<String, dynamic>? ingredient) {
   return words.contains(english) || words.contains(name.trim().toLowerCase());
 }
 
+/// [quantity] one +/– tap up ([direction] 1) or down (-1), each amount in the
+/// unit it is shown in (see [UnitsCache.step]): 1,5 kg goes to 1,75 kg rather
+/// than to 1501 g, which still reads as 1,5 kg.
+Map<String, num?> stepQuantity(Map<String, num?> quantity, int direction) {
+  final out = <String, num?>{};
+  quantity.forEach((unitId, amount) {
+    if (amount == null) {
+      out[unitId] = null;
+      return;
+    }
+    final (next, id) = UnitsCache.instance.step(amount, unitId, direction);
+    out[id ?? unitId] = (out[id ?? unitId] ?? 0) + next;
+  });
+  return out;
+}
+
 class IngPreload {
   final String id;
   final String name;
@@ -81,9 +97,11 @@ class AddToShoppingListDialog extends StatefulWidget {
 
 class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
   bool saving = false;
-  late final int _initialServings =
-      widget.baseServings < 1 ? 1 : widget.baseServings.round();
-  late int servings = _initialServings;
+  late final double _initialServings =
+      widget.baseServings < 1 ? 1 : widget.baseServings.roundToDouble();
+  // A double: the portions sheet can set 2.5, or whatever count makes one
+  // ingredient come out at the amount typed there.
+  late double servings = _initialServings;
   final List<_IngRow> _rows = [];
 
   /// True once the selector's serving count has been written to the plan (by
@@ -110,7 +128,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
   @override
   void dispose() {
     if (!_servingsPersisted && servings != _initialServings) {
-      widget.planRef.update({'servings': servings}).ignore();
+      widget.planRef.update({'servings': servingsForStore(servings)}).ignore();
     }
     super.dispose();
   }
@@ -228,9 +246,27 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     return preload;
   }
 
+  Future<void> _openPortionsSheet() async {
+    final picked = await showModalBottomSheet<double>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => _PortionsSheet(
+        servings: servings,
+        baseServings: widget.baseServings,
+        rows: [for (final r in _rows) (name: r.name, base: r.base)],
+        lang: LanguageService.instance.code.value,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      servings = picked;
+      _rescale();
+    });
+  }
+
   void _rescale() {
     for (final row in _rows) {
-      row.cur = scaleQuantity(row.base, widget.baseServings, servings.toDouble());
+      row.cur = scaleQuantity(row.base, widget.baseServings, servings);
     }
   }
 
@@ -306,7 +342,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
     batch.update(widget.planRef, {
       'itemIds': itemIds,
       'quantities': quantities,
-      'servings': servings,
+      'servings': servingsForStore(servings),
     });
     await batch.commit();
     _servingsPersisted = true;
@@ -344,18 +380,28 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
                   ),
                 ),
                 IconButton(
-                  onPressed: servings > 1
-                      ? () => setState(() {
-                    servings--;
-                    _rescale();
-                  })
-                      : null,
+                  onPressed: prevServings(servings) == null
+                      ? null
+                      : () => setState(() {
+                            servings = prevServings(servings)!;
+                            _rescale();
+                          }),
                   icon: const Icon(Icons.remove),
                 ),
-                Text('$servings'),
+                // Pressing the count opens the portions sheet: type the
+                // portions, or one ingredient's amount and the rest follow.
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: _openPortionsSheet,
+                  onLongPress: _openPortionsSheet,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    child: Text(formatServings(servings)),
+                  ),
+                ),
                 IconButton(
                   onPressed: () => setState(() {
-                    servings++;
+                    servings = nextServings(servings);
                     _rescale();
                   }),
                   icon: const Icon(Icons.add),
@@ -383,16 +429,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
                   cur: row.cur,
                   lang: lang,
                   onToggle: () => setState(() => row.added = !row.added),
-                  onDecrease: () => setState(() {
-                    row.cur = row.cur.map(
-                      (k, v) => MapEntry(
-                        k,
-                        v == null
-                            ? null
-                            : (v - UnitsCache.instance.increment(k)).clamp(0.0, double.infinity),
-                      ),
-                    );
-                  }),
+                  onDecrease: () => setState(() => row.cur = stepQuantity(row.cur, -1)),
                   onIncrease: () => setState(() {
                     // Seed a quantity for a no-amount row from the
                     // ingredient's default unit, so + works on items
@@ -400,12 +437,7 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
                     if (!row.cur.values.any((v) => v != null && v > 0)) {
                       row.cur = {row.unit: UnitsCache.instance.increment(row.unit)};
                     } else {
-                      row.cur = row.cur.map(
-                        (k, v) => MapEntry(
-                          k,
-                          v == null ? null : v + UnitsCache.instance.increment(k),
-                        ),
-                      );
+                      row.cur = stepQuantity(row.cur, 1);
                     }
                   }),
                 );
@@ -438,6 +470,196 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The portions sheet: the portion count and every ingredient's amount as
+/// fields. Typing in any of them scales all the others with it, so "500 g
+/// pasta" sets the portions that make it 500 g. Pops the new portion count.
+class _PortionsSheet extends StatefulWidget {
+  const _PortionsSheet({
+    required this.servings,
+    required this.baseServings,
+    required this.rows,
+    required this.lang,
+  });
+
+  final double servings;
+  final double baseServings;
+  final List<({String name, Map<String, num?> base})> rows;
+  final String lang;
+
+  @override
+  State<_PortionsSheet> createState() => _PortionsSheetState();
+}
+
+/// One ingredient's field: its amount for [baseServings] in the stored unit,
+/// and the unit it is shown in, fixed while the sheet is open.
+class _AmountField {
+  _AmountField(this.name, this.baseAmount, this.unitId, this.toShown);
+  final String name;
+  final num baseAmount; // stored unit, at the recipe's base servings
+  final String unitId; // shown unit
+  final num toShown; // stored unit -> shown unit, e.g. 1000 for kg shown as g
+  final controller = TextEditingController();
+}
+
+class _PortionsSheetState extends State<_PortionsSheet> {
+  late double _servings = widget.servings;
+  final _portions = TextEditingController();
+  final _fields = <_AmountField>[];
+
+  double get _base => widget.baseServings <= 0 ? 1 : widget.baseServings;
+
+  @override
+  void initState() {
+    super.initState();
+    final units = UnitsCache.instance;
+    for (final row in widget.rows) {
+      final entry = row.base.entries.where((e) => e.value != null && e.value! > 0).firstOrNull;
+      if (entry == null) continue;
+      final (_, shownId) = units.shown(entry.value! * _servings / _base, entry.key);
+      final id = shownId ?? entry.key;
+      final toShown = units.inSmallUnits({entry.key: 1}).values.single /
+          units.inSmallUnits({id: 1}).values.single;
+      _fields.add(_AmountField(row.name, entry.value!, id, toShown));
+    }
+    _fill();
+  }
+
+  @override
+  void dispose() {
+    _portions.dispose();
+    for (final f in _fields) {
+      f.controller.dispose();
+    }
+    super.dispose();
+  }
+
+  String _number(num v) {
+    final r = (v * 100).round() / 100;
+    final text = r == r.roundToDouble() ? r.toInt().toString() : r.toString();
+    return widget.lang == 'en' ? text : text.replaceAll('.', ',');
+  }
+
+  num? _parse(String text) => num.tryParse(text.trim().replaceAll(',', '.'));
+
+  /// Writes the current count into every field except [typing], the one the
+  /// user is typing in.
+  void _fill({TextEditingController? typing}) {
+    if (typing != _portions) _portions.text = _number(_servings);
+    for (final f in _fields) {
+      if (f.controller == typing) continue;
+      f.controller.text = _number(f.baseAmount * _servings / _base * f.toShown);
+    }
+  }
+
+  void _portionsTyped(String text) {
+    final v = _parse(text);
+    if (v == null || v <= 0) return;
+    _servings = v.toDouble();
+    _fill(typing: _portions);
+  }
+
+  void _amountTyped(_AmountField f, String text) {
+    final v = _parse(text);
+    if (v == null || v <= 0) return;
+    _servings = v / f.toShown / f.baseAmount * _base;
+    _fill(typing: f.controller);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    InputDecoration box() => const InputDecoration(
+          isDense: true,
+          border: OutlineInputBorder(),
+        );
+    const keyboard = TextInputType.numberWithOptions(decimal: true);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+              child: Text(l10n.portionsTitle, style: theme.textTheme.titleMedium),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(l10n.portionsHint,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.people_outline),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(l10n.recipeServings, style: theme.textTheme.titleSmall)),
+                  SizedBox(
+                    width: 96,
+                    child: TextField(
+                      controller: _portions,
+                      autofocus: true,
+                      keyboardType: keyboard,
+                      textAlign: TextAlign.end,
+                      decoration: box(),
+                      onChanged: _portionsTyped,
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
+              ),
+            ),
+            const Divider(),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                children: [
+                  for (final f in _fields)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(f.name)),
+                          SizedBox(
+                            width: 96,
+                            child: TextField(
+                              controller: f.controller,
+                              keyboardType: keyboard,
+                              textAlign: TextAlign.end,
+                              decoration: box(),
+                              onChanged: (text) => _amountTyped(f, text),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 48,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Text(UnitsCache.instance.display(f.unitId, widget.lang, 2)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: FilledButton(
+                onPressed: () => Navigator.pop(context, (_servings * 100).round() / 100),
+                child: Text(l10n.commonDone),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

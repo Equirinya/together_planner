@@ -2503,4 +2503,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moneyByYou => 'you';
+
+  @override
+  String get portionsTitle => 'Adjust portions';
+
+  @override
+  String get portionsHint =>
+      'Type the portions, or the amount of one ingredient. Everything else scales with it.';
 }

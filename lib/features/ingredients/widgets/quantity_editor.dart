@@ -24,8 +24,8 @@ class QuantityEditor extends StatefulWidget {
   final String initialUnitId;
   final num initialQty;
   final String lang;
-  // Called immediately on every action so changes survive even if the sheet is
-  // dismissed via the keyboard close gesture.
+  // Called on every change so it survives even if the sheet is dismissed via
+  // the keyboard close gesture. Never called when nothing was changed.
   final Future<void> Function(String unitId, num? qty) onChanged;
 
   @override
@@ -35,6 +35,7 @@ class QuantityEditor extends StatefulWidget {
 class _QuantityEditorState extends State<QuantityEditor> {
   late final TextEditingController _ctrl;
   late String _unitId;
+  bool _changed = false;
 
   StreamSubscription<bool>? _kbSub;
   bool _keyboardWasVisible = false;
@@ -44,8 +45,11 @@ class _QuantityEditorState extends State<QuantityEditor> {
   @override
   void initState() {
     super.initState();
-    _unitId = widget.initialUnitId;
-    final text = fmtQty(widget.initialQty);
+    // Opens on the amount and unit the list shows: 4 kg, not the 4002 g
+    // that is stored.
+    final (qty, unitId) = UnitsCache.instance.shown(widget.initialQty, widget.initialUnitId);
+    _unitId = unitId ?? widget.initialUnitId;
+    final text = fmtQty(qty);
     _ctrl = TextEditingController(text: text)
       ..selection = TextSelection(baseOffset: 0, extentOffset: text.length);
 
@@ -70,13 +74,20 @@ class _QuantityEditorState extends State<QuantityEditor> {
     super.dispose();
   }
 
-  void _bump(num delta) {
-    final next = (_qty + delta).clamp(0, 1 << 31);
-    setState(() => _ctrl.text = fmtQty(next));
+  void _bump(int direction) {
+    // The same steps as everywhere else: 950 g + 1 step is 1 kg.
+    final (next, unitId) = UnitsCache.instance.step(_qty, _unitId, direction);
+    setState(() {
+      _ctrl.text = fmtQty(next);
+      _unitId = unitId ?? _unitId;
+      _changed = true;
+    });
     _push();
   }
 
-  void _push() => widget.onChanged(_unitId, _qty == 0 ? null : _qty);
+  void _push() {
+    if (_changed) widget.onChanged(_unitId, _qty == 0 ? null : _qty);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +114,7 @@ class _QuantityEditorState extends State<QuantityEditor> {
               ],
               decoration:
               const InputDecoration(border: OutlineInputBorder()),
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => setState(() => _changed = true),
               onSubmitted: (_) {
                 _push();
                 Navigator.of(context).maybePop();
@@ -122,7 +133,10 @@ class _QuantityEditorState extends State<QuantityEditor> {
             ],
             onChanged: (v) {
               if (v == null) return;
-              setState(() => _unitId = v);
+              setState(() {
+                _unitId = v;
+                _changed = true;
+              });
               _push();
             },
           ),

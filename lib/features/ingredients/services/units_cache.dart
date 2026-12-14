@@ -97,15 +97,14 @@ class UnitsCache {
     return null;
   }
 
-  /// An amount with its unit as people read it: "1,2 kg" for 1200 g. Grams and
-  /// millilitres from 1000 up show as kg and l, and kg and l under 1 as g and
-  /// ml. Grams and millilitres from 10 up are whole numbers, everything else
-  /// has at most two decimals, with a decimal comma except in English.
-  String format(num qty, String? unitId, String lang) {
+  /// [qty] of [unitId] in the unit it is shown in, rounded as it is shown:
+  /// 1200 g as (1.2, kg), 0.5 kg as (500, g). Grams and millilitres from 1000
+  /// up become kg and l, kg and l under 1 become g and ml; grams and
+  /// millilitres from 10 up are whole numbers, everything else has at most two
+  /// decimals. Editors start from this, so they open on what the list shows.
+  (num, String?) shown(num qty, String? unitId) {
     num amount = qty;
     var id = unitId;
-    var label = '';
-    num round2(num v) => (v * 100).round() / 100;
     for (final (smallWord, bigWord) in _metric) {
       final small = matchWord(smallWord);
       if (small == null) continue;
@@ -116,17 +115,63 @@ class UnitsCache {
       }
       if (id != small.id) continue;
       // Rounded first, so 999.999 g counts as the 1 kg it is shown as.
-      amount = amount >= 10 ? amount.round() : round2(amount);
-      if (amount >= 1000) {
-        amount = round2(amount / 1000);
-        id = big?.id;
-        label = big?.display(lang, amount) ?? bigWord;
+      amount = amount >= 10 ? amount.round() : _round2(amount);
+      if (amount >= 1000 && big != null) {
+        amount = amount / 1000;
+        id = big.id;
       }
     }
-    amount = round2(amount);
+    return (_round2(amount), id);
+  }
+
+  static num _round2(num v) => (v * 100).round() / 100;
+
+  /// [qty] of [unitId] one +/– tap up ([direction] 1) or down (-1), returned
+  /// as [shown] returns it. Grams and millilitres step on round numbers that
+  /// grow with the amount (37 g goes to 40 g or 35 g), kg and l by a quarter;
+  /// 950 g goes up to 1 kg and 1 kg down to 750 g. Other units step by their
+  /// own increment. Never below zero.
+  (num, String?) step(num qty, String? unitId, int direction) {
+    final (amount, id) = shown(qty, unitId);
+    // Going down, the step of the range just below, so up and down retrace
+    // each other: 200 g goes up to 225 g but down to 190 g.
+    final a = direction < 0 ? amount - 0.001 : amount;
+    num? size;
+    for (final (smallWord, bigWord) in _metric) {
+      if (id == null) break;
+      if (id == matchWord(smallWord)?.id) {
+        size = a < 10 ? 1 : a < 50 ? 5 : a < 200 ? 10 : a < 500 ? 25 : 50;
+      } else if (id == matchWord(bigWord)?.id) {
+        size = a < 5 ? 0.25 : 0.5;
+      }
+    }
+    final num next;
+    if (size == null) {
+      next = amount + direction * increment(id);
+    } else {
+      // Onto the next round number, not just one step further: 37 g + 5 is 40 g.
+      next = direction > 0
+          ? ((amount / size).floor() + 1) * size
+          : ((amount / size).ceil() - 1) * size;
+    }
+    return shown(next < 0 ? 0 : next, id);
+  }
+
+  /// An amount with its unit as people read it: "1,2 kg" for 1200 g (see
+  /// [shown]), with a decimal comma except in English.
+  String format(num qty, String? unitId, String lang) {
+    var (amount, id) = shown(qty, unitId);
+    String? label;
+    // Without a stored kg or l unit, big amounts still read as kg or l.
+    for (final (smallWord, bigWord) in _metric) {
+      if (amount >= 1000 && id != null && id == matchWord(smallWord)?.id) {
+        amount = _round2(amount / 1000);
+        label = bigWord;
+      }
+    }
     var number = amount == amount.roundToDouble() ? amount.toInt().toString() : amount.toString();
     if (lang != 'en') number = number.replaceAll('.', ',');
-    return '$number ${label.isNotEmpty ? label : display(id, lang, amount)}';
+    return '$number ${label ?? display(id, lang, amount)}';
   }
 
   /// [quantity] with kg and l turned into g and ml, so amounts from different
@@ -140,7 +185,8 @@ class UnitsCache {
         final small = matchWord(smallWord);
         if (small != null && id == matchWord(bigWord)?.id) {
           id = small.id;
-          value *= 1000;
+          // Rounded to a thousandth, so 1.15 kg is 1150 g and not 1150.0000000000002.
+          value = (value * 1000000).round() / 1000;
         }
       }
       out[id] = (out[id] ?? 0) + value;

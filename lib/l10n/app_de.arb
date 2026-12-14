@@ -710,5 +710,7 @@
   "authPasswordsDontMatch": "Die Passwörter stimmen nicht überein.",
   "shoppingNewTag": "neu",
   "sharedCopyingTo": "Kopieren nach: {group}",
-  "moneyByYou": "dir"
+  "moneyByYou": "dir",
+  "portionsTitle": "Portionen anpassen",
+  "portionsHint": "Gib die Portionen ein oder die Menge einer Zutat. Alles andere passt sich an."
 }

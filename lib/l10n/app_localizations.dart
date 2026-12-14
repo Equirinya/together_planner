@@ -4363,6 +4363,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'you'**
   String get moneyByYou;
+
+  /// No description provided for @portionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust portions'**
+  String get portionsTitle;
+
+  /// No description provided for @portionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the portions, or the amount of one ingredient. Everything else scales with it.'**
+  String get portionsHint;
 }
 
 class _AppLocalizationsDelegate

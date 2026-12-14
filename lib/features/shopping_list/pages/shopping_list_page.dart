@@ -392,9 +392,13 @@ class _ShoppingListPageState extends State<ShoppingListPage>
   /// it back down debits them again. Changing the unit moves the whole amount
   /// over, since a delta across units would be meaningless.
   Future<void> _updateQuantity(
-      Map<String, dynamic> item, String unitId, num? qty) {
+      Map<String, dynamic> item, String editedUnitId, num? qty) {
     final before = readQuantity(item['quantity']);
-    final after = qty == null || qty <= 0 ? null : qty;
+    // kg and l are stored as g and ml, like everything else on the list, so
+    // 4 kg typed over 4002 g is a change of -2 g and not a switch of unit.
+    final small = UnitsCache.instance.inSmallUnits({editedUnitId: qty ?? 0}).entries.single;
+    final unitId = small.key;
+    final after = qty == null || qty <= 0 ? null : small.value;
 
     final Map<String, dynamic> attribution;
     if (before?.unitId == unitId) {
@@ -409,7 +413,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
     }
 
     return _listRef.doc(item['id'] as String).update({
-      'quantity': qty == null ? null : {unitId: qty.toDouble()},
+      'quantity': after == null ? null : {unitId: after.toDouble()},
       ...attribution,
     });
   }
