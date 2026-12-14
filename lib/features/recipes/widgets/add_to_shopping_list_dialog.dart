@@ -12,6 +12,8 @@ import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/ingredients/services/units_cache.dart' show UnitsCache;
 import 'package:couple_planner/features/ingredients/models/categories.dart' show categoryRank;
 import 'package:couple_planner/features/recipes/widgets/ingredient_row_tile.dart';
+import 'package:couple_planner/features/ingredients/widgets/quantity_editor.dart'
+    show decimalInputFormatter, parseDecimal;
 import 'package:couple_planner/core/firebase.dart';
 import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
 
@@ -550,7 +552,7 @@ class _PortionsSheetState extends State<_PortionsSheet> {
     return widget.lang == 'en' ? text : text.replaceAll('.', ',');
   }
 
-  num? _parse(String text) => num.tryParse(text.trim().replaceAll(',', '.'));
+
 
   /// Writes the current count into every field except [typing], the one the
   /// user is typing in.
@@ -563,14 +565,14 @@ class _PortionsSheetState extends State<_PortionsSheet> {
   }
 
   void _portionsTyped(String text) {
-    final v = _parse(text);
+    final v = parseDecimal(text);
     if (v == null || v <= 0) return;
     _servings = v.toDouble();
     _fill(typing: _portions);
   }
 
   void _amountTyped(_AmountField f, String text) {
-    final v = _parse(text);
+    final v = parseDecimal(text);
     if (v == null || v <= 0) return;
     _servings = v / f.toShown / f.baseAmount * _base;
     _fill(typing: f.controller);
@@ -615,6 +617,7 @@ class _PortionsSheetState extends State<_PortionsSheet> {
                       keyboardType: keyboard,
                       textAlign: TextAlign.end,
                       decoration: box(),
+                      inputFormatters: [decimalInputFormatter],
                       onChanged: _portionsTyped,
                     ),
                   ),
@@ -641,6 +644,7 @@ class _PortionsSheetState extends State<_PortionsSheet> {
                               keyboardType: keyboard,
                               textAlign: TextAlign.end,
                               decoration: box(),
+                              inputFormatters: [decimalInputFormatter],
                               onChanged: (text) => _amountTyped(f, text),
                             ),
                           ),

@@ -26,14 +26,14 @@ void main() {
   tearDown(UnitsCache.instance.dispose);
 
   Future<List<(String, num?)>> open(WidgetTester tester,
-      {Future<void> Function()? edit, bool close = true}) async {
+      {Future<void> Function()? edit, bool close = true, num qty = 4002, String lang = 'en'}) async {
     final saved = <(String, num?)>[];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: QuantityEditor(
           initialUnitId: 'g',
-          initialQty: 4002,
-          lang: 'en',
+          initialQty: qty,
+          lang: lang,
           onChanged: (unitId, qty) async => saved.add((unitId, qty)),
         ),
       ),
@@ -64,5 +64,39 @@ void main() {
       await tester.pump();
     });
     expect(saved.last, ('kg', 4.25));
+  });
+
+  testWidgets('shows a decimal comma in German and a point in English', (tester) async {
+    await open(tester, qty: 1250, lang: 'de', close: false);
+    expect(find.text('1,25'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, qty: 1250, close: false);
+    expect(find.text('1.25'), findsOneWidget);
+  });
+
+  testWidgets('reads a typed comma and steps on in comma form', (tester) async {
+    final saved = await open(tester, qty: 1000, lang: 'de', edit: () async {
+      await tester.enterText(find.byType(TextField), '1,5');
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pump();
+      expect(find.text('1,75'), findsOneWidget);
+    });
+    expect(saved.last, ('kg', 1.75));
+  });
+
+  test('a number reads with a comma or a point, but only one of them', () {
+    expect(parseDecimal('1,5'), 1.5);
+    expect(parseDecimal('1.5'), 1.5);
+    expect(parseDecimal('250'), 250);
+    expect(parseDecimal(''), isNull);
+
+    TextEditingValue type(String before, String after) => decimalInputFormatter.formatEditUpdate(
+        TextEditingValue(text: before), TextEditingValue(text: after));
+    expect(type('1', '1,').text, '1,');
+    expect(type('1', '1.').text, '1.');
+    expect(type('1,2', '1,2,').text, '1,2'); // a second comma is not taken
+    expect(type('1,2', '1,2.').text, '1,2'); // nor a point after a comma
+    expect(type('1.25', '1.250,').text, '1.25');
+    expect(type('1', '1a').text, '1');
   });
 }

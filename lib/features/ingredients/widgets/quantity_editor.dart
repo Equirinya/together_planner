@@ -12,6 +12,18 @@ import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 // Quantity editor (bottom sheet, floats above the number keyboard)
 // =============================================================================
 
+/// Lets a number field hold digits with at most one decimal separator,
+/// either a comma or a point. A second one ("1.250,5", "1,2,3") is not
+/// accepted as typed, so the number is never ambiguous. Read it with
+/// [parseDecimal].
+final decimalInputFormatter = TextInputFormatter.withFunction(
+  (oldValue, newValue) => RegExp(r'^\d*[.,]?\d*$').hasMatch(newValue.text) ? newValue : oldValue,
+);
+
+/// A number typed with a comma or a point as the decimal separator; null
+/// when there is no number.
+num? parseDecimal(String text) => num.tryParse(text.trim().replaceAll(',', '.'));
+
 class QuantityEditor extends StatefulWidget {
   const QuantityEditor({
     super.key,
@@ -40,7 +52,11 @@ class _QuantityEditorState extends State<QuantityEditor> {
   StreamSubscription<bool>? _kbSub;
   bool _keyboardWasVisible = false;
 
-  num get _qty => num.tryParse(_ctrl.text.replaceAll(',', '.')) ?? 0;
+  // Typed with a comma or a point, whichever the keyboard offers.
+  num get _qty => parseDecimal(_ctrl.text) ?? 0;
+
+  /// [q] with a decimal comma except in English, like amounts everywhere else.
+  String _text(num q) => widget.lang == 'en' ? fmtQty(q) : fmtQty(q).replaceAll('.', ',');
 
   @override
   void initState() {
@@ -49,7 +65,7 @@ class _QuantityEditorState extends State<QuantityEditor> {
     // that is stored.
     final (qty, unitId) = UnitsCache.instance.shown(widget.initialQty, widget.initialUnitId);
     _unitId = unitId ?? widget.initialUnitId;
-    final text = fmtQty(qty);
+    final text = _text(qty);
     _ctrl = TextEditingController(text: text)
       ..selection = TextSelection(baseOffset: 0, extentOffset: text.length);
 
@@ -78,7 +94,7 @@ class _QuantityEditorState extends State<QuantityEditor> {
     // The same steps as everywhere else: 950 g + 1 step is 1 kg.
     final (next, unitId) = UnitsCache.instance.step(_qty, _unitId, direction);
     setState(() {
-      _ctrl.text = fmtQty(next);
+      _ctrl.text = _text(next);
       _unitId = unitId ?? _unitId;
       _changed = true;
     });
@@ -109,9 +125,7 @@ class _QuantityEditorState extends State<QuantityEditor> {
               textAlign: TextAlign.center,
               keyboardType:
               const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
-              ],
+              inputFormatters: [decimalInputFormatter],
               decoration:
               const InputDecoration(border: OutlineInputBorder()),
               onChanged: (_) => setState(() => _changed = true),
