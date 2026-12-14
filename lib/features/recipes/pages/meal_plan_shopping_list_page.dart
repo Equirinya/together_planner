@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:couple_planner/core/language.dart';
+import 'package:couple_planner/features/ingredients/services/units_cache.dart' show UnitsCache;
 import 'package:couple_planner/features/ingredients/models/categories.dart' show categoryRank;
 import 'package:couple_planner/features/recipes/services/meal_plan_service.dart';
 import 'package:couple_planner/features/recipes/widgets/ingredient_row_tile.dart';
@@ -219,13 +220,12 @@ class _MergedRow {
 
   bool get added => contributors.any((r) => r.added);
 
+  /// Every contributing recipe's amount added up, in g and ml: 0,5 kg from
+  /// one recipe and 500 g from another read as 1 kg.
   Map<String, num?> get cur {
-    final out = <String, num?>{};
+    Map<String, num> out = {};
     for (final r in contributors) {
-      r.cur.forEach((k, v) {
-        if (v == null) return;
-        out[k] = (out[k] ?? 0) + v;
-      });
+      out = UnitsCache.instance.addAmounts(out, r.cur);
     }
     return out;
   }

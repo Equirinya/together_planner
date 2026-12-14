@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:couple_planner/features/shopping_list/manual_contributions.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
@@ -10,7 +11,7 @@ import 'package:couple_planner/features/recipes/services/recipe_localization.dar
 import 'package:couple_planner/core/firebase.dart';
 import 'package:couple_planner/features/recipes/servings.dart';
 import 'package:couple_planner/features/recipes/widgets/add_to_shopping_list_dialog.dart'
-    show AddToShoppingListDialogState, IngPreload;
+    show AddToShoppingListDialogState, IngPreload, isSameListItem;
 
 /// Where a meal-plan day's recipe comes from.
 enum MealPlanSource { own, public, newIdea }
@@ -418,14 +419,19 @@ Future<void> applyIngredientContributions({
 }) async {
   // One item per ingredient, name and note: "Dosentomaten" and "Tomaten"
   // share an ingredient but are different things to buy.
+  // The name in the key is lowercased, matching the list's own rule
+  // ([isSameListItem]): "flour" from one recipe and "Flour" from another are
+  // one item, and must be summed before it is written, not written twice.
   final totals = <(String, String, String), Map<String, num>>{};
   final categories = <(String, String, String), String>{};
+  final names = <(String, String, String), String>{};
   final perSectionRows = <List<((String, String, String) key, Map<String, num> q)>>[];
 
   for (final section in sections) {
     final rows = <((String, String, String), Map<String, num>)>[];
     for (final row in section.rows.where((r) => r.added)) {
-      final key = (row.id, row.name, row.description);
+      final key = (row.id, row.name.toLowerCase(), row.description);
+      names.putIfAbsent(key, () => row.name);
       final raw = <String, num>{};
       row.cur.forEach((k, v) {
         if (v != null && v > 0) raw[k] = v;
@@ -449,20 +455,15 @@ Future<void> applyIngredientContributions({
   final itemRefFor = <(String, String, String), DocumentReference<Map<String, dynamic>>>{};
   for (int i = 0; i < keys.length; i++) {
     final key = keys[i];
-    final (id, name, description) = key;
+    final (id, _, description) = key;
+    final name = names[key]!;
     final total = totals[key]!;
-    final active = existing[i].docs.where((d) {
-      final data = d.data();
-      return data['doneAt'] == null &&
-          (data['displayName'] ?? '').toString() == name &&
-          (data['description'] ?? '').toString() == description;
-    }).toList();
+    final active = existing[i].docs.where((d) => isSameListItem(d.data(), name, description)).toList();
     final DocumentReference<Map<String, dynamic>> itemRef;
     if (active.isNotEmpty) {
       itemRef = active.first.reference;
-      final cur = Map<String, dynamic>.from(active.first['quantity'] ?? {});
-      total.forEach((k, v) => cur[k] = ((cur[k] ?? 0) as num) + v);
-      batch.update(itemRef, {'quantity': cur.isEmpty ? null : cur});
+      final sum = UnitsCache.instance.addAmounts(active.first['quantity'], total);
+      batch.update(itemRef, {'quantity': sum.isEmpty ? null : sum});
     } else {
       itemRef = group.collection('shopping_list').doc();
       batch.set(itemRef, {
@@ -505,4 +506,56 @@ Future<void> saveSectionServings(List<MealPlanRecipeSection> sections) async {
     batch.update(section.planRef, {'servings': section.servings});
   }
   await batch.commit();
+}
+
+/// Deletes the cooking plan [planRef] and takes what it put on the shopping
+/// list back off. An item left with nothing is deleted, unless someone added
+/// it by hand or another plan still needs it; then it stays without an amount.
+/// Ticked-off items are left alone.
+Future<void> removeCookingPlan(
+  DocumentReference<Map<String, dynamic>> group,
+  DocumentReference<Map<String, dynamic>> planRef,
+) async {
+    // The plan now stores the shopping-list item ids it contributed to and the
+    // matching quantities as parallel arrays, instead of an added_ingredients
+    // subcollection.
+    final planSnap = await planRef.get();
+    final planData = planSnap.data() ?? {};
+    final itemIds = List<String>.from(planData['itemIds'] ?? const []);
+    final quantities = (planData['quantities'] as List?) ?? const [];
+    // Read all affected shopping-list items in parallel, and for each the
+    // other plans that still put something on it, then apply every change
+    // (and the plan deletion) as a single atomic batch commit.
+    final snaps = await Future.wait([
+      for (final id in itemIds) group.collection('shopping_list').doc(id).get(),
+    ]);
+    final otherPlans = await Future.wait([
+      for (final id in itemIds)
+        group.collection('cooking_plan').where('itemIds', arrayContains: id).get(),
+    ]);
+    final batch = firestore.batch();
+    for (int i = 0; i < snaps.length; i++) {
+      final itemSnap = snaps[i];
+      final item = itemSnap.data();
+      // Already ticked off: it was bought, and stays in the history as it was.
+      if (item == null || item['doneAt'] != null) continue;
+      final q = i < quantities.length ? quantities[i] : null;
+      // In g and ml on both sides, so 500 g comes off an item kept in kg too.
+      final left = UnitsCache.instance.subtractAmounts(item['quantity'], q);
+      if (left.isNotEmpty) {
+        batch.update(itemSnap.reference, {'quantity': left});
+        continue;
+      }
+      // Nothing left from this plan. The item still stays (without an
+      // amount) when someone added it by hand or another plan still needs it.
+      final addedByHand = readManualQuantities(item[kManualQuantitiesField]).isNotEmpty;
+      final neededElsewhere = otherPlans[i].docs.any((d) => d.id != planRef.id);
+      if (addedByHand || neededElsewhere) {
+        batch.update(itemSnap.reference, {'quantity': null});
+      } else {
+        batch.delete(itemSnap.reference);
+      }
+    }
+    batch.delete(planRef);
+    await batch.commit();
 }

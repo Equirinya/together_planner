@@ -194,6 +194,48 @@ class UnitsCache {
     return out;
   }
 
+  /// A stored `quantity` map ({unitId: amount}) as amounts in g and ml (see
+  /// [inSmallUnits]), dropping empty and non-positive entries. Every list
+  /// amount is read through this, so an old item stored as {kg: 4} and one
+  /// that collected {kg: 4, g: 500} both come out in one unit.
+  Map<String, num> readAmounts(Object? quantity) {
+    final raw = <String, num>{};
+    if (quantity is Map) {
+      quantity.forEach((k, v) {
+        if (v is num && v > 0) raw[k.toString()] = v;
+      });
+    }
+    return _rounded(inSmallUnits(raw));
+  }
+
+  /// [a] plus [b], in g and ml: {kg: 4} plus {g: 500} is {g: 4500}. Units that
+  /// can't be converted (2 pcs and 200 g) are kept side by side.
+  Map<String, num> addAmounts(Object? a, Object? b) {
+    final out = readAmounts(a);
+    readAmounts(b).forEach((k, v) => out[k] = (out[k] ?? 0) + v);
+    return _rounded(out);
+  }
+
+  /// [from] minus [amount], in g and ml. A unit that drops to zero or below
+  /// is removed; a unit [from] doesn't have is ignored.
+  Map<String, num> subtractAmounts(Object? from, Object? amount) {
+    final out = readAmounts(from);
+    readAmounts(amount).forEach((k, v) {
+      if (!out.containsKey(k)) return;
+      final left = out[k]! - v;
+      if (left > 0.0005) {
+        out[k] = left;
+      } else {
+        out.remove(k);
+      }
+    });
+    return _rounded(out);
+  }
+
+  /// To a thousandth, so 0.1 + 0.2 is stored as 0.3.
+  static Map<String, num> _rounded(Map<String, num> m) =>
+      m.map((k, v) => MapEntry(k, (v * 1000).round() / 1000));
+
   /// Formats [count] with the correct singular/plural name for [unitId].
   /// Falls back to [kDefaultUnitId] then to the raw id string.
   String display(String? unitId, String lang, num count) =>

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:couple_planner/features/recipes/services/meal_plan_service.dart' show removeCookingPlan;
 import 'package:couple_planner/core/date_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
@@ -770,38 +771,7 @@ class _RecipePageState extends State<RecipePage>
   /// reach zero).
   Future<void> _removePlan(DocumentReference<Map<String, dynamic>> planRef) async {
     setState(() => _deletingPlanIds.add(planRef.id));
-    // The plan now stores the shopping-list item ids it contributed to and the
-    // matching quantities as parallel arrays, instead of an added_ingredients
-    // subcollection.
-    final planSnap = await planRef.get();
-    final planData = planSnap.data() ?? {};
-    final itemIds = List<String>.from(planData['itemIds'] ?? const []);
-    final quantities = (planData['quantities'] as List?) ?? const [];
-    // Read all affected shopping-list items in parallel, then apply every
-    // change (and the plan deletion) as a single atomic batch commit.
-    final snaps = await Future.wait([
-      for (final id in itemIds) groupDoc.collection('shopping_list').doc(id).get(),
-    ]);
-    final batch = firestore.batch();
-    for (int i = 0; i < snaps.length; i++) {
-      final itemSnap = snaps[i];
-      if (!itemSnap.exists) continue;
-      final q = i < quantities.length
-          ? Map<String, dynamic>.from(quantities[i] as Map? ?? {})
-          : <String, dynamic>{};
-      final cur = Map<String, dynamic>.from(itemSnap['quantity'] ?? {});
-      q.forEach((k, v) {
-        if (cur.containsKey(k)) {
-          final n = (cur[k] as num) - (v as num);
-          n > 0 ? cur[k] = n : cur.remove(k);
-        }
-      });
-      cur.isEmpty
-          ? batch.delete(itemSnap.reference)
-          : batch.update(itemSnap.reference, {'quantity': cur});
-    }
-    batch.delete(planRef);
-    await batch.commit();
+    await removeCookingPlan(groupDoc, planRef);
     if (mounted) setState(() => _deletingPlanIds.remove(planRef.id));
   }
 

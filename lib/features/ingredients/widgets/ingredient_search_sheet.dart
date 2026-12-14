@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:couple_planner/features/shopping_list/manual_contributions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -501,8 +502,23 @@ class _IngredientSearchSheetState extends State<IngredientSearchSheet> {
 
   Future<void> _restore(String id) async {
     _clearAndKeepFocus();
+    // Already back on the list under the same name: its amount joins that
+    // item rather than a second row appearing. The ticked-off one stays in
+    // the history.
+    final done = _doneItems.where((i) => i['id'] == id).firstOrNull;
+    final twin = done == null ? null : combineTarget(Suggestion.fromMap(done), _currentItems);
     try {
-      await widget.targetRef.doc(id).update({'doneAt': null});
+      if (twin == null) {
+        await widget.targetRef.doc(id).update({'doneAt': null});
+        return;
+      }
+      final added = UnitsCache.instance.readAmounts(done!['quantity']);
+      final sum = UnitsCache.instance.addAmounts(twin['quantity'], added);
+      await widget.targetRef.doc(twin['id'] as String).update({
+        'quantity': sum.isEmpty ? null : sum,
+        if (widget.trackContributions)
+          for (final e in added.entries) ...manualDelta(e.key, e.value),
+      });
     } catch (_) {}
   }
 
@@ -604,8 +620,12 @@ class _IngredientSearchSheetState extends State<IngredientSearchSheet> {
 // Suggestions list
 // =============================================================================
 
-bool _wouldCombine(Suggestion s, List<Map<String, dynamic>> currentItems) =>
-    combineTarget(s, currentItems) != null;
+/// What tapping [s] adds to an item already on the list, or null when it
+/// would create a new item.
+Map<String, num>? _addition(Suggestion s, List<Map<String, dynamic>> currentItems) {
+  final target = combineTarget(s, currentItems);
+  return target == null ? null : addedAmount(s, target);
+}
 
 class _SuggestionsList extends StatelessWidget {
   const _SuggestionsList({
@@ -654,7 +674,7 @@ class _SuggestionsList extends StatelessWidget {
             suggestion: s,
             lang: lang,
             onTap: () => onTap(s),
-            isAdditive: _wouldCombine(s, currentItems),
+            addition: _addition(s, currentItems),
           ),
         if (effectiveFallback != null)
           _SuggestionTile(
@@ -662,7 +682,7 @@ class _SuggestionsList extends StatelessWidget {
             suggestion: effectiveFallback,
             lang: lang,
             onTap: () => onTap(effectiveFallback),
-            isAdditive: _wouldCombine(effectiveFallback, currentItems),
+            addition: _addition(effectiveFallback, currentItems),
           ),
         if (isEmpty)
           Padding(
@@ -680,13 +700,14 @@ class _SuggestionTile extends StatelessWidget {
     required this.suggestion,
     required this.lang,
     required this.onTap,
-    this.isAdditive = false,
+    this.addition,
   });
 
   final Suggestion suggestion;
   final String lang;
   final VoidCallback onTap;
-  final bool isAdditive;
+  /// What tapping adds to an item already on the list ("+50 g"), or null.
+  final Map<String, num>? addition;
 
   @override
   Widget build(BuildContext context) {
@@ -720,12 +741,13 @@ class _SuggestionTile extends StatelessWidget {
       suggestion.description.isNotEmpty ? Text(suggestion.description) : null,
       trailing: () {
         final qty = suggestion.quantity;
-        if (qty == null && !isAdditive) return null;
-        final effectiveQty = qty ?? 1;
-        final qtyText =
-            '${isAdditive ? '+' : ''}${UnitsCache.instance.format(effectiveQty, suggestion.unitId, lang)}';
+        final add = addition;
+        if (qty == null && add == null) return null;
+        final qtyText = add != null
+            ? add.entries.map((e) => '+${UnitsCache.instance.format(e.value, e.key, lang)}').join(' ')
+            : UnitsCache.instance.format(qty!, suggestion.unitId, lang);
         final textWidget = Text(qtyText, style: Theme.of(context).textTheme.bodyMedium);
-        if (!isAdditive) return textWidget;
+        if (add == null) return textWidget;
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(

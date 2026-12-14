@@ -45,6 +45,14 @@ Map<String, num?> stepQuantity(Map<String, num?> quantity, int direction) {
   return out;
 }
 
+/// Whether the list item [data] is the active item that [name] and
+/// [description] should be added to: not ticked off, same name (ignoring
+/// case, like a typed add) and same note.
+bool isSameListItem(Map<String, dynamic> data, String name, String description) =>
+    data['doneAt'] == null &&
+    (data['displayName'] ?? '').toString().toLowerCase() == name.toLowerCase() &&
+    (data['description'] ?? '').toString() == description;
+
 class IngPreload {
   final String id;
   final String name;
@@ -310,18 +318,16 @@ class AddToShoppingListDialogState extends State<AddToShoppingListDialog> {
       // only when the display name and description match too — same
       // ingredientId with a different name/description is a distinct item and
       // must not be lumped together.
-      final active = existing[i].docs.where((d) {
-        final data = d.data();
-        return data['doneAt'] == null &&
-            (data['displayName'] ?? '').toString() == row.name &&
-            (data['description'] ?? '').toString() == row.description;
-      }).toList();
+      final active = existing[i].docs
+          .where((d) => isSameListItem(d.data(), row.name, row.description))
+          .toList();
       final DocumentReference<Map<String, dynamic>> itemRef;
       if (active.isNotEmpty) {
         itemRef = active.first.reference;
-        final cur = Map<String, dynamic>.from(active.first['quantity'] ?? {});
-        q.forEach((k, v) => cur[k] = ((cur[k] ?? 0) as num) + v);
-        batch.update(itemRef, {'quantity': cur.isEmpty ? null : cur});
+        // In g and ml on both sides, so 4 kg plus 500 g is 4,5 kg and not
+        // a second amount next to the first.
+        final sum = UnitsCache.instance.addAmounts(active.first['quantity'], q);
+        batch.update(itemRef, {'quantity': sum.isEmpty ? null : sum});
       } else {
         itemRef = widget.group.collection('shopping_list').doc();
         batch.set(itemRef, {

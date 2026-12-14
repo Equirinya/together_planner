@@ -37,9 +37,11 @@ class IngredientRowTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final toggleIcon = Icon(added ? Icons.remove_shopping_cart : Icons.add_shopping_cart);
-    final quantityText = cur.entries
-        .where((e) => e.value != null && e.value! > 0)
-        .map((e) => UnitsCache.instance.format(e.value!, e.key, lang))
+    // Combined where the units convert, side by side where they don't.
+    final quantityText = UnitsCache.instance
+        .readAmounts(cur)
+        .entries
+        .map((e) => UnitsCache.instance.format(e.value, e.key, lang))
         .join(quantitySeparator);
 
     return Dismissible(

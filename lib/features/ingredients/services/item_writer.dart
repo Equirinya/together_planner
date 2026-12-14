@@ -20,14 +20,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'package:couple_planner/features/ingredients/models/ingredients.dart';
 import 'package:couple_planner/features/ingredients/services/ingredient_index.dart';
+import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 import 'package:couple_planner/features/shopping_list/manual_contributions.dart';
 
 /// Finds the active list item that adding [s] should merge into, or null when
 /// it should create a fresh item. An item matches when it shares the
-/// suggestion's display name and description (so differently-named or described
-/// entries for the same ingredient stay distinct). A stated amount only merges
-/// into an item already in that unit; a bare "+1" merges into a match in
-/// whatever unit it uses.
+/// suggestion's display name (ignoring case) and description, so differently
+/// named or described entries for the same ingredient stay distinct. Units
+/// don't matter: 500 g joins 4 kg as 4,5 kg, and 200 g joins 2 pcs as
+/// "2 pcs + 200 g", one row either way.
 Map<String, dynamic>? combineTarget(
     Suggestion s, List<Map<String, dynamic>> currentItems) {
   if (s.isRestoreDone) return null;
@@ -38,14 +39,32 @@ Map<String, dynamic>? combineTarget(
       continue;
     }
     if ((data['description'] ?? '').toString() != s.description) continue;
-    if (s.quantity != null) {
-      final existingUnitId =
-          readQuantity(data['quantity'])?.unitId ?? kDefaultUnitId;
-      if (existingUnitId != s.unitId) continue;
-    }
     return data;
   }
   return null;
+}
+
+/// What adding [s] to the existing item [target] adds, in g and ml: the stated
+/// amount, or for a bare add ("Mehl" again) one +/– step of what the item
+/// holds (500 g gets 50 g more, 2 pcs one more). Shown on the suggestion as
+/// "+50 g" and recorded as the adder's share.
+Map<String, num> addedAmount(Suggestion s, Map<String, dynamic> target) {
+  final units = UnitsCache.instance;
+  if (s.quantity != null) return units.readAmounts(s.quantityMap);
+  final existing = units.readAmounts(target['quantity']);
+  if (existing.isEmpty) return {kDefaultUnitId: 1};
+  final first = existing.entries.first;
+  final (next, id) = units.step(first.value, first.key, 1);
+  return units.subtractAmounts({id ?? first.key: next}, {first.key: first.value});
+}
+
+/// The amount [target] holds after adding [s] (see [addedAmount]).
+Map<String, num> combinedAmount(Suggestion s, Map<String, dynamic> target) {
+  final units = UnitsCache.instance;
+  final existing = units.readAmounts(target['quantity']);
+  // An item without an amount counts as one, so one more makes two.
+  if (existing.isEmpty && s.quantity == null) return {kDefaultUnitId: 2};
+  return units.addAmounts(existing, addedAmount(s, target));
 }
 
 /// What [addSuggestionToList] did, so a caller can phrase a confirmation
@@ -109,22 +128,17 @@ Future<AddItemResult> addSuggestionToList(
 
   final target = combineTarget(s, currentItems);
   if (target != null) {
-    final existing = readQuantity(target['quantity']);
-    final existingQty = existing?.qty ?? 1;
-    final existingUnitId = existing?.unitId ?? kDefaultUnitId;
-    // A bare add (no stated amount) adds one in whatever unit the item already
-    // uses; a stated amount adds in its own unit, which combineTarget has
-    // already matched against the item.
-    final addUnitId = s.quantity == null ? existingUnitId : s.unitId;
-    final addQty = s.quantity ?? 1;
+    final added = addedAmount(s, target);
+    final combined = combinedAmount(s, target);
 
     try {
       await listRef.doc(target['id'] as String).update({
-        'quantity': {addUnitId: (existingQty + addQty).toDouble()},
+        'quantity': combined,
         // Only the amount this add contributed is attributed — whatever was
         // already on the item keeps its existing owner (a plan, or the other
         // partner).
-        if (trackContributions) ...manualDelta(addUnitId, addQty),
+        if (trackContributions)
+          for (final e in added.entries) ...manualDelta(e.key, e.value),
       });
       return AddItemResult(
         AddItemOutcome.combined,
@@ -140,6 +154,10 @@ Future<AddItemResult> addSuggestionToList(
     }
   }
 
+  // In g and ml like every other amount on a list: "1 kg" is stored as 1000 g.
+  final amount = s.quantity == null
+      ? null
+      : UnitsCache.instance.readAmounts(s.quantityMap).entries.firstOrNull;
   try {
     final ref = await listRef.add({
       'ingredientId': s.ingredientId,
@@ -147,10 +165,10 @@ Future<AddItemResult> addSuggestionToList(
       'description': s.description,
       'doneAt': null,
       'createdAt': FieldValue.serverTimestamp(),
-      'quantity': s.quantityMap,
+      'quantity': amount == null ? null : {amount.key: amount.value.toDouble()},
       'category': s.category,
       if (trackContributions)
-        if (manualQuantitiesSeed(s.unitId, s.quantity) case final seed?)
+        if (manualQuantitiesSeed(amount?.key, amount?.value) case final seed?)
           kManualQuantitiesField: seed,
     });
 

@@ -393,27 +393,28 @@ class _ShoppingListPageState extends State<ShoppingListPage>
   /// over, since a delta across units would be meaningless.
   Future<void> _updateQuantity(
       Map<String, dynamic> item, String editedUnitId, num? qty) {
-    final before = readQuantity(item['quantity']);
-    // kg and l are stored as g and ml, like everything else on the list, so
-    // 4 kg typed over 4002 g is a change of -2 g and not a switch of unit.
-    final small = UnitsCache.instance.inSmallUnits({editedUnitId: qty ?? 0}).entries.single;
-    final unitId = small.key;
-    final after = qty == null || qty <= 0 ? null : small.value;
+    final units = UnitsCache.instance;
+    // In g and ml, like everything else on the list, so 4 kg typed over
+    // 4002 g is a change of -2 g and not a switch of unit.
+    final amounts = units.readAmounts(item['quantity']);
+    // The editor opens on the first amount. Another one in a unit that can't
+    // be converted (2 pcs next to 200 g) stays as it is.
+    final before = amounts.entries.firstOrNull;
+    final others = {...amounts}..remove(before?.key);
+    final edited = units.readAmounts({editedUnitId: qty ?? 0}).entries.firstOrNull;
+    final next = units.addAmounts(others, edited == null ? null : {edited.key: edited.value});
 
-    final Map<String, dynamic> attribution;
-    if (before?.unitId == unitId) {
-      attribution = manualDelta(unitId, (after ?? 0) - before!.qty);
-    } else {
-      attribution = manualUnitSwitch(
-        fromUnitId: before?.unitId,
-        fromQty: before?.qty ?? 0,
-        toUnitId: unitId,
-        toQty: after ?? 0,
-      );
-    }
+    final attribution = before != null && before.key == edited?.key
+        ? manualDelta(before.key, edited!.value - before.value)
+        : manualUnitSwitch(
+            fromUnitId: before?.key,
+            fromQty: before?.value ?? 0,
+            toUnitId: edited?.key,
+            toQty: edited?.value ?? 0,
+          );
 
     return _listRef.doc(item['id'] as String).update({
-      'quantity': after == null ? null : {unitId: after.toDouble()},
+      'quantity': next.isEmpty ? null : next,
       ...attribution,
     });
   }
@@ -788,7 +789,10 @@ class _ShoppingItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final q = readQuantity(item['quantity']);
+    // Combined where the units convert (4 kg and 500 g read as 4,5 kg),
+    // side by side where they don't ("2 pcs + 200 g").
+    final amounts = UnitsCache.instance.readAmounts(item['quantity']);
+    final first = amounts.entries.firstOrNull;
     final cs = Theme.of(context).colorScheme;
 
     final tile = Container(
@@ -826,13 +830,13 @@ class _ShoppingItem extends StatelessWidget {
         // not there is a quantity yet.
         trailing: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => _openQuantityEditor(context, q?.unitId, q?.qty),
+          onTap: () => _openQuantityEditor(context, first?.key, first?.value),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            child: q == null
+            child: first == null
                 ? const SizedBox(width: 32, height: 32)
                 : Text(
-              UnitsCache.instance.format(q.qty, q.unitId, lang),
+              amounts.entries.map((e) => UnitsCache.instance.format(e.value, e.key, lang)).join(' + '),
               style: Theme.of(context).textTheme.titleMedium,
             ),
           ),
@@ -1029,9 +1033,11 @@ class _RecipeSourcesDialog extends StatelessWidget {
     return sources;
   }
 
-  String _amountLabel(Map<String, num> q) => q.entries
+  String _amountLabel(Map<String, num> q) => UnitsCache.instance
+      .readAmounts(q)
+      .entries
       .map((e) => UnitsCache.instance.format(e.value, e.key, lang))
-      .join(', ');
+      .join(' + ');
 
   Future<(List<_RecipeSource>, List<_ManualSource>)> _loadAll() async {
     final recipesFuture = _load();
