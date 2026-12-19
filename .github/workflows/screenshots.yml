@@ -54,11 +54,10 @@ jobs:
       # both devices, which would otherwise be carried along stale).
       - name: Capture Screenshots
         env:
-          SCREENSHOT_DIR: screenshots
           TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
           TESTER_PASSWORD: ${{ secrets.TESTER_PASSWORD }}
         run: |
-          rm -f screenshots/*.png
+          rm -f screenshots/en/*.png screenshots/de/*.png
           for entry in "iphone:iPhone" "ipad:iPad"; do
             label="${entry%%:*}"
             device="${entry##*:}"
@@ -75,16 +74,22 @@ jobs:
             echo "Booting $device simulator $UDID"
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b
-            flutter drive \
-              --driver=test_driver/integration_test.dart \
-              --target=integration_test/screenshot_test.dart \
-              -d "$UDID" \
-              --dart-define=TESTER_EMAIL="$TESTER_EMAIL" \
-              --dart-define=TESTER_PASSWORD="$TESTER_PASSWORD" \
-              --dart-define=DEVICE_LABEL="$label" \
-              --dart-define=RECIPE_NAME="${{ inputs.recipe_name }}"
+            # Once per app language, each into its own folder. The app is
+            # uninstalled first, since the test has to start signed out.
+            for lang in en de; do
+              xcrun simctl uninstall "$UDID" de.equirinya.coupleplanner || true
+              SCREENSHOT_DIR="screenshots/$lang" flutter drive \
+                --driver=test_driver/integration_test.dart \
+                --target=integration_test/screenshot_test.dart \
+                -d "$UDID" \
+                --dart-define=TESTER_EMAIL="$TESTER_EMAIL" \
+                --dart-define=TESTER_PASSWORD="$TESTER_PASSWORD" \
+                --dart-define=DEVICE_LABEL="$label" \
+                --dart-define=APP_LANGUAGE="$lang" \
+                --dart-define=RECIPE_NAME="${{ inputs.recipe_name }}"
+            done
           done
-        timeout-minutes: 40
+        timeout-minutes: 80
 
       # Step 5: Upload the screenshots so the commit job can collect them
       - name: Upload Screenshots
@@ -118,15 +123,21 @@ jobs:
           path: screenshots/
           if-no-files-found: error
 
+      # Poppins from the Google Fonts repository; Ubuntu has no package for it.
       - name: Install Fonts
         run: |
-          sudo apt-get install -y fonts-google-fonts || true
-          fc-cache -fv
+          mkdir -p "$RUNNER_TEMP/fonts"
+          for w in Bold Medium Regular; do
+            curl -fsSL -o "$RUNNER_TEMP/fonts/Poppins-$w.ttf" \
+              "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$w.ttf"
+          done
+          echo "FONT_DIR=$RUNNER_TEMP/fonts" >> "$GITHUB_ENV"
 
       - name: Frame Screenshots
         run: |
           pip install Pillow numpy
-          python .github/scripts/frame_screenshots.py screenshots
+          python .github/scripts/frame_screenshots.py screenshots/en
+          python .github/scripts/frame_screenshots.py screenshots/de
 
       - name: Commit Screenshots
         run: |

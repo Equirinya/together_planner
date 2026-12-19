@@ -4,8 +4,11 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:couple_planner/main.dart' as app;
+import 'package:couple_planner/core/firebase.dart' show auth;
+import 'package:couple_planner/l10n/app_localizations.dart';
 import 'package:couple_planner/features/recipes/pages/swipe_to_plan_flow.dart'
     show SwipeToPlanFlow;
 import 'package:couple_planner/features/recipes/services/swipe_session_service.dart'
@@ -24,6 +27,7 @@ import 'package:couple_planner/features/recipes/widgets/swipe_card.dart' show Sw
 ///     --dart-define=TESTER_EMAIL=... \
 ///     --dart-define=TESTER_PASSWORD=... \
 ///     --dart-define=DEVICE_LABEL=iphone \
+///     --dart-define=APP_LANGUAGE=de \
 ///     -d DEVICE_ID
 ///
 /// Quote the password. Windows shells eat `!`, `^`, `&`, `%` and `$` from an
@@ -36,6 +40,12 @@ import 'package:couple_planner/features/recipes/widgets/swipe_card.dart' show Sw
 const _email = String.fromEnvironment('TESTER_EMAIL');
 const _password = String.fromEnvironment('TESTER_PASSWORD');
 const _label = String.fromEnvironment('DEVICE_LABEL', defaultValue: 'device');
+
+/// The app language to capture in ("en" or "de"). Set as the in-app language
+/// override before launch, so it doesn't depend on the simulator's language.
+/// Every text the test looks for comes from the same translations, [_t].
+const _lang = String.fromEnvironment('APP_LANGUAGE', defaultValue: 'en');
+final AppLocalizations _t = lookupAppLocalizations(const Locale(_lang));
 
 /// Recipe to open for the detail screenshot. Empty → the first card in the grid
 /// (the most recently used recipe).
@@ -76,14 +86,27 @@ void main() {
     // ── 1. Launch ───────────────────────────────────────────────────────────
     // main() is async (Firebase init etc.) and is intentionally not awaited —
     // we just start pumping and wait for the first real screen.
-    _section('launching app');
+    // Sign out at the end, pass or fail. On iOS the sign-in lives in the
+    // keychain and survives uninstalling the app, and the next run (the other
+    // language) has to start at the welcome screen.
+    addTearDown(() async {
+      try {
+        await auth.signOut();
+      } catch (e) {
+        debugPrint('note: sign-out after the run failed: $e');
+      }
+    });
+
+    _section('launching app ($_lang)');
+    // The key LanguageService reads its override from.
+    await (await SharedPreferences.getInstance()).setString('language_override', _lang);
     app.main();
 
     // ── 2. Onboarding showcase ──────────────────────────────────────────────
     // The background animates forever, so pumpAndSettle would never return:
     // poll for the widget instead.
     _section('onboarding showcase');
-    final loginLink = find.text('I already have an account');
+    final loginLink = find.text(_t.onboardingHaveAccount);
     await _waitFor(tester, loginLink, describe: 'onboarding showcase');
     // The link exists a frame or two before the page is worth looking at: the
     // native splash may still be over it, and the animated background and the
@@ -105,7 +128,7 @@ void main() {
 
     // AuthForm renders sign-in failures as plain text, so abort on those
     // instead of burning the full timeout on a login that already failed.
-    await tester.tap(find.widgetWithText(FilledButton, 'Login'));
+    await tester.tap(find.widgetWithText(FilledButton, _t.authLogin));
     await _waitFor(tester, find.byType(NavigationBar),
         describe: 'home screen navigation bar',
         timeout: const Duration(seconds: 120),
@@ -173,11 +196,11 @@ void main() {
       await _longPressDragTo(tester, firstCard, tester.getCenter(carousel));
       await _pumpFor(tester, const Duration(seconds: 3));
 
-      if (find.text('Add to shopping list').evaluate().isEmpty) {
+      if (find.text(_t.recipeAddToShoppingList).evaluate().isEmpty) {
         debugPrint('skipping: the add-to-plan dialog did not appear.');
       } else {
         await _screenshot('${_label}_add_to_plan_dialog');
-        await _tapIfPresent(tester, find.widgetWithText(TextButton, 'Skip'),
+        await _tapIfPresent(tester, find.widgetWithText(TextButton, _t.commonSkip),
             describe: 'dialog Skip button');
         await _pumpFor(tester, const Duration(seconds: 1));
 
@@ -201,18 +224,18 @@ void main() {
     _section('smart meal planner');
     // The label lost its hard line break when the trigger became one of two
     // stacked halves in PlannerTiles — it now wraps on its own.
-    final smartPlanner = find.text('Smart Meal Planner');
+    final smartPlanner = find.text(_t.mealPlannerTileLabel);
     if (smartPlanner.evaluate().isEmpty) {
       debugPrint('skipping: Smart Meal Planner entry point not shown '
           '(AI features may be off for this group).');
     } else {
       await tester.tap(smartPlanner.first);
       await _pumpFor(tester, const Duration(seconds: 3));
-      await _tapIfPresent(tester, find.widgetWithText(FilledButton, 'Generate plan'),
+      await _tapIfPresent(tester, find.widgetWithText(FilledButton, _t.mealPlanGenerate),
           describe: 'Generate plan button');
 
       // Generation calls a cloud function and streams images in afterwards.
-      final done = find.text('Looks good! Add to meal plan');
+      final done = find.text(_t.mealPlanConfirm);
       await _waitFor(tester, done,
           describe: 'generated meal plan', timeout: const Duration(seconds: 120));
       await _pumpFor(tester, const Duration(seconds: 12)); // let images land
@@ -241,7 +264,7 @@ void main() {
 
       // 9a. Setup step. Missing when a session was already running, since the
       // tile then jumps past it into whichever step the user belongs on.
-      final startSwiping = find.widgetWithText(FilledButton, 'Start swiping');
+      final startSwiping = find.widgetWithText(FilledButton, _t.swipeStart);
       if (startSwiping.evaluate().isEmpty) {
         debugPrint('note: no swipe setup page — a session is probably already '
             'open. On screen: ${_visibleText()}');
@@ -255,7 +278,7 @@ void main() {
       // group's recipes (plus public ones), so this is a cloud-function wait,
       // not a render wait.
       SwipeToPlanFlow? flow;
-      if (!await _pollFor(tester, find.text('Swipe up to love it'),
+      if (!await _pollFor(tester, find.text(_t.swipeUpHint),
           timeout: const Duration(seconds: 120))) {
         debugPrint('skipping the swipe screenshots: the deck never appeared. '
             'On screen: ${_visibleText()}');
@@ -271,8 +294,8 @@ void main() {
         // A few real verdicts, so the progress bar and the counter have
         // something to show. Routed through the buttons rather than gestures
         // because those animate the card away on their own.
-        for (final tooltip in const ['Yes', 'No', 'Yes']) {
-          if (find.text('Swipe up to love it').evaluate().isEmpty) break;
+        for (final tooltip in [_t.swipeYes, _t.swipeNo, _t.swipeYes]) {
+          if (find.text(_t.swipeUpHint).evaluate().isEmpty) break;
           await _tapIfPresent(tester, find.byTooltip(tooltip),
               describe: '"$tooltip" swipe button');
           await _pumpFor(tester, const Duration(milliseconds: 1200));
@@ -319,6 +342,27 @@ void main() {
       }
     }
 
+    // ── 9c. Money splitting ─────────────────────────────────────────────────
+    // Only there when the tester group has the money feature switched on. The
+    // balance card leads to the settle-up page; its label depends on whether
+    // the group is currently settled.
+    _section('money');
+    if (await _tapNav(tester, Icons.account_balance_wallet, 'money tab')) {
+      await _pumpFor(tester, const Duration(seconds: 4));
+      await _screenshot('${_label}_money');
+      final settleUp = _firstPresent([_t.moneySettleUp, _t.moneyBalancesAndPayments]);
+      if (settleUp == null) {
+        debugPrint('skipping the settle-up screenshot: no balance card. '
+            'On screen: ${_visibleText()}');
+      } else {
+        await tester.tap(settleUp.first);
+        await _pumpFor(tester, const Duration(seconds: 3));
+        await _screenshot('${_label}_settle_up');
+        await tester.pageBack();
+        await _pumpFor(tester, const Duration(seconds: 2));
+      }
+    }
+
     // ── 10. More tab ────────────────────────────────────────────────────────
     _section('more tab');
     if (!await _tapNav(tester, Icons.menu, 'more tab')) {
@@ -341,7 +385,7 @@ void main() {
 
     // ── 12. Dietary preferences ─────────────────────────────────────────────
     _section('dietary preferences');
-    if (await _tapIfPresent(tester, find.text('Dietary preferences'),
+    if (await _tapIfPresent(tester, find.text(_t.dietTitle),
         describe: 'dietary preferences tile')) {
       await _pumpFor(tester, const Duration(seconds: 3));
       await _screenshot('${_label}_dietary_preferences');
@@ -353,7 +397,7 @@ void main() {
     // Opened for the screenshot only — no group is created.
     _section('new group');
     if (await _tapIfPresent(tester,
-        find.widgetWithText(FloatingActionButton, 'New group'),
+        find.widgetWithText(FloatingActionButton, _t.groupsNew),
         describe: 'New group button')) {
       await _pumpFor(tester, const Duration(seconds: 3));
       await _screenshot('${_label}_new_group');
@@ -364,7 +408,7 @@ void main() {
 }
 
 /// Full-screen routes the app pushes over the home screen on a fresh install,
-/// identified by their AppBar title.
+/// identified by their headline.
 ///
 /// These are opaque routes, so while one is up the Overlay stops building
 /// everything below it — `find.byType(NavigationBar)` genuinely matches
@@ -374,8 +418,8 @@ void main() {
 /// Dismissed with a back navigation, never by tapping their call-to-action:
 /// "Yes, keep me in the loop!" fires a real OS permission dialog, which is a
 /// native window the test framework cannot see or answer.
-const _interstitialTitles = <String>[
-  'Stay in the loop', // NotificationInfoPage — notification priming
+final _interstitialTitles = <String>[
+  _t.notifInfoHeadline, // NotificationInfoPage, the notification priming
 ];
 
 /// Pops the first interstitial currently on screen. Returns whether one was
@@ -396,10 +440,10 @@ Future<bool> _dismissInterstitials(WidgetTester tester) async {
 /// session state: normally there is none and the tile invites you to start one,
 /// but a session left behind by an earlier run (or by a real member) relabels
 /// it and skips the setup page. See `_PlannerTilesState._swipeLabel`.
-const _swipeTileLabels = <String>[
-  'Swipe to Plan',
-  'Your turn to swipe',
-  'Results are in',
+final _swipeTileLabels = <String>[
+  _t.swipeToPlan,
+  _t.swipeYourTurn,
+  _t.swipeResultsIn,
 ];
 
 /// The first of [texts] currently on screen, or null if none of them is.
@@ -413,14 +457,14 @@ Finder? _firstPresent(List<String> texts) {
 
 /// Sign-in failures rendered by AuthForm. Waiting for the home screen aborts on
 /// any of these rather than burning the whole timeout.
-const _authErrors = [
-  'Wrong email address or password.',
-  'No account found with this email address.',
-  'Invalid email address.',
-  'This account has been disabled.',
-  'Too many attempts. Please try again later.',
-  "You're not connected to the internet.",
-  'Sign-in failed. Please try again.',
+final _authErrors = [
+  _t.authWrongPassword,
+  _t.authUserNotFound,
+  _t.authInvalidEmailShort,
+  _t.authUserDisabled,
+  _t.authTooManyRequests,
+  _t.authOffline,
+  _t.authSignInFailed,
 ];
 
 // ───────────────────────────────────────────────────────────────────────────

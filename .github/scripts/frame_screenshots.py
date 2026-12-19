@@ -16,18 +16,23 @@ text/image alignment and the caption position alternate from page to page.
 Every image is rendered at the exact pixel size each store expects, so the
 output can be uploaded without any further cropping:
 
-    appstore_iphone_6_5   1284 x 2778   (iPhone 16/15/14 Pro Max)
+    appstore_iphone_6_3   1206 x 2622   (iPhone 17/16 Pro, the required set)
+    appstore_iphone_6_5   1284 x 2778   (iPhone 14 Plus / 13 Pro Max, optional)
     appstore_ipad_13      2064 x 2752   (iPad Pro M4, 13")
     playstore_phone       1080 x 1920   (9:16 Android phone)
     playstore_tablet_10   1800 x 2560   (10" Android tablet)
 
 Run it standalone on a folder of screenshots:
 
-    python .github/scripts/frame_screenshots.py screenshots
+    python .github/scripts/frame_screenshots.py screenshots/en
+    python .github/scripts/frame_screenshots.py screenshots/de
+
+German captions are used for a folder named "de", English ones otherwise.
 
 Output PNGs are written to <folder>/framed/<spec>/<page>.png (RGB, no alpha).
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -73,7 +78,9 @@ MESH_BLOBS = (
 DARK_WASH = 0.12
 
 # The pages, in the order they should flow across the gradient.
-PAGE_ORDER = ["recipe", "swipe", "shopping_list", "smart_meal_plan", "recipe_detail"]
+PAGE_ORDER = [
+    "recipe", "swipe", "shopping_list", "money", "smart_meal_plan", "recipe_detail",
+]
 
 # headline + subtitle per page. This doubles as the list of pages worth framing:
 # a screenshot with no caption here is kept as a raw capture and skipped (see
@@ -81,6 +88,10 @@ PAGE_ORDER = ["recipe", "swipe", "shopping_list", "smart_meal_plan", "recipe_det
 # settings pages, the swipe setup form, a failure capture — and a store image
 # without a headline is just a screenshot on a gradient.
 CAPTIONS = {
+    "money": (
+        "Shared costs, settled fairly",
+        "Track who paid for what and settle up with as few payments as possible.",
+    ),
     "shopping_list": (
         "In sync, every aisle",
         "Shared shopping lists that update for everyone the moment "
@@ -96,8 +107,8 @@ CAPTIONS = {
     ),
     "swipe": (
         "Swipe, and it's decided",
-        "Everyone swipes through the same recipes — the plan builds itself out "
-        "of what you all liked.",
+        "Everyone swipes through the same recipes, and the plan builds itself "
+        "from what you all liked.",
     ),
     "recipe_detail": (
         "All your recipes in one place",
@@ -105,8 +116,44 @@ CAPTIONS = {
     ),
 }
 
+# The same captions in German, used when the folder is named "de" (the
+# screenshot workflow captures into screenshots/en and screenshots/de).
+CAPTIONS_DE = {
+    "money": (
+        "Gemeinsame Kosten, fair geteilt",
+        "Seht, wer was bezahlt hat, und gleicht mit so wenigen Zahlungen wie "
+        "möglich aus.",
+    ),
+    "shopping_list": (
+        "Synchron in jedem Gang",
+        "Gemeinsame Einkaufslisten, die sich für alle sofort aktualisieren, "
+        "sobald etwas hinzukommt oder abgehakt wird.",
+    ),
+    "recipe": (
+        "Gemeinsam Essen planen",
+        "Erstellt einen gemeinsamen Kochplan und entscheidet zusammen, was es "
+        "zum Abendessen gibt.",
+    ),
+    "smart_meal_plan": (
+        "Smarter Essensplaner",
+        "Ein ausgewogener Wochenplan nach eurem Geschmack, mit einem Tipp.",
+    ),
+    "swipe": (
+        "Wischen, und es ist entschieden",
+        "Alle wischen durch dieselben Rezepte, und der Plan entsteht aus dem, "
+        "was euch allen gefällt.",
+    ),
+    "recipe_detail": (
+        "Alle Rezepte an einem Ort",
+        "Sammelt eure Rezepte, übersichtlich gestaltet und immer griffbereit.",
+    ),
+}
+
 # Output targets: name -> (width, height, source device).
 SPECS = [
+    # App Store Connect requires "iPhone with Dynamic Island (medium display)",
+    # the 6.3" class; the 6.5" set is optional and kept for older devices.
+    ("appstore_iphone_6_3", 1206, 2622, "iphone"),
     ("appstore_iphone_6_5", 1284, 2778, "iphone"),
     ("appstore_ipad_13", 2064, 2752, "ipad"),
     ("playstore_phone", 1080, 1920, "iphone"),
@@ -122,7 +169,9 @@ LAYOUTS = [
     {"tilt": 0, "caption": "top", "align": "center"},
 ]
 
-_FONT_DIR = Path("/usr/share/fonts/truetype/google-fonts")
+# Poppins, downloaded by the workflow into FONT_DIR. Ubuntu has no package for
+# it (the old `fonts-google-fonts` install never found one).
+_FONT_DIR = Path(os.environ.get("FONT_DIR", "/usr/share/fonts/truetype/google-fonts"))
 _FONTS = {
     "bold": _FONT_DIR / "Poppins-Bold.ttf",
     "medium": _FONT_DIR / "Poppins-Medium.ttf",
@@ -130,10 +179,20 @@ _FONTS = {
 }
 
 
+# Used when Poppins is missing. DejaVu ships on Ubuntu and has umlauts, which
+# Pillow's built-in font draws as boxes ("m☐glich").
+_FALLBACK_FONTS = {
+    "bold": Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+    "medium": Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+    "regular": Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+}
+
+
 def _font(weight, size):
-    path = _FONTS.get(weight)
-    if path and path.exists():
-        return ImageFont.truetype(str(path), size)
+    for fonts in (_FONTS, _FALLBACK_FONTS):
+        path = fonts.get(weight)
+        if path and path.exists():
+            return ImageFont.truetype(str(path), size)
     return ImageFont.load_default(size)
 
 
@@ -342,7 +401,10 @@ def _compose(page, shot, gradient_slice, width, height, layout, logo):
 # --- driver -----------------------------------------------------------------
 
 def main():
+    global CAPTIONS
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("screenshots")
+    if root.name == "de":
+        CAPTIONS = CAPTIONS_DE
     out = root / "framed"
     sources = [
         p for p in sorted(root.glob("*.png"))
