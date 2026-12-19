@@ -27,7 +27,7 @@ import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/features/ai/ai_errors.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, kDebugMode;
 import 'package:flutter/material.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -1035,9 +1035,17 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       // _isRecipeEmpty() only sees the locally-loaded ingredient list, so an
       // in-flight AI generation (or the other member) may have written
       // ingredients server-side that would otherwise be orphaned.
-      await deleteGroupRecipe(groupId: widget.groupId, recipeId: recipeId);
-      if (mounted) Navigator.of(context).pop();
-      return;
+      try {
+        await deleteGroupRecipe(groupId: widget.groupId, recipeId: recipeId);
+        if (mounted) Navigator.of(context).pop();
+        return;
+      } on FirebaseException catch (e) {
+        // Not allowed to delete it: the edit is saved, so leave edit mode
+        // below like any other save and keep the empty recipe.
+        _snack(e.code == 'permission-denied'
+            ? l10n.recipeDeleteNotAllowed
+            : l10n.recipeDeleteFailed);
+      }
     }
     if (!mounted) return;
     // Opened from a cooking plan: edit mode edits the recipe's own count, so on
@@ -1254,10 +1262,21 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     onPressed: () async {
                       final dialog = Navigator.of(ctx);
                       final page = Navigator.of(context);
-                      await deleteGroupRecipe(
-                        groupId: widget.groupId,
-                        recipeId: recipeId,
-                      );
+                      try {
+                        await deleteGroupRecipe(
+                          groupId: widget.groupId,
+                          recipeId: recipeId,
+                        );
+                      } catch (e) {
+                        if (kDebugMode) print('Recipe delete failed: $e');
+                        dialog.pop();
+                        // Refused by the rules: the admin switched off
+                        // "Members can delete recipes" and this isn't ours.
+                        _snack(e is FirebaseException && e.code == 'permission-denied'
+                            ? l10n.recipeDeleteNotAllowed
+                            : l10n.recipeDeleteFailed);
+                        return;
+                      }
                       dialog.pop();
                       page.pop();
                     },

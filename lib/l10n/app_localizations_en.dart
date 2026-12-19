@@ -1193,6 +1193,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupMembersCanInvite => 'Members can create invite links';
 
   @override
+  String get groupMembersCanDeleteRecipes => 'Members can delete recipes';
+
+  @override
+  String get groupMembersCanEditExpenses =>
+      'Members can edit and delete all expenses';
+
+  @override
   String get groupInviteLinks => 'Invite links';
 
   @override
@@ -1895,6 +1902,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recipesShareTip =>
       'Did you know? You can also add recipes by sharing a link, image or social media video to the app.';
+
+  @override
+  String get recipeDeleteFailed => 'Could not delete this recipe.';
+
+  @override
+  String get recipeDeleteNotAllowed =>
+      'Only the group admin and the person who added this recipe can delete it. The admin can change this in the group settings.';
 
   @override
   String get recipeSaveFailed => 'Could not save this recipe.';

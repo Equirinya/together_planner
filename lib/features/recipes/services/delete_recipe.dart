@@ -34,9 +34,11 @@ Future<void> _deleteAll(
 /// Deletes a group recipe: its `ingredients` subcollection, any cooking plans
 /// referencing it, and the recipe document itself.
 ///
-/// The recipe doc is deleted **last** so that a failure partway through leaves
-/// the recipe visible (and re-deletable) rather than stranding its ingredients
-/// under a doc the user can no longer see.
+/// The recipe doc goes in the **first** batch with them. A batch is all or
+/// nothing, so when the recipe delete is refused (the rules said no) nothing
+/// else is deleted either; earlier the ingredients and plans went first and a
+/// refused delete left the recipe standing without them. Only a recipe with
+/// more than 499 ingredients and plans spans several batches.
 Future<void> deleteGroupRecipe({
   required String groupId,
   required String recipeId,
@@ -54,9 +56,9 @@ Future<void> deleteGroupRecipe({
   ]);
 
   await _deleteAll(db, [
+    recipeRef,
     for (final snap in results) ...snap.docs.map((d) => d.reference),
   ]);
-  await recipeRef.delete();
 }
 
 /// Deletes a public recipe together with its `ingredients` subcollection.

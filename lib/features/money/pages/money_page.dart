@@ -67,6 +67,7 @@ class _MoneyPageState extends State<MoneyPage> {
   Map<String, String> _usernames = const {};
   String _currency = 'EUR';
   bool _isAdmin = false;
+  bool _membersCanEditExpenses = true;
 
   bool _entriesReady = false;
   bool _membersReady = false;
@@ -97,6 +98,7 @@ class _MoneyPageState extends State<MoneyPage> {
       setState(() {
         if (currency is String && currency.isNotEmpty) _currency = currency;
         _hiddenMembers = MoneyRepository.hiddenMembersOf(data);
+        _membersCanEditExpenses = data?['membersCanEditExpenses'] as bool? ?? true;
       });
       // The entries are read from the checkpoint on, so they wait for the
       // group doc and start over whenever the checkpoint moves.
@@ -228,6 +230,7 @@ class _MoneyPageState extends State<MoneyPage> {
       entries: _entries,
       ledger: buildLedger(_entries, directory.resolve),
       isAdmin: _isAdmin,
+      membersCanEditExpenses: _membersCanEditExpenses,
       settledAt: _entriesFrom,
     );
   }

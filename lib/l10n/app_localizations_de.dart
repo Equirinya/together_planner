@@ -1218,6 +1218,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Mitglieder dürfen Einladungslinks erstellen';
 
   @override
+  String get groupMembersCanDeleteRecipes =>
+      'Mitglieder dürfen Rezepte löschen';
+
+  @override
+  String get groupMembersCanEditExpenses =>
+      'Mitglieder dürfen alle Ausgaben bearbeiten und löschen';
+
+  @override
   String get groupInviteLinks => 'Einladungslinks';
 
   @override
@@ -1932,6 +1940,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get recipesShareTip =>
       'Schon gewusst? Du kannst Rezepte auch hinzufügen, indem du einen Link, ein Bild oder ein Video aus sozialen Medien mit der App teilst.';
+
+  @override
+  String get recipeDeleteFailed => 'Das Rezept konnte nicht gelöscht werden.';
+
+  @override
+  String get recipeDeleteNotAllowed =>
+      'Nur die Admins der Gruppe und wer das Rezept hinzugefügt hat, können es löschen. Admins können das in den Gruppeneinstellungen ändern.';
 
   @override
   String get recipeSaveFailed => 'Das Rezept konnte nicht gespeichert werden.';

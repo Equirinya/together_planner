@@ -2144,6 +2144,18 @@ abstract class AppLocalizations {
   /// **'Members can create invite links'**
   String get groupMembersCanInvite;
 
+  /// No description provided for @groupMembersCanDeleteRecipes.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can delete recipes'**
+  String get groupMembersCanDeleteRecipes;
+
+  /// No description provided for @groupMembersCanEditExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Members can edit and delete all expenses'**
+  String get groupMembersCanEditExpenses;
+
   /// No description provided for @groupInviteLinks.
   ///
   /// In en, this message translates to:
@@ -3355,6 +3367,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Did you know? You can also add recipes by sharing a link, image or social media video to the app.'**
   String get recipesShareTip;
+
+  /// No description provided for @recipeDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this recipe.'**
+  String get recipeDeleteFailed;
+
+  /// No description provided for @recipeDeleteNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the group admin and the person who added this recipe can delete it. The admin can change this in the group settings.'**
+  String get recipeDeleteNotAllowed;
 
   /// No description provided for @recipeSaveFailed.
   ///

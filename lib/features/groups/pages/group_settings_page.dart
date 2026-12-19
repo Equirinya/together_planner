@@ -208,6 +208,8 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
 
   bool get _membersCanEditFeatures => _group?['membersCanEditFeatures'] as bool? ?? true;
   bool get _membersCanInvite => _group?['membersCanInvite'] as bool? ?? true;
+  bool get _membersCanDeleteRecipes => _group?['membersCanDeleteRecipes'] as bool? ?? true;
+  bool get _membersCanEditExpenses => _group?['membersCanEditExpenses'] as bool? ?? true;
 
   bool get _canEditFeatures => _isAdmin || _membersCanEditFeatures;
   bool get _canInvite => _isAdmin || _membersCanInvite;
@@ -544,6 +546,18 @@ class _GroupSettingsPageState extends State<GroupSettingsPage> {
         value: _membersCanInvite,
         onChanged: (v) => _setBoolSetting('membersCanInvite', v),
       ),
+      SwitchListTile(
+        title: Text(l10n.groupMembersCanDeleteRecipes),
+        value: _membersCanDeleteRecipes,
+        onChanged: (v) => _setBoolSetting('membersCanDeleteRecipes', v),
+      ),
+      // Only meaningful while money splitting is on.
+      if (_enabledFeatures.contains('money'))
+        SwitchListTile(
+          title: Text(l10n.groupMembersCanEditExpenses),
+          value: _membersCanEditExpenses,
+          onChanged: (v) => _setBoolSetting('membersCanEditExpenses', v),
+        ),
     ];
   }
 

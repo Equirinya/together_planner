@@ -22,7 +22,8 @@ class EntryDetailPage extends StatelessWidget {
   final MoneyContext ctx;
   final MoneyEntry entry;
 
-  bool get _canEdit => ctx.isAdmin || entry.createdBy == ctx.myUid;
+  bool get _canEdit =>
+      ctx.isAdmin || ctx.membersCanEditExpenses || entry.createdBy == ctx.myUid;
 
   bool get _isSettlement => entry.type == MoneyEntryType.settlement;
 
