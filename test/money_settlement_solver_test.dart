@@ -144,4 +144,61 @@ void main() {
       }
     });
   });
+  group('shuffle', () {
+    // Two people each paid 30 for the same three others: one of the three has
+    // to pay both of them.
+    String payingTwice(Map<String, int> net, {required bool shuffle}) {
+      final plan = minimalSettlement(net, shuffle: shuffle);
+      expect(_apply(net, plan.payments).values.every((v) => v == 0), isTrue);
+      expect(plan.length, 4);
+      final counts = <String, int>{};
+      for (final p in plan.payments) {
+        counts[p.from] = (counts[p.from] ?? 0) + 1;
+      }
+      return counts.entries.firstWhere((e) => e.value == 2).key;
+    }
+
+    Map<String, int> twoPayers(int round) => {
+          'anna': 3000 + round,
+          'ben': 3000 - round,
+          'carl': -2000,
+          'dora': -2000,
+          'emil': -2000,
+        };
+
+    test('off: the middle id always pays twice', () {
+      for (var round = 0; round < 20; round++) {
+        expect(payingTwice(twoPayers(round), shuffle: false), 'dora');
+      }
+    });
+
+    test('on: who pays twice changes with the balances', () {
+      final who = {
+        for (var round = 0; round < 20; round++)
+          payingTwice(twoPayers(round), shuffle: true),
+      };
+      expect(who, containsAll(['carl', 'dora', 'emil']));
+    });
+
+    test('on: the same balances give the same plan in any map order', () {
+      const net = {'anna': 3000, 'ben': 3000, 'carl': -2000, 'dora': -2000, 'emil': -2000};
+      final reversed = Map.fromEntries(net.entries.toList().reversed);
+      final a = minimalSettlement(net, shuffle: true).payments;
+      final b = minimalSettlement(reversed, shuffle: true).payments;
+      expect([for (final p in a) '${p.from}>${p.to}:${p.amount}'],
+          [for (final p in b) '${p.from}>${p.to}:${p.amount}']);
+    });
+
+    test('on: still minimal and balancing on random groups', () {
+      final random = Random(7);
+      for (var t = 0; t < 200; t++) {
+        final values = [for (var p = 0; p < 7; p++) random.nextInt(9) * 500 - 2000];
+        values.add(-values.fold<int>(0, (a, b) => a + b));
+        final net = {for (var p = 0; p < values.length; p++) 'p$p': values[p]};
+        final plan = minimalSettlement(net, shuffle: true);
+        expect(_apply(net, plan.payments).values.every((v) => v == 0), isTrue);
+        expect(plan.length, _bruteForceMinimum(values));
+      }
+    });
+  });
 }

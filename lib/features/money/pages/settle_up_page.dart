@@ -6,6 +6,7 @@ import 'package:couple_planner/features/money/money_context.dart';
 import 'package:couple_planner/features/money/models/money_entry.dart';
 import 'package:couple_planner/features/money/pages/person_detail_page.dart';
 import 'package:couple_planner/features/money/services/balance_engine.dart';
+import 'package:couple_planner/core/version_gate.dart';
 import 'package:couple_planner/features/money/services/settlement_solver.dart';
 import 'package:couple_planner/features/money/widgets/money_ui.dart';
 import 'package:couple_planner/core/widgets/readable_width.dart';
@@ -41,7 +42,10 @@ class _SettleUpPageState extends State<SettleUpPage> {
   /// Computed once, not per build: the exact solver is O(3^n) and would
   /// otherwise re-run on every frame, including each flick of the filter
   /// switch. The ledger this page was opened with does not change under it.
-  late final SettlementPlan _plan = minimalSettlement(widget.ctx.ledger.net);
+  late final SettlementPlan _plan = minimalSettlement(
+    widget.ctx.ledger.net,
+    shuffle: shuffleSettlement.value,
+  );
 
   MoneyContext get ctx => widget.ctx;
 

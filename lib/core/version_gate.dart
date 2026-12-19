@@ -39,6 +39,12 @@ int compareVersions(String a, String b) {
   return 0;
 }
 
+/// `config/app.shuffleSettlement`: whether the settle-up plan breaks ties in a
+/// shuffled order instead of by id (see `minimalSettlement`). Kept off until
+/// `minRequiredVersion` has pushed everyone past the apps that only know the id
+/// order, so all phones in a group suggest the same payments.
+final ValueNotifier<bool> shuffleSettlement = ValueNotifier(false);
+
 /// Blocks the app behind a mandatory-update screen when the installed version is
 /// older than `config/app.minRequiredVersion`.
 ///
@@ -89,6 +95,7 @@ class _VersionGateState extends State<VersionGate> {
       if (!mounted) return;
       final data = snapshot.data() ?? const <String, dynamic>{};
       final min = data['minRequiredVersion'];
+      shuffleSettlement.value = data['shuffleSettlement'] == true;
       final url = Platform.isIOS ? data['iosStoreUrl'] : data['androidStoreUrl'];
       setState(() {
         _minRequiredVersion = min is String && min.trim().isNotEmpty ? min : null;

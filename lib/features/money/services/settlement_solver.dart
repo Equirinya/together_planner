@@ -56,9 +56,18 @@ const int kMaxExactSettlementSize = 14;
 /// The result is checked before it is returned (every balance must end at
 /// zero, every payment positive); if the check ever fails the greedy plan is
 /// returned instead, so a wrong plan can never reach the screen.
+///
+/// Where amounts tie, people are taken in a fixed order. By default that is
+/// their id, so with equal debts the same person always ended up making the
+/// extra payment. With [shuffle] the order comes from a hash of each id and of
+/// the balances themselves: every device still shows the same plan for the
+/// same balances, but the extra payment moves around as the balances change.
+/// Switched on by `config/app.shuffleSettlement`, so it only goes live once no
+/// older app (which always uses the id order) is left to show another plan.
 SettlementPlan minimalSettlement(
   Map<String, int> balances, {
   int maxExact = kMaxExactSettlementSize,
+  bool shuffle = false,
 }) {
   final net = <String, int>{};
   balances.forEach((id, value) {
@@ -68,6 +77,16 @@ SettlementPlan minimalSettlement(
 
   // Deterministic order everywhere, so every device renders the same plan.
   final ids = net.keys.toList()..sort();
+  if (shuffle) {
+    final seed = _fnv1a(ids.map((id) => '$id:${net[id]}').join(';'));
+    final key = {for (final id in ids) id: _fnv1a('$seed|$id')};
+    ids.sort((a, b) {
+      final byKey = key[a]!.compareTo(key[b]!);
+      return byKey != 0 ? byKey : a.compareTo(b);
+    });
+  }
+  // Position in [ids], the tie-break wherever amounts are equal.
+  final rank = {for (var i = 0; i < ids.length; i++) ids[i]: i};
 
   final payments = <Payment>[];
   var optimal = true;
@@ -102,10 +121,10 @@ SettlementPlan minimalSettlement(
     }
     if (groups == null) {
       optimal = false;
-      payments.addAll(_greedy(open, remaining));
+      payments.addAll(_greedy(open, remaining, rank));
     } else {
       for (final group in groups) {
-        payments.addAll(_greedy(group, remaining));
+        payments.addAll(_greedy(group, remaining, rank));
       }
     }
   }
@@ -113,7 +132,7 @@ SettlementPlan minimalSettlement(
   // ── Verification ────────────────────────────────────────────────────────
   if (!_verify(net, payments)) {
     final all = ids.toList();
-    final fallback = _greedy(all, {for (final id in all) id: net[id]!});
+    final fallback = _greedy(all, {for (final id in all) id: net[id]!}, rank);
     return SettlementPlan(payments: _ordered(fallback), optimal: false);
   }
 
@@ -123,16 +142,20 @@ SettlementPlan minimalSettlement(
 /// Largest debtor pays largest creditor, repeatedly. Correct for any zero-sum
 /// input and never needs more than n - 1 payments, since every payment zeroes
 /// at least one person.
-List<Payment> _greedy(List<String> ids, Map<String, int> balances) {
+List<Payment> _greedy(
+  List<String> ids,
+  Map<String, int> balances,
+  Map<String, int> rank,
+) {
   final debtors = ids.where((id) => balances[id]! < 0).toList()
     ..sort((a, b) {
       final byAmount = balances[a]!.compareTo(balances[b]!);
-      return byAmount != 0 ? byAmount : a.compareTo(b);
+      return byAmount != 0 ? byAmount : rank[a]!.compareTo(rank[b]!);
     });
   final creditors = ids.where((id) => balances[id]! > 0).toList()
     ..sort((a, b) {
       final byAmount = balances[b]!.compareTo(balances[a]!);
-      return byAmount != 0 ? byAmount : a.compareTo(b);
+      return byAmount != 0 ? byAmount : rank[a]!.compareTo(rank[b]!);
     });
 
   final owed = {for (final id in debtors) id: -balances[id]!};
@@ -215,6 +238,20 @@ List<List<String>>? _partitionIntoZeroSumGroups(
     mask ^= sub;
   }
   return groups;
+}
+
+/// 32-bit FNV-1a over the UTF-16 code units of [text]. Spelled out rather
+/// than `String.hashCode`, which Dart doesn't promise to keep the same across
+/// platforms or releases, and every phone has to pick the same order. The
+/// multiply by the FNV prime (2^24 + 0x193) is split in two so no step goes
+/// past 2^53, where the web build's numbers would start rounding.
+int _fnv1a(String text) {
+  var hash = 0x811c9dc5;
+  for (final unit in text.codeUnits) {
+    hash ^= unit;
+    hash = (hash * 0x193 + (hash & 0xff) * 0x1000000) & 0xffffffff;
+  }
+  return hash;
 }
 
 /// Index of the single set bit in [lowest] (a power of two).
