@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'dart:async';
 
 import 'package:couple_planner/features/recipes/services/meal_plan_service.dart' show removeCookingPlan;
@@ -988,7 +990,15 @@ class _RecipePageState extends State<RecipePage>
               maxHeight: displaySize.height / (keyboardVisible ? 4 : 3),
               minHeight: displaySize.height / 4,
             ),
-            child: CarouselView.weighted(
+            // The width a day's content has at rest (the widest weight). Plan
+            // cards lay out once at this width and are only cropped while a
+            // day narrows during scrolling, so nothing in them moves or rewraps.
+            child: LayoutBuilder(builder: (context, carouselConstraints) {
+            final restDayWidth = carouselConstraints.maxWidth *
+                    carouselWeights.reduce(math.max) /
+                    carouselWeights.reduce((a, b) => a + b) -
+                8; // CarouselView's default item padding, 4 on each side
+            return CarouselView.weighted(
               flexWeights: carouselWeights,
               enableSplash: false,
               controller: CarouselController(initialItem: daysToShowPrior),
@@ -1149,6 +1159,7 @@ class _RecipePageState extends State<RecipePage>
                                                   groupCollection: groupDoc,
                                                   data: _recipeDataFor(dayPlans[i]['recipe']),
                                                   cropContent: true,
+                                                  restWidth: restDayWidth,
                                                   crossAxisCount: planCrossAxisCount,
                                                 ),
                                               ),
@@ -1221,7 +1232,8 @@ class _RecipePageState extends State<RecipePage>
                   },
                 );
               }).toList(),
-            ),
+            );
+            }),
           ),
         ),
         // ── Recipe grid + search bar + delete target ───────────────────────

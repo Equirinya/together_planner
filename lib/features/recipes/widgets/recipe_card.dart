@@ -231,6 +231,7 @@ class RecipeCard extends StatelessWidget {
     required this.groupCollection,
     this.data,
     this.cropContent = false,
+    this.restWidth,
     this.crossAxisCount = 3,
     this.onMissing,
   });
@@ -247,6 +248,12 @@ class RecipeCard extends StatelessWidget {
   /// cropped by the rounded frame instead of shrinking with the available
   /// width (used inside the day carousel).
   final bool cropContent;
+
+  /// With [cropContent]: the width of the day column holding this card while
+  /// that day is at rest in the carousel. The content is laid out once at the
+  /// card's width there, so a day narrowing during scrolling only crops it,
+  /// photo and title alike: nothing rewraps, zooms or shifts.
+  final double? restWidth;
   final int crossAxisCount;
 
   @override
@@ -308,21 +315,24 @@ class RecipeCard extends StatelessWidget {
               child: !cropContent
                   ? _content(context, color)
                   : LayoutBuilder(
-                // Cropping is for the narrow peek columns at the carousel's
-                // edges. A card only a little narrower than the content (wide
-                // screens, landscape) fits it instead, or every title would
-                // lose its first letters.
+                // Laid out at the card's width when its day is at rest (on
+                // tablets that is narrower than fullContentWidth), and never
+                // narrower: a day shrinking while scrolling crops the card
+                // from both sides. Switching to the current width part of the
+                // way down rewrapped titles and moved them from left to
+                // centre, and zoomed tall photos in and out.
                 builder: (context, constraints) {
-                  final width = constraints.maxWidth >= fullContentWidth * 0.8
-                      ? constraints.maxWidth
-                      : fullContentWidth;
+                  final rest = restWidth == null
+                      ? fullContentWidth
+                      : math.min(fullContentWidth, restWidth! - 8); // card padding
+                  final width = math.max(constraints.maxWidth, rest);
                   return OverflowBox(
                     minWidth: width,
                     maxWidth: width,
                     minHeight: fullContentHeight,
                     maxHeight: fullContentHeight,
                     alignment: Alignment.center,
-                    child: _content(context, color, imageWidth: fullContentWidth),
+                    child: _content(context, color),
                   );
                 },
               ),
@@ -334,11 +344,7 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  /// [imageWidth], when set, is the width the photo keeps however narrow the
-  /// card gets: a narrower card then only crops it at the sides. Without it a
-  /// tall photo's `BoxFit.cover` scale follows the width, so it zoomed out
-  /// while the card shrank and jumped back where the content starts cropping.
-  Widget? _content(BuildContext context, HSVColor color, {double? imageWidth}) {
+  Widget? _content(BuildContext context, HSVColor color) {
     if (recipeId == null || groupCollection == null) return null;
     Widget buildContent(Map<String, dynamic> rawData) {
         final recipeData =
@@ -395,15 +401,11 @@ class RecipeCard extends StatelessWidget {
               children: [
                 if (images.isNotEmpty) ...[
                   SizedBox.expand(
-                    child: OverflowBox(
-                      minWidth: math.max(imageWidth ?? 0, constraints.maxWidth),
-                      maxWidth: math.max(imageWidth ?? 0, constraints.maxWidth),
-                      child: StorageImage(
-                        storagePath: images.first,
-                        fit: BoxFit.cover,
-                        memCacheHeight:
-                        (constraints.maxHeight * dpr).toInt(),
-                      ),
+                    child: StorageImage(
+                      storagePath: images.first,
+                      fit: BoxFit.cover,
+                      memCacheHeight:
+                      (constraints.maxHeight * dpr).toInt(),
                     ),
                   ),
                   if (isDark)
