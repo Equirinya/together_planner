@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:animations/animations.dart';
 
@@ -320,7 +322,7 @@ class RecipeCard extends StatelessWidget {
                     minHeight: fullContentHeight,
                     maxHeight: fullContentHeight,
                     alignment: Alignment.center,
-                    child: _content(context, color),
+                    child: _content(context, color, imageWidth: fullContentWidth),
                   );
                 },
               ),
@@ -332,7 +334,11 @@ class RecipeCard extends StatelessWidget {
     );
   }
 
-  Widget? _content(BuildContext context, HSVColor color) {
+  /// [imageWidth], when set, is the width the photo keeps however narrow the
+  /// card gets: a narrower card then only crops it at the sides. Without it a
+  /// tall photo's `BoxFit.cover` scale follows the width, so it zoomed out
+  /// while the card shrank and jumped back where the content starts cropping.
+  Widget? _content(BuildContext context, HSVColor color, {double? imageWidth}) {
     if (recipeId == null || groupCollection == null) return null;
     Widget buildContent(Map<String, dynamic> rawData) {
         final recipeData =
@@ -389,11 +395,15 @@ class RecipeCard extends StatelessWidget {
               children: [
                 if (images.isNotEmpty) ...[
                   SizedBox.expand(
-                    child: StorageImage(
-                      storagePath: images.first,
-                      fit: BoxFit.cover,
-                      memCacheHeight:
-                      (constraints.maxHeight * dpr).toInt(),
+                    child: OverflowBox(
+                      minWidth: math.max(imageWidth ?? 0, constraints.maxWidth),
+                      maxWidth: math.max(imageWidth ?? 0, constraints.maxWidth),
+                      child: StorageImage(
+                        storagePath: images.first,
+                        fit: BoxFit.cover,
+                        memCacheHeight:
+                        (constraints.maxHeight * dpr).toInt(),
+                      ),
                     ),
                   ),
                   if (isDark)
