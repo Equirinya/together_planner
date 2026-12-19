@@ -1880,7 +1880,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreateWithAi => 'Mit KI erstellen';
 
   @override
-  String get recipeCreateFromPhotos => 'Aus Fotos';
+  String get recipeCreateFromPhotos => 'Aus Fotos erstellen';
 
   @override
   String get swipeDragHere => 'Rezept hierher ziehen';

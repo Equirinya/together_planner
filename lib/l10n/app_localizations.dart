@@ -3269,7 +3269,7 @@ abstract class AppLocalizations {
   /// No description provided for @recipeCreateFromPhotos.
   ///
   /// In en, this message translates to:
-  /// **'From photos'**
+  /// **'Create from photos'**
   String get recipeCreateFromPhotos;
 
   /// No description provided for @swipeDragHere.

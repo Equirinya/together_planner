@@ -111,45 +111,45 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
               icon: const Icon(Icons.public),
               label: Text(l10n.recipeCreateFromWebsite),
             )
-          // Otherwise the typed text either names an empty recipe or is what
-          // the AI writes one from, side by side; photos go under the AI one.
+          // Otherwise the typed text either is what the AI writes a recipe
+          // from (or its photos) on the left, or names an empty recipe on the
+          // right, as tall as both AI buttons together.
           else if (canUseAi) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _createBlank,
-                    child: Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: widget.access.hasGenerationQuota
+                              ? () => _createWithAi(CreateRecipeType.text)
+                              : null,
+                          icon: const Icon(Icons.auto_awesome_outlined),
+                          label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: widget.access.hasGenerationQuota
+                              ? () => _createWithAi(CreateRecipeType.photo)
+                              : null,
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: Text(l10n.recipeCreateFromPhotos, textAlign: TextAlign.center),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: widget.access.hasGenerationQuota
-                        ? () => _createWithAi(CreateRecipeType.text)
-                        : null,
-                    icon: const Icon(Icons.auto_awesome_outlined),
-                    label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _createBlank,
+                      child: Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            // Under "Create with AI", as its other way in: from photos.
-            Row(
-              children: [
-                const Spacer(),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: widget.access.hasGenerationQuota
-                        ? () => _createWithAi(CreateRecipeType.photo)
-                        : null,
-                    icon: const Icon(Icons.photo_camera_outlined),
-                    label: Text(l10n.recipeCreateFromPhotos),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ] else
             FilledButton(
