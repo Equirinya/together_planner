@@ -113,43 +113,54 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
             )
           // Otherwise the typed text either is what the AI writes a recipe
           // from (or its photos) on the left, or names an empty recipe on the
-          // right, as tall as both AI buttons together.
+          // right: taller than one AI button, centred next to the two.
           else if (canUseAi) ...[
-            IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: widget.access.hasGenerationQuota
-                              ? () => _createWithAi(CreateRecipeType.text)
-                              : null,
-                          icon: const Icon(Icons.auto_awesome_outlined),
-                          label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
-                        ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: widget.access.hasGenerationQuota
-                              ? () => _createWithAi(CreateRecipeType.photo)
-                              : null,
-                          icon: const Icon(Icons.photo_camera_outlined),
-                          label: Text(l10n.recipeCreateFromPhotos, textAlign: TextAlign.center),
-                        ),
-                      ],
-                    ),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: widget.access.hasGenerationQuota
+                            ? () => _createWithAi(CreateRecipeType.text)
+                            : null,
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                        label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: widget.access.hasGenerationQuota
+                            ? () => _createWithAi(CreateRecipeType.photo)
+                            : null,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: Text(l10n.recipeCreateFromPhotos, textAlign: TextAlign.center),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: SizedBox(
+                    height: 72,
                     child: FilledButton(
                       onPressed: _createBlank,
-                      child: Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
+                      // Less side padding than usual, so the label fits on
+                      // two lines at most under the icon.
+                      style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12)),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.note_add_outlined, size: 20),
+                          const SizedBox(height: 4),
+                          Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
+                        ],
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ] else
             FilledButton(
