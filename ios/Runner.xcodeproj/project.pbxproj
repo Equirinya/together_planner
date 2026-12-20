@@ -18,6 +18,7 @@
 		AA10000000000000000A0010 /* Share Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA10000000000000000A0006 /* Share Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AA20000000000000000B0002 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA20000000000000000B0001 /* AppShortcuts.xcstrings */; };
 		AA20000000000000000B0004 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA20000000000000000B0003 /* Localizable.xcstrings */; };
+		AA20000000000000000B0006 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = AA20000000000000000B0005 /* InfoPlist.xcstrings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -84,6 +85,7 @@
 		AA10000000000000000A0013 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		AA20000000000000000B0001 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		AA20000000000000000B0003 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		AA20000000000000000B0005 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -168,6 +170,7 @@
 				AA10000000000000000A0013 /* Runner.entitlements */,
 				AA20000000000000000B0001 /* AppShortcuts.xcstrings */,
 				AA20000000000000000B0003 /* Localizable.xcstrings */,
+				AA20000000000000000B0005 /* InfoPlist.xcstrings */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -303,6 +306,7 @@
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				AA20000000000000000B0002 /* AppShortcuts.xcstrings in Resources */,
 				AA20000000000000000B0004 /* Localizable.xcstrings in Resources */,
+				AA20000000000000000B0006 /* InfoPlist.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

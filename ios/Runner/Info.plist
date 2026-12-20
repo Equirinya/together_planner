@@ -40,6 +40,8 @@
 		     that file against Siri's built-ins. -->
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Together Planner uses your photos to generate a recipe from them.</string>
+		<key>NSCameraUsageDescription</key>
+		<string>Together Planner uses the camera to take a photo of a receipt for an expense.</string>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>
