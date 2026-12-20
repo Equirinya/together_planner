@@ -1884,8 +1884,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreateHint => 'z. B. Omas Lasagne';
 
   @override
-  String get recipeCreateHintAi =>
-      'z. B. Omas Lasagne oder der Link zu einem Rezept';
+  String get recipeCreateHintAi => 'z. B. Omas Lasagne oder ein Link';
 
   @override
   String get aiLimitReachedShort =>
@@ -1908,7 +1907,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schreibt Zutaten, Schritte und ein Bild passend zum Namen.';
 
   @override
-  String get recipeAddButton => 'Rezept hinzufügen';
+  String get recipeAddButton => 'Neues Rezept';
 
   @override
   String get recipeAddFromLink => 'Aus Link erstellen';
@@ -1965,7 +1964,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recipesShareTip =>
-      'Schon gewusst? Du kannst Rezepte auch hinzufügen, indem du einen Link, ein Bild oder ein Video aus sozialen Medien mit der App teilst.';
+      'Schon gewusst? Du kannst Rezepte auch hinzufügen, indem du bei einer Website, einem Bild oder einem Social-Media-Video auf Teilen klickst und Together Planner auswählst.';
 
   @override
   String get recipeDeleteFailed => 'Das Rezept konnte nicht gelöscht werden.';

@@ -260,7 +260,14 @@ class _ShoppingItemSheetState extends State<ShoppingItemSheet> {
                 side: BorderSide(color: cs.outlineVariant),
               ),
               clipBehavior: Clip.antiAlias,
-              child: _sourcesList(context),
+              // Loading takes the room of one source, so a single one lands
+              // without a jump; more than one grow the box smoothly.
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOut,
+                alignment: Alignment.topCenter,
+                child: _sourcesList(context),
+              ),
             ),
 
             const SizedBox(height: 24),
@@ -365,16 +372,26 @@ class _ShoppingItemSheetState extends State<ShoppingItemSheet> {
     return FutureBuilder<_Sources>(
       future: _sources,
       builder: (context, snap) {
+        // Both shaped like a source row (same 44 px leading), so they are
+        // exactly as tall as one.
         if (!snap.hasData) {
-          return const SizedBox(
-            height: 72,
-            child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
+          return const ListTile(
+            leading: SizedBox.square(
+              dimension: 44,
+              child: Center(
+                child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+              ),
+            ),
+            title: Text(''),
           );
         }
         final (recipes, manual) = snap.data!;
         if (recipes.isEmpty && manual.isEmpty) {
           return ListTile(
-            leading: Icon(Icons.info_outline, color: cs.onSurfaceVariant),
+            leading: SizedBox.square(
+              dimension: 44,
+              child: Icon(Icons.info_outline, color: cs.onSurfaceVariant),
+            ),
             title: Text(l10n.shoppingSourcesNone),
           );
         }

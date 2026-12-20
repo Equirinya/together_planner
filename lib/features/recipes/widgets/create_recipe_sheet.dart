@@ -94,9 +94,6 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
               errorText: _textError,
             ),
           ),
-          // The same tip as under the recipe grid: links can also be shared
-          // straight into the app.
-          if (canUseAi) const ShareTip(padding: EdgeInsets.fromLTRB(8, 12, 8, 0)),
           const SizedBox(height: 20),
           if (canUseAi && !widget.access.hasGenerationQuota)
             Padding(
@@ -198,6 +195,9 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
               onPressed: _createBlank,
               child: Text(l10n.recipeCreateEmpty),
             ),
+          // The same tip as under the recipe grid: recipes can also be shared
+          // straight into the app.
+          if (canUseAi) const ShareTip(padding: EdgeInsets.fromLTRB(8, 16, 8, 0)),
         ],
       ),
     );

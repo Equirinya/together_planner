@@ -1849,8 +1849,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreateHint => 'e.g. Grandma\'s lasagna';
 
   @override
-  String get recipeCreateHintAi =>
-      'e.g. Grandma\'s lasagna or a link to a recipe';
+  String get recipeCreateHintAi => 'e.g. Grandma\'s lasagna or a link';
 
   @override
   String get aiLimitReachedShort =>
@@ -1927,7 +1926,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipesShareTip =>
-      'Did you know? You can also add recipes by sharing a link, image or social media video to the app.';
+      'Did you know? You can also add recipes by tapping Share on a website, image or social media video and choosing Together Planner.';
 
   @override
   String get recipeDeleteFailed => 'Could not delete this recipe.';

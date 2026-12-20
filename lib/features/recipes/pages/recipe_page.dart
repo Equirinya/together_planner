@@ -1470,8 +1470,12 @@ class _RecipePageState extends State<RecipePage>
                                             child: Text(
                                               linkReady ? l10n.recipeAddFromLink : l10n.recipeAddButton,
                                               maxLines: 1,
-                                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                                  color: linkReady ? colorScheme.onPrimary : null),
+                                              // The search bar's own text style, so the
+                                              // two read as one row.
+                                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                                  color: linkReady
+                                                      ? colorScheme.onPrimary
+                                                      : colorScheme.onSurfaceVariant),
                                             ),
                                           ),
                                         ),

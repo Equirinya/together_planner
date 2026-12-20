@@ -494,7 +494,9 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
 
   // ── create menu (plus button) ──────────────────────────────────────────────
 
-  void addNewRecipe({String? name}) async {
+  /// Creates an empty recipe and opens it for editing. [offerAi] shows the
+  /// "Create with AI" button on it; off from the menu's "Create empty recipe".
+  void addNewRecipe({String? name, bool offerAi = true}) async {
     final newRecipeRef = await _createRecipeDoc(name: name ?? searchQuery);
     if (mounted) {
       Navigator.push(
@@ -505,6 +507,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
             recipeId: newRecipeRef.id,
             editMode: true,
             access: widget.access,
+            offerAiGeneration: offerAi,
           ),
         ),
       );
@@ -529,7 +532,7 @@ mixin RecipeActionsMixin on State<RecipePage>, RecipeSuggestionsMixin {
     if (result == null || !mounted) return;
     switch (result.type) {
       case CreateRecipeType.blank:
-        addNewRecipe(name: result.text ?? '');
+        addNewRecipe(name: result.text ?? '', offerAi: false);
         break;
       case CreateRecipeType.photo:
         _createFromPhoto();

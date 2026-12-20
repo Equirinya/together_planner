@@ -70,6 +70,7 @@ class RecipeDetailPage extends StatefulWidget {
     this.editMode = false,
     this.access = AiAccess.locked,
     this.generating = false,
+    this.offerAiGeneration = true,
     this.initialData,
     this.publicRecipeId,
     this.sharedSourceGroupId,
@@ -120,6 +121,11 @@ class RecipeDetailPage extends StatefulWidget {
   /// streams the document and shows shimmering placeholders for each part
   /// (title, steps, ingredients, image) until it arrives.
   final bool generating;
+
+  /// Whether an empty recipe shows the big "Create with AI" button. Off when
+  /// it was just made with "Create empty recipe", where the AI was the other
+  /// choice right next to it.
+  final bool offerAiGeneration;
 
   /// Already-loaded recipe data, used to paint the page (image, title) right
   /// away during the open transition instead of flashing a loading spinner.
@@ -938,6 +944,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   }
 
   bool get _showGenerateFromName =>
+      widget.offerAiGeneration &&
       !_isPreview &&
       !_isGenerating &&
       _ingredientsLoaded &&

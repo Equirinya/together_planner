@@ -3275,7 +3275,7 @@ abstract class AppLocalizations {
   /// No description provided for @recipeCreateHintAi.
   ///
   /// In en, this message translates to:
-  /// **'e.g. Grandma\'s lasagna or a link to a recipe'**
+  /// **'e.g. Grandma\'s lasagna or a link'**
   String get recipeCreateHintAi;
 
   /// No description provided for @aiLimitReachedShort.
@@ -3413,7 +3413,7 @@ abstract class AppLocalizations {
   /// No description provided for @recipesShareTip.
   ///
   /// In en, this message translates to:
-  /// **'Did you know? You can also add recipes by sharing a link, image or social media video to the app.'**
+  /// **'Did you know? You can also add recipes by tapping Share on a website, image or social media video and choosing Together Planner.'**
   String get recipesShareTip;
 
   /// No description provided for @recipeDeleteFailed.
