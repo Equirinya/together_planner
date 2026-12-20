@@ -485,7 +485,9 @@ class _RecipePageState extends State<RecipePage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    widget.controller?._clearSearch = null;
+    // On a group switch the next group's page registers itself before this
+    // one is disposed, so only clear the hook while it is still ours.
+    if (widget.controller?._clearSearch == _clearSearch) widget.controller?._clearSearch = null;
     RecipeSuggestionNotifier.instance.removeListener(_initSuggestions);
     planListener?.cancel();
     _swipeSessionListener?.cancel();

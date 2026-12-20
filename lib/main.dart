@@ -1731,7 +1731,16 @@ class _HomePageState extends State<HomePage> {
               children: [
                 for (final (i, key) in _enabledFeatures.indexed)
                   if (i == _selectedIndex || _builtTabs.contains(key))
-                    _buildPage(key, shoppingListEnabled: shoppingListEnabled)
+                    // Keyed by group, so another group always gets new pages.
+                    // The pages read their group once, in initState. Without
+                    // the key, a switch whose group document came from the
+                    // cache before the next frame kept the old pages: they
+                    // showed the old group, and the recipes page even wrote
+                    // new plans into it.
+                    KeyedSubtree(
+                      key: ValueKey('$_selectedGroup/$key'),
+                      child: _buildPage(key, shoppingListEnabled: shoppingListEnabled),
+                    )
                   else
                     const SizedBox.shrink(),
               ],
