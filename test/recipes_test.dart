@@ -100,6 +100,27 @@ void main() {
       expect(getRelativeDateString(day(3)), weekdays[day(3).weekday - 1]);
     });
 
+    test('late in the evening tomorrow is still tomorrow', () {
+      final lateEvening = DateTime(2026, 12, 20, 23, 30);
+      expect(getRelativeDateString(DateTime(2026, 12, 20), now: lateEvening), 'Today');
+      expect(getRelativeDateString(DateTime(2026, 12, 21), now: lateEvening), 'Tomorrow');
+      expect(getRelativeDateString(DateTime(2026, 12, 22), now: lateEvening), 'Tuesday');
+      expect(getRelativeDateString(DateTime(2026, 12, 19), now: lateEvening), 'Yesterday');
+    });
+
+    test('a week ahead is a date, not today\'s weekday', () {
+      final sundayNoon = DateTime(2026, 12, 20, 12);
+      expect(getRelativeDateString(DateTime(2026, 12, 26), now: sundayNoon), 'Saturday');
+      expect(getRelativeDateString(DateTime(2026, 12, 27), now: sundayNoon), '27/12');
+    });
+
+    test('a daylight saving change does not shift the days', () {
+      // Clocks go forward on 28 March 2027 in Germany.
+      final beforeChange = DateTime(2027, 3, 27, 23, 30);
+      expect(getRelativeDateString(DateTime(2027, 3, 28), now: beforeChange), 'Tomorrow');
+      expect(getRelativeDateString(DateTime(2027, 3, 29), now: beforeChange), 'Monday');
+    });
+
     test('falls back to day/month further out', () {
       expect(getRelativeDateString(day(10)), '${day(10).day}/${day(10).month}');
       expect(getRelativeDateString(day(-5)), '${day(-5).day}/${day(-5).month}');
