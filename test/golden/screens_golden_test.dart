@@ -21,6 +21,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:couple_planner/core/firebase.dart';
+import 'package:couple_planner/core/language.dart';
+import 'package:couple_planner/features/ingredients/models/ingredients.dart';
+import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
 import 'package:couple_planner/features/money/pages/money_page.dart';
 import 'package:couple_planner/features/groups/widgets/group_quick_switch.dart';
@@ -600,4 +603,50 @@ void main() {
   testWidgets('settings', (tester) async {
     await shoot(tester, 'settings', () => app(const SettingsPage(access: access)));
   });
+
+  // Last in the file: the units it puts in the cache would otherwise change
+  // how the screens above write their amounts.
+  for (final lang in ['en', 'de']) {
+    testWidgets('shopping item sheet ($lang)', (tester) async {
+      for (final (id, en, de) in [('g', 'g', 'g'), ('pcs', 'pc', 'Stk.'), ('kg', 'kg', 'kg'), ('ml', 'ml', 'ml'), ('l', 'l', 'l')]) {
+        UnitsCache.instance.putForTest(UnitModel(id, {
+          'en': {'singular': en, 'plural': id == 'pcs' ? 'pcs' : en},
+          'de': {'singular': de, 'plural': de},
+        }, const {}));
+      }
+      await LanguageService.instance.setOverride(lang);
+      addTearDown(() => LanguageService.instance.setOverride(null));
+
+      // 400 g from the pasta planned for today, and 2 more that Judith added.
+      final group = db.collection('groups').doc(groupId);
+      await group.collection('shopping_list').doc('tomatoes').set({
+        'ingredientId': '1',
+        'displayName': lang == 'de' ? 'Tomaten' : 'Tomatoes',
+        'description': lang == 'de' ? 'Reif, am Strauch' : 'Ripe, on the vine',
+        'createdAt': Timestamp.fromDate(DateTime(2026, 12, 1)),
+        'quantity': {'g': 400, 'pcs': 2},
+        'doneAt': null,
+        'category': 'fruits_and_vegetables',
+        'manualQuantities': {
+          'judith': {'pcs': 2},
+        },
+      });
+      await group.collection('cooking_plan').add({
+        'recipe': 'pasta',
+        'servings': 2,
+        'plannedFor': Timestamp.fromDate(today),
+        'itemIds': ['tomatoes'],
+        'quantities': [
+          {'g': 400},
+        ],
+      });
+
+      await shoot(tester, 'shopping_item_sheet_$lang', () => shell(const ShoppingListPage(groupId: groupId), 0),
+          then: () async {
+            await tester.tap(find.text(lang == 'de' ? 'Tomaten' : 'Tomatoes'));
+            await tester.pump(const Duration(milliseconds: 500));
+            await tester.tap(find.byType(TextField).at(1));
+          });
+    });
+  }
 }

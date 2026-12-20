@@ -11,9 +11,9 @@ import 'package:couple_planner/core/widgets/storage_image.dart';
 import 'package:couple_planner/core/widgets/undo_snackbar.dart';
 import 'package:couple_planner/core/language.dart';
 import 'package:couple_planner/features/recipes/pages/recipe_detail.dart';
-import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
 import 'package:couple_planner/features/shopping_list/widgets/empty_shopping_list.dart';
 import 'package:couple_planner/features/shopping_list/manual_contributions.dart';
+import 'package:couple_planner/features/shopping_list/widgets/item_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -419,6 +419,29 @@ class _ShoppingListPageState extends State<ShoppingListPage>
     });
   }
 
+  /// Edits from the item sheet. Only what changed is written. Amount changes
+  /// are credited per unit to whoever made them, like [_updateQuantity] does
+  /// for a single amount: 200 g raised to 300 g credits them with 100 g.
+  Future<void> _updateItem(Map<String, dynamic> item, ShoppingItemChanges changes) {
+    final update = <String, dynamic>{};
+    if (changes.name != null) update['displayName'] = changes.name;
+    if (changes.description != null) update['description'] = changes.description;
+    final amounts = changes.amounts;
+    if (amounts != null) {
+      final before = UnitsCache.instance.readAmounts(item['quantity']);
+      update['quantity'] = amounts.isEmpty ? null : amounts;
+      for (final unitId in {...before.keys, ...amounts.keys}) {
+        // To a thousandth, so 0.3 - 0.1 is not credited as 0.19999999999999998.
+        final delta = (((amounts[unitId] ?? 0) - (before[unitId] ?? 0)) * 1000).round() / 1000;
+        update.addAll(manualDelta(unitId, delta));
+      }
+    }
+    if (update.isEmpty) return Future.value();
+    return _listRef.doc(item['id'] as String).update(update).catchError((Object e) {
+      debugPrint('Saving the item edit failed: $e');
+    });
+  }
+
   // ── build ──────────────────────────────────────────────────────────────────
 
   @override
@@ -512,6 +535,9 @@ class _ShoppingListPageState extends State<ShoppingListPage>
                 child: UndoSnackbar(
                   message: _undoMessage!,
                   restartToken: _undoToken,
+                  // Twice the default: items are often swiped away while
+                  // walking through the shop, and only noticed a moment later.
+                  duration: const Duration(seconds: 8),
                   onUndo: _undoRemovals,
                   onDismissed: _dismissUndoPrompt,
                 ),
@@ -559,6 +585,7 @@ class _ShoppingListPageState extends State<ShoppingListPage>
         swipedTo: removing ? _pendingRemovals[id]?.direction : null,
         onMarkDone: (direction) => _markDone(item, direction),
         onQuantityChanged: (u, q) => _updateQuantity(item, u, q),
+        onItemChanged: (changes) => _updateItem(item, changes),
       ),
     );
   }
@@ -774,6 +801,7 @@ class _ShoppingItem extends StatelessWidget {
     required this.swipedTo,
     required this.onMarkDone,
     required this.onQuantityChanged,
+    required this.onItemChanged,
   });
 
   final Map<String, dynamic> item;
@@ -786,6 +814,7 @@ class _ShoppingItem extends StatelessWidget {
   final DismissDirection? swipedTo;
   final void Function(DismissDirection direction) onMarkDone;
   final Future<void> Function(String unitId, num? qty) onQuantityChanged;
+  final Future<void> Function(ShoppingItemChanges changes) onItemChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -808,7 +837,10 @@ class _ShoppingItem extends StatelessWidget {
       )
           : null,
       child: ListTile(
-        onLongPress: () => _showRecipeSources(context),
+        // A tap anywhere but the amount opens the full editor; a long press
+        // does the same, as it used to open the part now at its bottom.
+        onTap: () => _showItemSheet(context),
+        onLongPress: () => _showItemSheet(context),
         leading: Avatar(
           ingredientId: (item['ingredientId'] ?? kUnknownIngredient).toString(),
         ),
@@ -898,228 +930,16 @@ class _ShoppingItem extends StatelessWidget {
     );
   }
 
-  void _showRecipeSources(BuildContext context) {
-    showDialog<void>(
-      context: context,
-      builder: (dialogCtx) => _RecipeSourcesDialog(
-        groupId: groupId,
-        itemId: item['id'] as String,
-        manual: readManualQuantities(item[kManualQuantitiesField]),
-        lang: lang,
-        onOpenRecipe: (recipeId) {
-          Navigator.of(dialogCtx).pop();
-          Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) =>
-                RecipeDetailPage(groupId: groupId, recipeId: recipeId),
-          ));
-        },
-      ),
+  void _showItemSheet(BuildContext context) {
+    ShoppingItemSheet.show(
+      context,
+      item: item,
+      groupId: groupId,
+      lang: lang,
+      onChanged: onItemChanged,
+      onOpenRecipe: (recipeId) => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => RecipeDetailPage(groupId: groupId, recipeId: recipeId),
+      )),
     );
   }
 }
-
-// =============================================================================
-// Recipe sources popup
-// =============================================================================
-
-/// A single recipe that contributed this shopping-list item, with the summed
-/// amount it added (across all its cooking plans).
-class _RecipeSource {
-  _RecipeSource({
-    required this.recipeId,
-    required this.name,
-    required this.image,
-    required this.quantity,
-  });
-
-  final String recipeId;
-  final String name;
-  final String? image;
-  final Map<String, num> quantity;
-}
-
-/// A group member who put part of this item on the list by hand, with the
-/// amount they contributed (empty when they added it without a quantity).
-class _ManualSource {
-  _ManualSource({required this.uid, required this.name, required this.quantity});
-
-  final String uid;
-  final String name;
-  final Map<String, num> quantity;
-}
-
-/// Dialog listing where a shopping-list item came from: the recipes that
-/// contributed to it, each with the amount it added, followed by the members
-/// who added the rest by hand. Tapping a recipe row opens the recipe.
-class _RecipeSourcesDialog extends StatelessWidget {
-  const _RecipeSourcesDialog({
-    required this.groupId,
-    required this.itemId,
-    required this.manual,
-    required this.lang,
-    required this.onOpenRecipe,
-  });
-
-  final String groupId;
-  final String itemId;
-
-  /// Hand-added amounts per uid, straight off the item document.
-  final Map<String, Map<String, num>> manual;
-
-  final String lang;
-  final void Function(String recipeId) onOpenRecipe;
-
-  /// Resolves each contributing uid to its public username. The signed-in user
-  /// is shown as "You" without a lookup.
-  Future<List<_ManualSource>> _loadManual() async {
-    final me = auth.currentUser?.uid;
-    final db = firestore;
-    final entries = manual.entries.toList();
-    return Future.wait(entries.map((e) async {
-      if (e.key == me) {
-        return _ManualSource(uid: e.key, name: l10n.moneyYou, quantity: e.value);
-      }
-      String name = l10n.groupRoleMember;
-      try {
-        final snap = await db.collection('users_public').doc(e.key).get();
-        final username = snap.data()?['username']?.toString();
-        if (username != null && username.isNotEmpty) name = username;
-      } catch (_) {}
-      return _ManualSource(uid: e.key, name: name, quantity: e.value);
-    }));
-  }
-
-  Future<List<_RecipeSource>> _load() async {
-    final db = firestore;
-    final group = db.collection('groups').doc(groupId);
-    final plansSnap = await group
-        .collection('cooking_plan')
-        .where('itemIds', arrayContains: itemId)
-        .get();
-
-    // Sum the contributed amounts per recipe across all matching plans.
-    final byRecipe = <String, Map<String, num>>{};
-    for (final plan in plansSnap.docs) {
-      final data = plan.data();
-      final recipeId = (data['recipe'] ?? '').toString();
-      if (recipeId.isEmpty) continue;
-      final itemIds = List<String>.from(data['itemIds'] ?? const []);
-      final quantities = List<dynamic>.from(data['quantities'] ?? const []);
-      final idx = itemIds.indexOf(itemId);
-      final agg = byRecipe.putIfAbsent(recipeId, () => <String, num>{});
-      if (idx >= 0 && idx < quantities.length && quantities[idx] is Map) {
-        (quantities[idx] as Map).forEach((k, v) {
-          if (v is num) agg[k.toString()] = (agg[k.toString()] ?? 0) + v;
-        });
-      }
-    }
-
-    final sources = <_RecipeSource>[];
-    await Future.wait(byRecipe.entries.map((e) async {
-      final snap = await group.collection('recipes').doc(e.key).get();
-      if (!snap.exists) return;
-      // Same convention as everywhere else recipes are displayed: the doc
-      // stores an English base plus a `translations` map, so swap in the
-      // user's language before showing the title (see localizeRecipeData).
-      final rd = localizeRecipeData(snap.data()!, lang);
-      final imgs = List<String>.from(rd['images'] ?? const []);
-      sources.add(_RecipeSource(
-        recipeId: e.key,
-        name: (rd['name'] ?? 'Unnamed Recipe').toString(),
-        image: imgs.isNotEmpty ? imgs.first : null,
-        quantity: e.value,
-      ));
-    }));
-    return sources;
-  }
-
-  String _amountLabel(Map<String, num> q) => UnitsCache.instance
-      .readAmounts(q)
-      .entries
-      .map((e) => UnitsCache.instance.format(e.value, e.key, lang))
-      .join(' + ');
-
-  Future<(List<_RecipeSource>, List<_ManualSource>)> _loadAll() async {
-    final recipesFuture = _load();
-    final manualFuture = _loadManual();
-    return (await recipesFuture, await manualFuture);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return AlertDialog(
-      title: Text(l10n.shoppingSourcesTitle),
-      contentPadding: const EdgeInsets.symmetric(vertical: 8),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: FutureBuilder<(List<_RecipeSource>, List<_ManualSource>)>(
-          future: _loadAll(),
-          builder: (context, snap) {
-            if (!snap.hasData) {
-              return const SizedBox(
-                height: 80,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final (sources, manualSources) = snap.data!;
-            if (sources.isEmpty && manualSources.isEmpty) {
-              return SizedBox(
-                height: 80,
-                child: Center(child: Text(l10n.shoppingSourcesNone)),
-              );
-            }
-            return ListView(
-              shrinkWrap: true,
-              children: [
-                for (final s in sources)
-                  ListTile(
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: SizedBox(
-                        width: 48,
-                        height: 48,
-                        child: s.image == null
-                            ? Icon(Icons.restaurant_menu,
-                                color: Theme.of(context).colorScheme.onSurfaceVariant)
-                            : StorageImage(
-                                storagePath: s.image!,
-                                fit: BoxFit.cover,
-                                memCacheWidth: 96,
-                              ),
-                      ),
-                    ),
-                    title: Text(s.name),
-                    subtitle: s.quantity.isEmpty ? null : Text(_amountLabel(s.quantity)),
-                    onTap: () => onOpenRecipe(s.recipeId),
-                  ),
-                // Whatever wasn't put there by a cooking plan: the amounts
-                // members added (or edited in) by hand.
-                for (final m in manualSources)
-                  ListTile(
-                    leading: SizedBox(
-                      width: 48,
-                      height: 48,
-                      child: CircleAvatar(
-                        backgroundColor: cs.secondaryContainer,
-                        child: Icon(Icons.person_outline,
-                            color: cs.onSecondaryContainer),
-                      ),
-                    ),
-                    title: Text(m.uid == auth.currentUser?.uid
-                        ? (sources.isEmpty ? l10n.shoppingAddedByYou : l10n.shoppingRestAddedByYou)
-                        : (sources.isEmpty
-                            ? l10n.shoppingAddedBy(m.name)
-                            : l10n.shoppingRestAddedBy(m.name))),
-                    subtitle:
-                        m.quantity.isEmpty ? null : Text(_amountLabel(m.quantity)),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-

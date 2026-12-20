@@ -1047,6 +1047,9 @@
       }
     }
   },
+  "shoppingItemName": "Name",
+  "shoppingItemDescription": "Description",
+  "shoppingItemAmount": "Amount",
   "ingredientAddHint": "Add item…",
   "ingredientAddFailed": "Error adding item",
   "ingredientLastDone": "Last marked done",

@@ -1687,6 +1687,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get shoppingItemName => 'Name';
+
+  @override
+  String get shoppingItemDescription => 'Description';
+
+  @override
+  String get shoppingItemAmount => 'Amount';
+
+  @override
   String get ingredientAddHint => 'Add item…';
 
   @override

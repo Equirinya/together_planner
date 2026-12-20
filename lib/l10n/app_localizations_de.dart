@@ -1721,6 +1721,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get shoppingItemName => 'Name';
+
+  @override
+  String get shoppingItemDescription => 'Beschreibung';
+
+  @override
+  String get shoppingItemAmount => 'Menge';
+
+  @override
   String get ingredientAddHint => 'Artikel hinzufügen…';
 
   @override

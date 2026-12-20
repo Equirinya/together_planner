@@ -2996,6 +2996,24 @@ abstract class AppLocalizations {
   /// **'Rest added by {name}'**
   String shoppingRestAddedBy(String name);
 
+  /// No description provided for @shoppingItemName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get shoppingItemName;
+
+  /// No description provided for @shoppingItemDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get shoppingItemDescription;
+
+  /// No description provided for @shoppingItemAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get shoppingItemAmount;
+
   /// No description provided for @ingredientAddHint.
   ///
   /// In en, this message translates to:
