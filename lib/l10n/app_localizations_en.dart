@@ -1849,6 +1849,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recipeCreateHint => 'e.g. Grandma\'s lasagna';
 
   @override
+  String get recipeCreateHintAi =>
+      'e.g. Grandma\'s lasagna or a link to a recipe';
+
+  @override
   String get aiLimitReachedShort =>
       'You\'ve used all your AI generations for this month.';
 
@@ -1860,6 +1864,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recipeCreateWithAi => 'Create with AI';
+
+  @override
+  String get recipeGenerateNeedsName => 'Give the recipe a name first';
+
+  @override
+  String get recipeGenerateFromNameHint =>
+      'Writes ingredients, steps and a picture to go with the name.';
+
+  @override
+  String get recipeAddButton => 'Add recipe';
+
+  @override
+  String get recipeAddFromLink => 'Create from link';
 
   @override
   String get recipeCreateFromPhotos => 'Create from photos';

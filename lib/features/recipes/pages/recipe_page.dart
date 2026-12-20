@@ -812,6 +812,20 @@ class _RecipePageState extends State<RecipePage>
   /// dragged onto the save zone or a day it shows in-place loading (not
   /// draggable), then transforms into its adopted recipe as soon as that
   /// recipe's doc has loaded — see [adoptingSuggestions].
+  /// The search text as a tile that creates an empty recipe of that name and
+  /// opens it. Drawn like the link tile, grey like it, since neither is a
+  /// recipe yet.
+  Widget _createEmptyRecipeTile(String name, int crossAxisCount) {
+    return GestureDetector(
+      onTap: () => addNewRecipe(name: name),
+      child: RecipeSuggestionCard(
+        suggestion: RecipeSuggestion(kind: SuggestionKind.name, title: name),
+        crossAxisCount: crossAxisCount,
+        icon: Icons.note_add_outlined,
+      ),
+    );
+  }
+
   Widget _suggestionGridTile(RecipeSuggestion s, int crossAxisCount) {
     final key = suggestionKey(s);
     if (adoptingSuggestions.containsKey(key)) {
@@ -948,6 +962,22 @@ class _RecipePageState extends State<RecipePage>
 
     final triggerDate = _triggerDate;
     final triggerDayKey = '${triggerDate.year}-${triggerDate.month}-${triggerDate.day}';
+
+    // The search as the name of a new recipe. Not for a link (the + button
+    // makes those from the page), a tag search, or a name the group has.
+    final typed = searchQuery.trim();
+    final String? newRecipeName = typed.isEmpty ||
+            typed.startsWith('#') ||
+            extractUrl(typed) != null ||
+            recipes.any((r) => (r.data()['name'] ?? '').toString().trim().toLowerCase() == typed.toLowerCase())
+        ? null
+        : '${typed[0].toUpperCase()}${typed.substring(1)}';
+
+    // A link in the search: the add button makes the recipe from the page in
+    // one tap (see openCreateMenu), and shows it.
+    final linkReady = extractUrl(typed) != null &&
+        widget.access.canGenerateRecipes &&
+        AiFeatureSettings.generationEnabled.value;
 
     final showEmptyRecipesState =
         recipes.isEmpty && searchQuery.trim().isEmpty && _recipesLoaded;
@@ -1257,6 +1287,10 @@ class _RecipePageState extends State<RecipePage>
                       for (final e in searchedRecipes)
                         if (!adoptingRecipeIds.contains(e.id))
                           _privateRecipeTile(e, crossAxisCount),
+                      // Then the search itself as a new, empty recipe: it
+                      // can be filled in by hand, or by the AI later on.
+                      if (newRecipeName != null)
+                        _createEmptyRecipeTile(newRecipeName, crossAxisCount),
                       if (searchQuery.trim().isNotEmpty)
                         for (final s in suggestionTiles)
                           _suggestionGridTile(s, crossAxisCount),
@@ -1387,18 +1421,67 @@ class _RecipePageState extends State<RecipePage>
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeOut,
                         clipBehavior: Clip.antiAlias,
-                        width: 56,
                         height: 56,
                         decoration: BoxDecoration(
-                          color: colorScheme.surfaceContainerHigh,
+                          color: linkReady ? colorScheme.primary : colorScheme.surfaceContainerHigh,
                           borderRadius: keyboardVisible
                               ? const BorderRadius.only(
                                   topRight: Radius.circular(16))
                               : BorderRadius.circular(28),
                         ),
-                        child: IconButton(
-                          onPressed: openCreateMenu,
-                          icon: const Icon(Icons.add),
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            onTap: openCreateMenu,
+                            // With the keyboard closed it says what it does;
+                            // while typing it folds into the round + so the
+                            // search gets the width.
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(end: keyboardVisible ? 0 : 1),
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                              builder: (context, t, _) => AnimatedPadding(
+                                duration: const Duration(milliseconds: 300),
+                                curve: Curves.easeOut,
+                                // A little wider with a link, so it stands out.
+                                padding: EdgeInsets.only(
+                                    left: linkReady ? 22 : 16, right: (linkReady ? 22 : 16) + 4 * t),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 200),
+                                      transitionBuilder: (child, animation) =>
+                                          ScaleTransition(scale: animation, child: child),
+                                      child: Icon(
+                                        linkReady ? Icons.public : Icons.add,
+                                        key: ValueKey(linkReady),
+                                        color: linkReady ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    ClipRect(
+                                      child: Align(
+                                        alignment: AlignmentDirectional.centerStart,
+                                        widthFactor: t,
+                                        child: Opacity(
+                                          opacity: t,
+                                          child: Padding(
+                                            padding: const EdgeInsets.only(left: 8),
+                                            child: Text(
+                                              linkReady ? l10n.recipeAddFromLink : l10n.recipeAddButton,
+                                              maxLines: 1,
+                                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                                  color: linkReady ? colorScheme.onPrimary : null),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ],

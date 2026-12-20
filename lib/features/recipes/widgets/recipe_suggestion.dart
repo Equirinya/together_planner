@@ -54,10 +54,15 @@ class RecipeSuggestionCard extends StatelessWidget {
     super.key,
     required this.suggestion,
     this.crossAxisCount = 3,
+    this.icon,
   });
 
   final RecipeSuggestion suggestion;
   final int crossAxisCount;
+
+  /// Instead of the suggestion kind's own icon, and drawn grey: for the
+  /// search's "new empty recipe" tile, which is no suggestion.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -77,20 +82,29 @@ class RecipeSuggestionCard extends StatelessWidget {
     // Match the recipe card: dark mode keeps the mid-value tonal fill with white
     // content; light mode uses a soft, bright pastel of the hue with a dark
     // hue-matched title so it stays clean and readable.
-    final containerColor = isDark
-        ? color.withValue(midValue)
-        : color.withSaturation(color.saturation * 0.35).withValue(0.95);
+    // A link, or a new empty recipe, is something to make rather than a
+    // recipe idea: grey instead of a colour, so it stands out among them.
+    final bool neutral = this.icon != null || suggestion.kind == SuggestionKind.url;
+    final cs = Theme.of(context).colorScheme;
+    final Color containerColor = neutral
+        ? (isDark ? cs.surfaceContainerHigh : cs.surfaceContainerHighest)
+        : (isDark
+                ? color.withValue(midValue)
+                : color.withSaturation(color.saturation * 0.35).withValue(0.95))
+            .toColor();
+    final Color iconColor = neutral ? cs.onSurfaceVariant : color.toColor();
     final hasImage =
         suggestion.kind == SuggestionKind.public && (suggestion.publicImage?.isNotEmpty ?? false);
     // Dark mode keeps white text over a dark scrim; light mode uses one
     // consistent dark title over a light scrim (see below) instead.
     final Color titleColor =
         isDark ? Colors.white : Theme.of(context).colorScheme.onSurface;
-    final icon = switch (suggestion.kind) {
-      SuggestionKind.url => Icons.public,
-      SuggestionKind.name => Icons.tips_and_updates,
-      SuggestionKind.public => MdiIcons.creation,
-    };
+    final icon = this.icon ??
+        switch (suggestion.kind) {
+          SuggestionKind.url => Icons.public,
+          SuggestionKind.name => Icons.tips_and_updates,
+          SuggestionKind.public => MdiIcons.creation,
+        };
 
     return ConstrainedBox(
       constraints: BoxConstraints(
@@ -112,7 +126,7 @@ class RecipeSuggestionCard extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                color: containerColor.toColor(),
+                color: containerColor,
               ),
               child: LayoutBuilder(
                 builder: (context, constraints) {
@@ -175,7 +189,7 @@ class RecipeSuggestionCard extends StatelessWidget {
                       ] else
                         Align(
                           alignment: const Alignment(0, -0.3),
-                          child: Icon(icon, size: sd / 2, color: color.toColor()),
+                          child: Icon(icon, size: sd / 2, color: iconColor),
                         ),
                       if (suggestion.loading)
                         const Align(

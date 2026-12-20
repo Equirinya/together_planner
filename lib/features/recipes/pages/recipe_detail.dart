@@ -18,6 +18,7 @@ import 'package:couple_planner/features/recipes/services/copy_group_recipe.dart'
 import 'package:couple_planner/features/recipes/services/delete_recipe.dart';
 import 'package:couple_planner/features/recipes/services/recipe_localization.dart';
 import 'package:couple_planner/features/recipes/servings.dart';
+import 'package:couple_planner/features/recipes/services/recipe_photos.dart' show kRecipeGenerationTimeout;
 import 'package:couple_planner/features/recipes/services/recipe_share_education.dart';
 import 'package:couple_planner/features/groups/invite_links.dart';
 import 'package:couple_planner/features/groups/pages/group_settings_page.dart' show shareRecipeViewerInvite;
@@ -236,6 +237,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   final Map<String, UploadTask> _rotateUpload = {};
   bool _loadingIngredients = false;
   bool _loadingSteps = false;
+
+  /// The first ingredients snapshot has arrived, so an empty list really means
+  /// none (and the "Create with AI" button can't flash on a full recipe).
+  bool _ingredientsLoaded = false;
+
+  /// Set from tapping "Create with AI" until the server marks the recipe as
+  /// generating. Until then the document's `pending` and `generationError`
+  /// may still be left over from an earlier attempt and are ignored.
+  bool _awaitingGenerationStart = false;
 
   final _functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
 
@@ -568,7 +578,14 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     // Until the backend writes the `pending` field, keep the initial shimmers
     // (set in initState) — the client's own just-created doc has no `pending`
     // yet, and clearing it here would cancel the stream too early.
-    final hasPending = data.containsKey('pending');
+    var hasPending = data.containsKey('pending');
+    if (_awaitingGenerationStart) {
+      if (((data['pending'] as List?) ?? const []).isEmpty) {
+        hasPending = false;
+      } else {
+        _awaitingGenerationStart = false;
+      }
+    }
     setState(() {
       _applyStreamData(data);
       if (hasPending) {
@@ -578,7 +595,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             <String>{};
       }
     });
-    if (data['generationError'] == true) {
+    if (!_awaitingGenerationStart && data['generationError'] == true) {
       _snack(switch (data['generationErrorCode']) {
         'inappropriate' => l10n.recipeRejectedInappropriate,
         'notRecipe' => l10n.recipeRejectedNotRecipe,
@@ -619,7 +636,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       ];
       list.sort((a, b) => categoryRank((a['category'] as String?) ?? '')
           .compareTo(categoryRank((b['category'] as String?) ?? '')));
-      setState(() => ingredients = list);
+      setState(() {
+        ingredients = list;
+        _ingredientsLoaded = true;
+      });
       for (final item in list) {
         if (item['ingredientId'] == kPendingIngredient) {
           resolvePendingItem(
@@ -904,6 +924,104 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     } finally {
       if (mounted) setState(() => _generatingImage = false);
     }
+  }
+
+  // ── AI: the whole recipe from its name ─────────────────────────────────────
+
+  /// Nothing in the recipe yet but at most a name: no description, tags,
+  /// steps, ingredients or pictures. Such a recipe offers "Create with AI".
+  bool _hasNoContent() {
+    final desc = descriptionController?.text.trim() ?? '';
+    final hasSteps = stepsControllers?.any((c) => c.text.trim().isNotEmpty) ?? false;
+    final hasTags = tagsController?.text.split('#').any((t) => t.trim().isNotEmpty) ?? false;
+    return desc.isEmpty && !hasSteps && !hasTags && ingredients.isEmpty && images.isEmpty;
+  }
+
+  bool get _showGenerateFromName =>
+      !_isPreview &&
+      !_isGenerating &&
+      _ingredientsLoaded &&
+      widget.access.canGenerateRecipes &&
+      AiFeatureSettings.generationEnabled.value &&
+      _hasNoContent();
+
+  /// Writes the whole recipe from its name, the same generation as "Create
+  /// with AI" in the new-recipe menu, into this recipe. The parts shimmer and
+  /// fill in as they arrive, like a recipe created that way.
+  Future<void> _generateFromName() async {
+    final name = (edit ? nameController?.text : recipeData?['name'])?.toString().trim() ?? '';
+    if (name.length < 3) {
+      _snack(name.isEmpty ? l10n.recipeGenerateNeedsName : l10n.recipeCreateTooShort);
+      if (!edit) setState(() => edit = true);
+      return;
+    }
+    if (!widget.access.hasGenerationQuota) {
+      _snack(l10n.aiLimitReachedShort);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      // Nothing to save: the recipe is empty, and the name goes in as the prompt.
+      edit = false;
+      _awaitingGenerationStart = true;
+      _pending = {'title', 'steps', 'ingredients', 'image'};
+    });
+    _docSub ??= docRef.snapshots().listen(
+          _onDocSnap,
+          onError: (Object e) => debugPrint('Recipe doc listener error: $e'),
+        );
+    try {
+      await _functions
+          .httpsCallable('recipes-generateRecipeStaged',
+              options: HttpsCallableOptions(timeout: kRecipeGenerationTimeout))
+          .call(<String, dynamic>{
+        'groupId': widget.groupId,
+        'recipeId': recipeId,
+        'source': 'name',
+        'prompt': name,
+        'lang': LanguageService.instance.code.value,
+      });
+    } catch (e) {
+      if (!mounted) return;
+      // Refused before it started (no quota left, offline): nothing will
+      // arrive, so stop the shimmers. A failure later on is reported by the
+      // document itself (generationError).
+      if (_awaitingGenerationStart) {
+        _awaitingGenerationStart = false;
+        _docSub?.cancel();
+        _docSub = null;
+        setState(() => _pending = {});
+      }
+      _snack(aiLimitMessage(e) ?? l10n.recipeGenerationUnfinished);
+    }
+  }
+
+  Widget _generateFromNameButton() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: _generateFromName,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(64),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              textStyle: theme.textTheme.titleMedium,
+            ),
+            icon: const Icon(Icons.auto_awesome, size: 24),
+            label: Text(l10n.recipeCreateWithAi),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.recipeGenerateFromNameHint,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
   }
 
   // ── AI: ingredients / steps ───────────────────────────────────────────────
@@ -1203,7 +1321,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       appBar: AppBar(
         leading: edit
             ? IconButton(
-                icon: const Icon(Icons.save),
+                icon: const Icon(Icons.check),
                 onPressed: _saveAndExit,
               )
             : null,
@@ -1418,6 +1536,9 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
             ),
 
             const SizedBox(height: 12),
+
+            // ── An empty recipe can still be written by the AI ──────────
+            if (_showGenerateFromName) _generateFromNameButton(),
 
             // ── Ingredients + servings, then steps (each hidden in view mode
             //    when empty). Side by side on a wide screen.

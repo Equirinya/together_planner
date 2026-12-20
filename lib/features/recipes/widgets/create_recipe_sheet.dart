@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
+import 'package:couple_planner/features/recipes/widgets/empty_recipes_state.dart' show ShareTip;
 import 'package:couple_planner/features/recipes/widgets/recipe_suggestion.dart';
 import 'package:couple_planner/features/settings/ai_feature_settings.dart';
 import 'package:couple_planner/core/language.dart';
@@ -89,10 +90,13 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                 hasLink ? _createWithAi(CreateRecipeType.text) : _createBlank(),
             decoration: InputDecoration(
               labelText: canUseAi ? l10n.recipeCreateFieldAi : l10n.moneyName,
-              hintText: l10n.recipeCreateHint,
+              hintText: canUseAi ? l10n.recipeCreateHintAi : l10n.recipeCreateHint,
               errorText: _textError,
             ),
           ),
+          // The same tip as under the recipe grid: links can also be shared
+          // straight into the app.
+          if (canUseAi) const ShareTip(padding: EdgeInsets.fromLTRB(8, 12, 8, 0)),
           const SizedBox(height: 20),
           if (canUseAi && !widget.access.hasGenerationQuota)
             Padding(
@@ -102,67 +106,94 @@ class _CreateRecipeSheetState extends State<CreateRecipeSheet> {
                 style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
               ),
             ),
-          // A link: one button, the recipe comes from the page.
-          if (hasLink)
-            FilledButton.icon(
-              onPressed: widget.access.hasGenerationQuota
-                  ? () => _createWithAi(CreateRecipeType.text)
-                  : null,
-              icon: const Icon(Icons.public),
-              label: Text(l10n.recipeCreateFromWebsite),
-            )
-          // Otherwise the typed text either is what the AI writes a recipe
-          // from (or its photos) on the left, or names an empty recipe on the
-          // right: taller than one AI button, centred next to the two.
-          else if (canUseAi) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: widget.access.hasGenerationQuota
-                            ? () => _createWithAi(CreateRecipeType.text)
-                            : null,
-                        icon: const Icon(Icons.auto_awesome_outlined),
-                        label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: widget.access.hasGenerationQuota
-                            ? () => _createWithAi(CreateRecipeType.photo)
-                            : null,
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: Text(l10n.recipeCreateFromPhotos, textAlign: TextAlign.center),
-                      ),
-                    ],
+          // A link: one button, the recipe comes from the page. Otherwise the
+          // typed text either is what the AI writes a recipe from (or its
+          // photos) on the left, or names an empty recipe on the right: taller
+          // than one AI button, centred next to the two. Pasting or removing a
+          // link cross-fades between the two while the height follows.
+          if (canUseAi)
+            AnimatedSize(
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                switchInCurve: Curves.easeOut,
+                switchOutCurve: Curves.easeIn,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(
+                    scale: Tween(begin: 0.96, end: 1.0).animate(animation),
+                    child: child,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 72,
-                    child: FilledButton(
-                      onPressed: _createBlank,
-                      // Less side padding than usual, so the label fits on
-                      // two lines at most under the icon.
-                      style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12)),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.topCenter,
+                  children: [...previous, if (current != null) current],
+                ),
+                child: hasLink
+                    ? SizedBox(
+                        key: const ValueKey('link'),
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: widget.access.hasGenerationQuota
+                              ? () => _createWithAi(CreateRecipeType.text)
+                              : null,
+                          icon: const Icon(Icons.public),
+                          label: Text(l10n.recipeCreateFromWebsite),
+                        ),
+                      )
+                    : Row(
+                        key: const ValueKey('buttons'),
                         children: [
-                          const Icon(Icons.note_add_outlined, size: 20),
-                          const SizedBox(height: 4),
-                          Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: widget.access.hasGenerationQuota
+                                      ? () => _createWithAi(CreateRecipeType.text)
+                                      : null,
+                                  icon: const Icon(Icons.auto_awesome_outlined),
+                                  label: Text(l10n.recipeCreateWithAi, textAlign: TextAlign.center),
+                                ),
+                                const SizedBox(height: 8),
+                                OutlinedButton.icon(
+                                  onPressed: widget.access.hasGenerationQuota
+                                      ? () => _createWithAi(CreateRecipeType.photo)
+                                      : null,
+                                  icon: const Icon(Icons.photo_camera_outlined),
+                                  label: Text(l10n.recipeCreateFromPhotos, textAlign: TextAlign.center),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: SizedBox(
+                              height: 72,
+                              child: FilledButton(
+                                onPressed: _createBlank,
+                                // Less side padding than usual, so the label fits
+                                // on two lines at most under the icon.
+                                style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12)),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.note_add_outlined, size: 20),
+                                    const SizedBox(height: 4),
+                                    Text(l10n.recipeCreateEmpty, textAlign: TextAlign.center),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ] else
+              ),
+            )
+          else
             FilledButton(
               onPressed: _createBlank,
               child: Text(l10n.recipeCreateEmpty),

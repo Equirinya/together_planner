@@ -283,7 +283,11 @@ class _EmptyRecipesStateState extends State<EmptyRecipesState> {
 /// group has recipes, so the empty state above no longer applies), nudging
 /// toward the same sharing feature the empty state mentions.
 class ShareTip extends StatelessWidget {
-  const ShareTip({super.key});
+  const ShareTip({super.key, this.padding = const EdgeInsets.fromLTRB(32, 20, 32, 0)});
+
+  /// Around the tip: below the recipe grid by default, tighter in the
+  /// new-recipe sheet.
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -292,22 +296,23 @@ class ShareTip extends StatelessWidget {
         .textTheme
         .bodySmall
         ?.copyWith(color: colorScheme.outline, fontSize: 11);
+    // The icon is part of the text, so it stays right before the first word
+    // however the centred lines wrap.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 20, 32, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, size: 16, color: colorScheme.outline),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              l10n.recipesShareTip,
-              style: style,
-              textAlign: TextAlign.center,
+      padding: padding,
+      child: Text.rich(
+        TextSpan(children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: Icon(Icons.info_outline, size: 14, color: colorScheme.outline),
             ),
           ),
-        ],
+          TextSpan(text: l10n.recipesShareTip),
+        ]),
+        style: style,
+        textAlign: TextAlign.center,
       ),
     );
   }

@@ -1884,6 +1884,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get recipeCreateHint => 'z. B. Omas Lasagne';
 
   @override
+  String get recipeCreateHintAi =>
+      'z. B. Omas Lasagne oder der Link zu einem Rezept';
+
+  @override
   String get aiLimitReachedShort =>
       'Du hast alle KI-Erstellungen für diesen Monat aufgebraucht.';
 
@@ -1895,6 +1899,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recipeCreateWithAi => 'Mit KI erstellen';
+
+  @override
+  String get recipeGenerateNeedsName => 'Gib dem Rezept zuerst einen Namen';
+
+  @override
+  String get recipeGenerateFromNameHint =>
+      'Schreibt Zutaten, Schritte und ein Bild passend zum Namen.';
+
+  @override
+  String get recipeAddButton => 'Rezept hinzufügen';
+
+  @override
+  String get recipeAddFromLink => 'Aus Link erstellen';
 
   @override
   String get recipeCreateFromPhotos => 'Aus Fotos erstellen';

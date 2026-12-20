@@ -399,6 +399,36 @@ void main() {
         });
   });
 
+  testWidgets('search offers the text as a new recipe', (tester) async {
+    await shoot(tester, 'recipe_search_new_tile',
+        () => shell(const RecipePage(groupId: groupId, shoppingListEnabled: true, access: access), 1),
+        then: () async {
+          await tester.enterText(find.byType(SearchBar), 'shakshuka');
+          await tester.pump();
+          expect(find.text('Shakshuka'), findsOneWidget);
+        });
+  });
+
+  testWidgets('a link in the search highlights the add button', (tester) async {
+    await shoot(tester, 'recipe_search_link',
+        () => shell(const RecipePage(groupId: groupId, shoppingListEnabled: true, access: access), 1),
+        then: () async {
+          await tester.enterText(find.byType(SearchBar), 'https://example.com/shakshuka');
+          await tester.pump();
+          expect(find.byIcon(Icons.public), findsWidgets);
+        });
+  });
+
+  testWidgets('empty recipe offers the AI', (tester) async {
+    await firestore.collection('groups').doc(groupId).collection('recipes').doc('empty').set({
+      'name': 'Shakshuka', 'description': '', 'creator': myUid, 'createdAt': Timestamp.now(),
+      'lastUsedAt': null, 'preparationTime': 0, 'time': 0, 'servings': 2,
+      'tags': <String>[], 'images': <String>[], 'steps': <String>[],
+    });
+    await shoot(tester, 'recipe_empty_ai',
+        () => app(const RecipeDetailPage(groupId: groupId, recipeId: 'empty', access: access)));
+  });
+
   testWidgets('recipe detail', (tester) async {
     await shoot(tester, 'recipe_detail',
         () => app(const RecipeDetailPage(groupId: groupId, recipeId: 'pasta', access: access)));

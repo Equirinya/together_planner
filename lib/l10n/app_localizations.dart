@@ -3272,6 +3272,12 @@ abstract class AppLocalizations {
   /// **'e.g. Grandma\'s lasagna'**
   String get recipeCreateHint;
 
+  /// No description provided for @recipeCreateHintAi.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Grandma\'s lasagna or a link to a recipe'**
+  String get recipeCreateHintAi;
+
   /// No description provided for @aiLimitReachedShort.
   ///
   /// In en, this message translates to:
@@ -3295,6 +3301,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create with AI'**
   String get recipeCreateWithAi;
+
+  /// No description provided for @recipeGenerateNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'Give the recipe a name first'**
+  String get recipeGenerateNeedsName;
+
+  /// No description provided for @recipeGenerateFromNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes ingredients, steps and a picture to go with the name.'**
+  String get recipeGenerateFromNameHint;
+
+  /// No description provided for @recipeAddButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add recipe'**
+  String get recipeAddButton;
+
+  /// No description provided for @recipeAddFromLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Create from link'**
+  String get recipeAddFromLink;
 
   /// No description provided for @recipeCreateFromPhotos.
   ///
