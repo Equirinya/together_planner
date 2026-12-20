@@ -939,19 +939,8 @@
     }
   },
   "updateStoreFailed": "Couldn't open the store",
-  "updateRequired": "Update required",
+  "updateRequired": "Time for an update",
   "updateRequiredBody": "This version of the app is no longer supported. Please update to continue.",
-  "updateVersions": "Installed {installed} · required {required}",
-  "@updateVersions": {
-    "placeholders": {
-      "installed": {
-        "type": "String"
-      },
-      "required": {
-        "type": "String"
-      }
-    }
-  },
   "updateOpenStore": "Open {store}",
   "@updateOpenStore": {
     "placeholders": {

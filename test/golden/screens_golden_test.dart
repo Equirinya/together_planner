@@ -14,6 +14,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:couple_planner/core/firebase.dart';
 import 'package:couple_planner/core/language.dart';
+import 'package:couple_planner/core/version_gate.dart';
 import 'package:couple_planner/features/ingredients/models/ingredients.dart';
 import 'package:couple_planner/features/ingredients/services/units_cache.dart';
 import 'package:couple_planner/features/ai/ai_access.dart';
@@ -310,6 +312,13 @@ class _FirebaseCore implements TestFirebaseCoreHostApi {
 
   @override
   Future<CoreFirebaseOptions> optionsFromResource() async => options;
+}
+
+/// The logo is decoded outside the fake clock; give it real time to arrive.
+/// Also draws real shadows for the store button (tests outline them otherwise).
+Future<void> logoLoaded(WidgetTester tester) async {
+  debugDisableShadows = false;
+  await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
 }
 
 Widget app(Widget page) => MaterialApp(
@@ -678,5 +687,38 @@ void main() {
             await tester.tap(find.byType(TextField).at(1));
           });
     });
+
+    testWidgets('update required ($lang)', (tester) async {
+      await LanguageService.instance.setOverride(lang);
+      addTearDown(() => LanguageService.instance.setOverride(null));
+      await shoot(tester, 'update_required_$lang', () => app(const UpdateRequiredPage()), then: () => logoLoaded(tester));
+      debugDisableShadows = true;
+    });
   }
+
+  testWidgets('update required (iOS)', (tester) async {
+    // Built before the override, so the theme keeps Roboto (no SF font here).
+    final theme = buildAppTheme(const Color(0xFF2E7D5B), Brightness.light);
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await shoot(
+        tester,
+        'update_required_ios',
+        () => MaterialApp(debugShowCheckedModeBanner: false, theme: theme, home: const UpdateRequiredPage()),
+        then: () => logoLoaded(tester));
+    debugDefaultTargetPlatformOverride = null;
+    debugDisableShadows = true;
+  });
+
+  testWidgets('update required (dark)', (tester) async {
+    await shoot(
+        tester,
+        'update_required_dark',
+        () => MaterialApp(
+              debugShowCheckedModeBanner: false,
+              theme: buildAppTheme(const Color(0xFF2E7D5B), Brightness.dark),
+              home: const UpdateRequiredPage(),
+            ),
+        then: () => logoLoaded(tester));
+    debugDisableShadows = true;
+  });
 }

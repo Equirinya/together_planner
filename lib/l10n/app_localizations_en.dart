@@ -1549,16 +1549,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateStoreFailed => 'Couldn\'t open the store';
 
   @override
-  String get updateRequired => 'Update required';
+  String get updateRequired => 'Time for an update';
 
   @override
   String get updateRequiredBody =>
       'This version of the app is no longer supported. Please update to continue.';
-
-  @override
-  String updateVersions(String installed, String required) {
-    return 'Installed $installed · required $required';
-  }
 
   @override
   String updateOpenStore(String store) {

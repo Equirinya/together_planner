@@ -2765,7 +2765,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateRequired.
   ///
   /// In en, this message translates to:
-  /// **'Update required'**
+  /// **'Time for an update'**
   String get updateRequired;
 
   /// No description provided for @updateRequiredBody.
@@ -2773,12 +2773,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This version of the app is no longer supported. Please update to continue.'**
   String get updateRequiredBody;
-
-  /// No description provided for @updateVersions.
-  ///
-  /// In en, this message translates to:
-  /// **'Installed {installed} · required {required}'**
-  String updateVersions(String installed, String required);
 
   /// No description provided for @updateOpenStore.
   ///
