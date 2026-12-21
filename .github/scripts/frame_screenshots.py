@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
 """Turn raw screenshots into App Store / Play Store marketing images.
 
-For every captioned page (see CAPTIONS — anything else is left as a raw
-capture) it builds a polished, store-ready frame:
-  * a rich four-colour mesh gradient (the app's onboarding palette) that flows
-    continuously across the set of pages for each device,
-  * the screenshot with rounded corners, a soft shadow and a slight tilt,
-  * a small "Together Planner" logo on top,
-  * a catchy headline + explanatory subtitle per feature.
+For every captioned page (see CAPTIONS, anything else is left as a raw capture)
+it builds a store-ready image in the look of the website (docs/index.html):
+white with soft green and orange glows, dark text, and the screenshot below the
+caption, slightly tilted, with a thin border and a soft shadow. The glows sit where two images
+meet, so they carry on from one picture to the next when swiping through them.
 
 Filenames are expected as "<device>_<page>.png" (e.g. iphone_recipe_detail.png).
-Layout varies per page so the set doesn't look static: the tilt direction, the
-text/image alignment and the caption position alternate from page to page.
 
 Every image is rendered at the exact pixel size each store expects, so the
 output can be uploaded without any further cropping:
@@ -33,6 +29,7 @@ German captions are used for a folder named "de", English ones otherwise.
 Output PNGs are written to <folder>/framed/<spec>/<page>.png (RGB, no alpha).
 """
 
+import math
 import os
 import sys
 from pathlib import Path
@@ -59,60 +56,51 @@ CROPS = {
 }
 DEFAULT_CROP = (0.03, 0.03)
 
-# Onboarding mesh palette, mapped to the four corners of a 2x2 grid:
-# top-left, top-right, bottom-left, bottom-right.
-MESH_CORNERS = (
-    (93, 246, 170),   # mint
-    (76, 216, 90),    # green
-    (192, 223, 98),   # lime
-    (255, 161, 68),   # orange
-)
-# Soft palette blobs layered on top of the bilinear blend for an organic,
-# mesh-like wobble. Each is (colour, centre_x, centre_y, radius, strength) in
-# fractions of the full gradient strip.
-MESH_BLOBS = (
-    ((120, 250, 180), 0.18, 0.20, 0.45, 0.35),
-    ((255, 170, 80), 0.85, 0.85, 0.55, 0.40),
-    ((210, 235, 110), 0.55, 0.45, 0.50, 0.25),
-)
-# Dark wash over the whole canvas, matching the onboarding overlay.
-DARK_WASH = 0.12
+# The website's colours.
+GREEN = (76, 216, 90)
+ORANGE = (255, 161, 68)
+INK = (31, 35, 48)
+MUTED = (107, 114, 128)
+LINE = (228, 229, 236)
 
-# The pages, in the order they should flow across the gradient.
+# How far the screenshots lean, in degrees. Every other one leans the other way.
+TILT = 2.5
+
+# The pages, in the order the stores show them.
 PAGE_ORDER = [
     "recipe", "swipe", "shopping_list", "money", "smart_meal_plan", "recipe_detail",
 ]
 
-# headline + subtitle per page. This doubles as the list of pages worth framing:
+# headline + subtitle per page, with the headline's line break. This doubles as the list of pages worth framing:
 # a screenshot with no caption here is kept as a raw capture and skipped (see
 # main()). The test takes more screenshots than the stores should see (settings
 # pages, the swipe setup form), and a store image without a headline is just a
 # screenshot on a gradient.
 CAPTIONS = {
     "money": (
-        "Shared costs, settled fairly",
+        "Shared costs\nSettled fairly",
         "Track who paid for what and settle up with as few payments as possible.",
     ),
     "shopping_list": (
-        "In sync, every aisle",
+        "In sync\nin every aisle",
         "Shared shopping lists that update for everyone the moment "
         "something is added or ticked off.",
     ),
     "recipe": (
-        "Plan meals together",
+        "Plan meals\ntogether",
         "Create a shared cooking plan and decide what's for dinner, together.",
     ),
     "smart_meal_plan": (
-        "Smart meal planner",
+        "Smart\nmeal planner",
         "A balanced weekly plan tailored to your tastes, at the tap of a button.",
     ),
     "swipe": (
-        "Swipe, and it's decided",
+        "Swipe\nto decide",
         "Everyone swipes through the same recipes, and the plan builds itself "
         "from what you all liked.",
     ),
     "recipe_detail": (
-        "All your recipes in one place",
+        "All your recipes\nin one place",
         "Add and collect all your recipes, beautifully laid out and always at hand.",
     ),
 }
@@ -121,31 +109,30 @@ CAPTIONS = {
 # screenshot workflow captures into screenshots/en and screenshots/de).
 CAPTIONS_DE = {
     "money": (
-        "Gemeinsame Kosten, fair geteilt",
-        "Seht, wer was bezahlt hat, und gleicht mit so wenigen Zahlungen wie "
-        "möglich aus.",
+        "Gemeinsame Kosten\nFair geteilt",
+        "Wer hat was bezahlt? Einfach eintragen und mit wenigen Zahlungen "
+        "wieder quitt sein.",
     ),
     "shopping_list": (
-        "Synchron in jedem Gang",
-        "Gemeinsame Einkaufslisten, die sich für alle sofort aktualisieren, "
-        "sobald etwas hinzukommt oder abgehakt wird.",
+        "Gemeinsam\neinkaufen",
+        "Geteilte Einkaufslisten, die sich sofort aktualisieren.",
     ),
     "recipe": (
-        "Gemeinsam Essen planen",
-        "Erstellt einen gemeinsamen Kochplan und entscheidet zusammen, was es "
-        "zum Abendessen gibt.",
+        "Gemeinsam\nEssen planen",
+        "Plant gemeinsam und entscheidet zusammen, was es zu essen gibt.",
     ),
     "smart_meal_plan": (
-        "Smarter Essensplaner",
-        "Ein ausgewogener Wochenplan nach eurem Geschmack, mit einem Tipp.",
+        "Smarter\nEssensplaner",
+        "Lasst euch einen ausgewogenen Essensplan nach eurem Geschmack "
+        "vorschlagen.",
     ),
     "swipe": (
-        "Wischen, und es ist entschieden",
-        "Alle wischen durch dieselben Rezepte, und der Plan entsteht aus dem, "
-        "was euch allen gefällt.",
+        "Swipe\nto decide",
+        "Swipt durch Rezepte und erstellt so einen Kochplan, der euch allen "
+        "gefällt.",
     ),
     "recipe_detail": (
-        "Alle Rezepte an einem Ort",
+        "Alle Rezepte\nan einem Ort",
         "Sammelt eure Rezepte, übersichtlich gestaltet und immer griffbereit.",
     ),
 }
@@ -159,15 +146,6 @@ SPECS = [
     ("appstore_ipad_13", 2064, 2752, "ipad"),
     ("playstore_phone", 1080, 1920, "iphone"),
     ("playstore_tablet_10", 1800, 2560, "ipad"),
-]
-
-# Per-page layout: tilt in degrees, caption position, text/image alignment.
-# Tilts are gentle and one screen stays straight so the set doesn't feel busy.
-LAYOUTS = [
-    {"tilt": -2.5, "caption": "top", "align": "left"},
-    {"tilt": 2.5, "caption": "bottom", "align": "right"},
-    {"tilt": -2.5, "caption": "bottom", "align": "left"},
-    {"tilt": 0, "caption": "top", "align": "center"},
 ]
 
 # Poppins, downloaded by screenshots.sh into FONT_DIR. Ubuntu has no package for
@@ -205,198 +183,125 @@ def _device_of(stem):
     return stem.split("_", 1)[0] if "_" in stem else stem
 
 
-# --- gradient ---------------------------------------------------------------
+# --- background -------------------------------------------------------------
 
-def _smoothstep(t):
-    return t * t * (3 - 2 * t)
-
-
-def _mesh_strip(width, height):
-    """Continuous four-colour mesh gradient as an (H, W, 3) float array."""
-    xs = _smoothstep(np.linspace(0, 1, width))[None, :, None]
-    ys = _smoothstep(np.linspace(0, 1, height))[:, None, None]
-    tl, tr, bl, br = (np.array(c, float) for c in MESH_CORNERS)
-    top = tl * (1 - xs) + tr * xs
-    bot = bl * (1 - xs) + br * xs
-    grid = top * (1 - ys) + bot * ys
-
-    gx = np.linspace(0, 1, width)[None, :]
-    gy = np.linspace(0, 1, height)[:, None]
-    for colour, cx, cy, radius, strength in MESH_BLOBS:
-        d2 = ((gx - cx) ** 2 + (gy - cy) ** 2) / (radius ** 2)
-        w = np.exp(-d2)[..., None] * strength
-        grid = grid * (1 - w) + np.array(colour, float) * w
-
-    return np.clip(grid, 0, 255)
+def _background(index, width, height):
+    """White with soft glows on both sides: green and orange take turns at the
+    top, where this image meets its neighbours, and fainter at the bottom."""
+    xs = np.arange(width, dtype="float32")[None, :]
+    ys = np.arange(height, dtype="float32")[:, None]
+    canvas = np.full((height, width, 3), 255, "float32")
+    for side in (0, 1):
+        top, bottom = (GREEN, ORANGE) if (index + side) % 2 == 0 else (ORANGE, GREEN)
+        for colour, cy, radius, strength in (
+            (top, 0, 0.95 * width, 0.50),
+            (bottom, height * 0.92, 0.85 * width, 0.28),
+        ):
+            distance = np.hypot(xs - side * width, ys - cy) / radius
+            weight = strength * np.clip(1 - distance, 0, 1) ** 1.5
+            canvas += (np.array(colour, "float32") - canvas) * weight[..., None]
+    return Image.fromarray(canvas.astype("uint8"))
 
 
-# --- screenshot styling -----------------------------------------------------
+# --- drawing ----------------------------------------------------------------
 
-def _rounded(img, radius):
-    mask = Image.new("L", img.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, img.size[0], img.size[1]], radius, fill=255)
-    out = img.convert("RGBA")
-    out.putalpha(mask)
-    return out
+def _rounded_mask(size, radius):
+    # Drawn larger and scaled down, for smooth corners.
+    mask = Image.new("L", (size[0] * 2, size[1] * 2), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size[0] * 2 - 1, size[1] * 2 - 1], radius * 2, fill=255)
+    return mask.resize(size, Image.LANCZOS)
 
 
-def _prepare_shot(src, device):
-    shot = Image.open(src).convert("RGBA")
+def _cropped(src, device):
+    shot = Image.open(src).convert("RGB")
     w, h = shot.size
     crop_top, crop_bottom = CROPS.get(device, DEFAULT_CROP)
-    shot = shot.crop((0, round(h * crop_top), w, round(h * (1 - crop_bottom))))
-    return _rounded(shot, round(shot.size[0] * 0.05))
+    return shot.crop((0, round(h * crop_top), w, round(h * (1 - crop_bottom))))
 
-
-# --- text -------------------------------------------------------------------
 
 def _wrap(draw, text, font, max_w):
-    words = text.split()
     lines, line = [], ""
-    for word in words:
+    for word in text.split():
         trial = f"{line} {word}".strip()
         if draw.textlength(trial, font=font) <= max_w or not line:
             line = trial
         else:
             lines.append(line)
             line = word
-    if line:
-        lines.append(line)
-    return lines
+    return lines + [line]
 
 
-def _draw_lines(canvas, lines, font, top, align, box_left, box_right, fill, line_gap):
-    """Draw centre/left/right aligned lines (no shadow). Returns bottom y."""
-    draw = ImageDraw.Draw(canvas)
-    asc, desc = font.getmetrics()
-    line_h = asc + desc + line_gap
-    y = top
-    for line in lines:
-        w = draw.textlength(line, font=font)
-        x = box_left if align == "left" else (box_right - w if align == "right" else (box_left + box_right - w) / 2)
-        draw.text((x, y), line, font=font, fill=fill)
-        y += line_h
-    return y
+def _wrap_evenly(draw, text, font, max_w):
+    """Wraps to as few lines as fit, then narrows them until they are about
+    equally long, so no single word is left on the last line."""
+    lines = _wrap(draw, text, font, max_w)
+    while True:
+        max_w *= 0.97
+        narrower = _wrap(draw, text, font, max_w)
+        if len(narrower) > len(lines) or max(draw.textlength(l, font=font) for l in narrower) > max_w:
+            return lines
+        lines = narrower
 
 
-def _apply_scrim(canvas, width, height, ramps):
-    """Darken vertical bands behind text for contrast (a smooth wash, not a
-    per-glyph shadow). Each ramp is (y0, y1, alpha0, alpha1) in pixels/0-1."""
-    col = np.zeros(height, float)
-    for y0, y1, a0, a1 in ramps:
-        y0, y1 = max(0, int(y0)), min(height, int(y1))
-        if y1 > y0:
-            col[y0:y1] = np.maximum(col[y0:y1], np.linspace(a0, a1, y1 - y0))
-    alpha = np.repeat((col * 255).astype("uint8")[:, None], width, axis=1)
-    layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    layer.putalpha(Image.fromarray(alpha, "L"))
-    canvas.alpha_composite(layer)
+def _compose(pages, width, height, logo):
+    """The finished images for [(page, cropped screenshot)]. All of them put
+    the screenshot at the same height, whatever the length of their text."""
+    unit = min(width, height * 0.5)  # tablets are wide: size text by height
+    title_font = _font("bold", round(unit * 0.082))
+    text_font = _font("medium", round(unit * 0.041))
+    name_font = _font("bold", round(unit * 0.040))
+    title_step, text_step = round(unit * 0.098), round(unit * 0.058)
 
+    measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    texts = [_wrap_evenly(measure, CAPTIONS[page][1], text_font, min(width * 0.84, unit * 0.90)) for page, _ in pages]
 
-def _logo_row(canvas, width, top, logo):
-    """Centre the logo icon + wordmark near the top. Returns bottom y."""
-    draw = ImageDraw.Draw(canvas)
-    icon_h = round(width * 0.052)
-    font = _font("bold", round(width * 0.042))
-    text = "Together Planner"
-    text_w = draw.textlength(text, font=font)
-    gap = round(width * 0.018)
-    icon = logo.resize((icon_h, icon_h)) if logo else None
-    total = (icon_h + gap if icon else 0) + text_w
-    x = (width - total) / 2
-    asc, desc = font.getmetrics()
-    if icon:
-        canvas.alpha_composite(icon, (round(x), round(top + (asc + desc - icon_h) / 2)))
-        x += icon_h + gap
-    draw.text((x, top), text, font=font, fill="white")
-    return top + asc + desc
+    name_y = round(height * 0.032)
+    title_y = name_y + round(unit * 0.085)
+    text_y = title_y + 2 * title_step + round(unit * 0.028)
+    shot_y = text_y + max(len(lines) for lines in texts) * text_step + round(unit * 0.035)
+    shot_h_max = height - shot_y - round(height * 0.030)
 
+    images = []
+    for i, ((page, shot), text) in enumerate(zip(pages, texts)):
+        img = _background(i, width, height)
+        draw = ImageDraw.Draw(img)
 
-# --- composition ------------------------------------------------------------
+        icon_size = round(unit * 0.058)
+        gap = round(unit * 0.016)
+        name_w = draw.textlength("Together Planner", font=name_font)
+        x = round((width - icon_size - gap - name_w) / 2)
+        icon = logo.resize((icon_size, icon_size), Image.LANCZOS)
+        img.paste(icon, (x, name_y), icon)
+        draw.text((x + icon_size + gap, name_y + icon_size / 2), "Together Planner", font=name_font, fill=INK, anchor="lm")
 
-def _caption_metrics(canvas, width, page, max_w, gap):
-    draw = ImageDraw.Draw(canvas)
-    headline, subtitle = CAPTIONS[page]
-    hf = _font("bold", round(width * 0.072))
-    sf = _font("medium", round(width * 0.036))
-    hlines = _wrap(draw, headline, hf, max_w)
-    slines = _wrap(draw, subtitle, sf, max_w) if subtitle else []
-    ha = sum(hf.getmetrics()) + round(width * 0.012)
-    sa = sum(sf.getmetrics()) + round(width * 0.010)
-    h = len(hlines) * ha
-    if slines:
-        h += gap + len(slines) * sa
-    return h, hlines, slines, hf, sf
+        for n, line in enumerate(CAPTIONS[page][0].split("\n")):
+            draw.text((width / 2, title_y + n * title_step), line, font=title_font, fill=INK, anchor="ma")
+        for n, line in enumerate(text):
+            draw.text((width / 2, text_y + n * text_step), line, font=text_font, fill=MUTED, anchor="ma")
 
+        # Sized so that the tilted screenshot still fits.
+        sin, cos = math.sin(math.radians(TILT)), math.cos(math.radians(TILT))
+        scale = min(
+            shot_h_max / (shot.height * cos + shot.width * sin),
+            width * 0.86 / (shot.width * cos + shot.height * sin),
+        )
+        size = (round(shot.width * scale), round(shot.height * scale))
+        radius = round(size[0] * 0.06)
+        border = max(2, round(unit * 0.0025))
+        outer = (size[0] + 2 * border, size[1] + 2 * border)
+        screen = Image.new("RGBA", outer, LINE + (255,))
+        screen.paste(shot.resize(size, Image.LANCZOS), (border, border), _rounded_mask(size, radius))
+        screen.putalpha(_rounded_mask(outer, radius + border))
+        screen = screen.rotate(-TILT if i % 2 == 0 else TILT, expand=True, resample=Image.BICUBIC)
+        x = (width - screen.width) // 2
 
-def _compose(page, shot, gradient_slice, width, height, layout, logo):
-    canvas = Image.fromarray(gradient_slice.astype("uint8"), "RGB").convert("RGBA")
-    canvas.alpha_composite(Image.new("RGBA", (width, height), (0, 0, 0, round(255 * DARK_WASH))))
-
-    margin = round(width * 0.07)
-    align = layout["align"]
-    box_left, box_right = margin, width - margin
-    text_max_w = (box_right - box_left) if align == "center" else round(width * 0.78)
-
-    logo_top = round(height * 0.035)
-    logo_font = _font("bold", round(width * 0.042))
-    logo_bottom = logo_top + sum(logo_font.getmetrics())
-    content_top = logo_bottom + round(height * 0.02)
-
-    cap_gap = round(width * 0.02)
-    cap_h, hlines, slines, hf, sf = _caption_metrics(canvas, width, page, text_max_w, cap_gap)
-
-    if layout["caption"] == "top":
-        cap_top = content_top
-        region_top = cap_top + cap_h + round(height * 0.03)
-        region_bottom = height - round(height * 0.045)
-    else:
-        region_top = content_top + round(height * 0.01)
-        cap_top = height - round(height * 0.05) - cap_h
-        region_bottom = cap_top - round(height * 0.03)
-
-    # Contrast scrim: a soft top band for the logo (+ top caption) and a bottom
-    # band when the caption sits low. Peaks where the text is, fades to nothing.
-    ramps = [(0, height * 0.16, 0.34, 0.0)]
-    if layout["caption"] == "top":
-        ramps.append((0, cap_top + cap_h + height * 0.06, 0.44, 0.0))
-    else:
-        ramps.append((cap_top - height * 0.07, height, 0.0, 0.46))
-    _apply_scrim(canvas, width, height, ramps)
-
-    region_h = max(1, region_bottom - region_top)
-    scale = min(region_h * 0.97 / shot.height, (width * 0.82) / shot.width)
-    dev = shot.resize((max(1, round(shot.width * scale)), max(1, round(shot.height * scale))))
-    radius = round(dev.width * 0.05)
-
-    smask = Image.new("L", dev.size, 0)
-    ImageDraw.Draw(smask).rounded_rectangle([0, 0, dev.width, dev.height], radius, fill=130)
-    shadow_src = Image.new("RGBA", dev.size, (0, 0, 0, 255))
-    shadow_src.putalpha(smask)
-    shadow_rot = shadow_src.rotate(layout["tilt"], expand=True, resample=Image.BICUBIC)
-    dev_rot = dev.rotate(layout["tilt"], expand=True, resample=Image.BICUBIC)
-
-    fit = min(1.0, (width * 0.86) / dev_rot.width, region_h / dev_rot.height)
-    if fit < 1.0:
-        dev_rot = dev_rot.resize((round(dev_rot.width * fit), round(dev_rot.height * fit)))
-        shadow_rot = shadow_rot.resize(dev_rot.size)
-
-    nudge = {"left": 0.06, "right": -0.06, "center": 0.0}[align] * width
-    dev_x = round(width / 2 + nudge - dev_rot.width / 2)
-    dev_y = round(region_top + (region_h - dev_rot.height) / 2)
-
-    shadow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    shadow.alpha_composite(shadow_rot, (dev_x, dev_y + round(width * 0.02)))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(round(width * 0.022)))
-    canvas.alpha_composite(shadow)
-    canvas.alpha_composite(dev_rot, (dev_x, dev_y))
-
-    _logo_row(canvas, width, logo_top, logo)
-    y = _draw_lines(canvas, hlines, hf, cap_top, align, box_left, box_right, "white", round(width * 0.012))
-    if slines:
-        _draw_lines(canvas, slines, sf, y + cap_gap, align, box_left, box_right, "white", round(width * 0.010))
-
-    return canvas.convert("RGB")
+        shadow = Image.new("L", (width, height), 0)
+        shadow.paste(screen.getchannel("A").point(lambda v: v * 0.26), (x, shot_y + round(unit * 0.022)))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(round(unit * 0.034)))
+        img.paste(INK, (0, 0), shadow)
+        img.paste(screen, (x, shot_y), screen)
+        images.append(img)
+    return images
 
 
 # --- driver -----------------------------------------------------------------
@@ -415,7 +320,7 @@ def main():
         print("No screenshots found in", root)
         return
 
-    logo = Image.open(LOGO_PATH).convert("RGBA") if LOGO_PATH.exists() else None
+    logo = Image.open(LOGO_PATH).convert("RGBA")
 
     by_device = {}
     for p in sources:
@@ -428,17 +333,12 @@ def main():
         files = by_device.get(device, [])
         if not files:
             continue
-        strip = _mesh_strip(w * len(files), h)
-        for i, src in enumerate(files):
-            page = _page_of(src.stem)
-            layout = LAYOUTS[i % len(LAYOUTS)]
-            shot = _prepare_shot(src, device)
-            grad = strip[:, i * w:(i + 1) * w, :]
-            img = _compose(page, shot, grad, w, h, layout, logo)
+        pages = [(_page_of(p.stem), _cropped(p, device)) for p in files]
+        for (page, _), img in zip(pages, _compose(pages, w, h, logo)):
             dst = out / name / f"{page}.png"
             dst.parent.mkdir(parents=True, exist_ok=True)
             img.save(dst, "PNG")
-            print("framed", src.name, "->", dst.relative_to(root), img.size)
+            print("framed", dst.relative_to(root), img.size)
 
 
 if __name__ == "__main__":
