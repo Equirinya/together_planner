@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Together Planner</title>
-  <meta name="description" content="Plan recipes, shopping and meals together. Everything stays in sync across your group." />
+  <meta name="description" content="Plan recipes, shopping, meals and shared costs together. Everything stays in sync across your group." />
   <link rel="icon" href="./logo.png" />
   <script>
     (function () {
@@ -23,13 +23,13 @@
   <meta property="og:type"        content="website" />
   <meta property="og:url"         content="https://equirinya.github.io/together_planner/" />
   <meta property="og:title"       content="Together Planner" />
-  <meta property="og:description" content="Plan recipes, shopping and meals together. Everything stays in sync across your group." />
+  <meta property="og:description" content="Plan recipes, shopping, meals and shared costs together. Everything stays in sync across your group." />
   <meta property="og:image"       content="https://equirinya.github.io/together_planner/logo.png" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card"        content="summary" />
   <meta name="twitter:title"       content="Together Planner" />
-  <meta name="twitter:description" content="Plan recipes, shopping and meals together. Everything stays in sync across your group." />
+  <meta name="twitter:description" content="Plan recipes, shopping, meals and shared costs together. Everything stays in sync across your group." />
   <meta name="twitter:image"       content="https://equirinya.github.io/together_planner/logo.png" />
   <style>
     :root {
@@ -49,6 +49,7 @@
         radial-gradient(60% 50% at 50% -8%, rgba(76,216,90,0.18), transparent 70%),
         radial-gradient(50% 40% at 100% 0%, rgba(255,161,68,0.16), transparent 70%),
         #ffffff;
+      background-repeat: no-repeat;
       line-height: 1.5;
     }
     main {
@@ -105,7 +106,7 @@
     .features {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 26px;
+      gap: 48px 26px;
       margin: 52px 0 8px;
     }
     .feature { text-align: center; }
@@ -158,7 +159,7 @@
     <section class="hero">
       <img class="logo" src="./logo.png" alt="Together Planner logo" />
       <h1>Together Planner</h1>
-      <p class="tagline">Plan recipes, shopping and meals together. Everything stays in sync across your whole group.</p>
+      <p class="tagline">Plan recipes, shopping, meals and shared costs together. Everything stays in sync across your whole group.</p>
 
       <div class="stores">
         <a class="btn" href="https://apps.apple.com/de/app/id6758244336">
@@ -178,23 +179,38 @@
 
     <section class="features">
       <div class="feature">
-        <div class="shot"><img src="./ss_shopping.png" alt="Shared shopping list" /></div>
-        <h3>One shared list</h3>
-        <p>Add something and it appears on everyone's phone right away.</p>
-      </div>
-      <div class="feature">
-        <div class="shot"><img src="./ss_recipe.png" alt="Meal plan" /></div>
+        <div class="shot"><img src="./ss_recipe.webp" width="560" height="1114" loading="lazy" alt="Recipes and cooking plan" /></div>
         <h3>Plan meals together</h3>
         <p>Save your recipes and decide what's for dinner as a group.</p>
       </div>
       <div class="feature">
-        <div class="shot"><img src="./ss_recipe_detail.png" alt="Recipe detail" /></div>
+        <div class="shot"><img src="./ss_swipe.webp" width="560" height="1114" loading="lazy" alt="Swiping through recipes" /></div>
+        <h3>Swipe to decide</h3>
+        <p>Everyone swipes through the same recipes, and the plan builds itself from what you all liked.</p>
+      </div>
+      <div class="feature">
+        <div class="shot"><img src="./ss_shopping.webp" width="560" height="1114" loading="lazy" alt="Shared shopping list" /></div>
+        <h3>One shared list</h3>
+        <p>Add something and it appears on everyone's phone right away.</p>
+      </div>
+      <div class="feature">
+        <div class="shot"><img src="./ss_money.webp" width="560" height="1114" loading="lazy" alt="Shared expenses" /></div>
+        <h3>Shared costs, settled fairly</h3>
+        <p>Track who paid for what and settle up with as few payments as possible.</p>
+      </div>
+      <div class="feature">
+        <div class="shot"><img src="./ss_meal_planner.webp" width="560" height="1114" loading="lazy" alt="Smart meal planner" /></div>
+        <h3>Smart meal planner</h3>
+        <p>Get a balanced weekly plan that fits your tastes.</p>
+      </div>
+      <div class="feature">
+        <div class="shot"><img src="./ss_recipe_detail.webp" width="560" height="1114" loading="lazy" alt="Recipe detail" /></div>
         <h3>Recipes at hand</h3>
         <p>Ingredients, times and servings, ready the moment you cook.</p>
       </div>
     </section>
 
-    <p class="roadmap"><b>Coming soon:</b> shared to-dos and fair expense splitting.</p>
+    <p class="roadmap"><b>Coming soon:</b> shared to-dos.</p>
 
     <footer>
       <a href="./privacy.html">Privacy</a><span>·</span>

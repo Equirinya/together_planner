@@ -23,12 +23,14 @@ and shopping list, kept in sync for everyone in the group.
 
 - **🛒 Shared shopping list:** one list for the group, updating in real time and grouped by category.
 - **🍳 Recipes & meal plan:** collect recipes, plan the week's dinners together, and send ingredients to the list in a tap.
+- **👆 Swipe to decide:** everyone swipes through the same recipes, and the plan builds itself from what you all liked.
+- **✨ Smart meal planner:** a balanced weekly plan that fits your tastes.
 - **📖 Detailed recipes:** ingredients, servings and prep/cook times; scale servings and quantities adjust.
+- **💶 Shared costs:** track who paid for what and settle up with as few payments as possible.
 - **👥 Flexible groups:** invite people with a link, pick which features each group uses, and control permissions.
 
 ## Roadmap
 
-Designed and on the way, each toggleable per group:
+Designed and on the way, toggleable per group:
 
 - [ ] **To-Do's:** split chores and tasks across the group
-- [ ] **Money Splitting:** track and split shared expenses
