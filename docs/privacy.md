@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Privacy Policy
-description: We value your privacy. This document outlines how we handle your information.
+description: What Together Planner stores, what it is used for and who sees it.
 ---
 
 <style>
@@ -13,80 +13,96 @@ description: We value your privacy. This document outlines how we handle your in
 }
 </style>
 
-**Privacy Policy**
+Effective as of 2026-12-21
 
-This privacy policy is applicable to the Together Planner app (hereinafter referred to as "Application") for mobile devices, which was developed by Jacob Peters (hereinafter referred to as "Service Provider") as a an Open Source service. This service is provided "AS IS".
+Together Planner is an app for planning recipes, shopping and shared expenses in a group. This page explains which data the app handles and why. The app has no ads, no analytics and no tracking, and your data is not sold.
 
-**What information does the Application obtain and how is it used?**
+## Who is responsible
 
-The Application acquires the information you supply when you download and register the Application. Registration with the Service Provider is not mandatory. However, bear in mind that you might not be able to utilize some of the features offered by the Application unless you register with them.
+Jacob Peters, the developer of Together Planner, is responsible for the data described here. See also the [Impressum](./impressum.md). For anything about privacy, write to [equirinya@gmail.com](mailto:equirinya@gmail.com).
 
-The Service Provider may also use the information you provided them to contact you from time to time to provide you with important information, required notices and marketing promotions.
+## What the app stores
 
-**What information does the Application collect automatically?**
+**Your account.** You can use the app as a guest, without an email address. If you add an email and password, they are used for signing in. The password is never visible to us. The app also stores the name you choose, your settings, your last login, the app version, and the operating system and language of your device.
 
-In addition, the Application may collect certain information automatically, including, but not limited to, the type of mobile device you use, your mobile devices unique device ID, the IP address of your mobile device, your mobile operating system, the type of mobile Internet browsers you use, and information about the way you use the Application.
+**Dietary preferences.** These are optional. They are used to suggest and create recipes that suit you. They can hint at your health or religion, so only enter them if you are fine with that. You can change or remove them at any time in the app.
 
-**Does the Application collect precise real time location information of the device?**
+**What you add to a group.** This includes recipes and their photos, the cooking plan, votes on meals, the shopping list, expenses and payments, names of people you split costs with, and receipt photos.
 
-This Application does not gather precise information about the location of your mobile device.
+**Notifications.** If you allow them, the app stores a token that identifies your device, so that messages can reach it.
 
-**Does the Application use Artificial Intelligence (AI) technologies?**
+**Technical data.** When the app talks to the servers, your IP address and technical details about the request are processed. Error logs can contain your account ID and short pieces of what you entered, such as the name of a shopping item. They are normally deleted after 30 days. The app also counts how many AI requests each account makes, to keep costs and abuse under control.
 
-The Application uses Artificial Intelligence (AI) technologies to enhance user experience and provide certain features. The AI components may process user data in the following ways:
+The app does not ask for your location or your contacts. It only gets the photos you pick or take yourself.
 
-*   Personalized Content: AI may analyze your usage patterns to deliver content tailored to your preferences and behavior.
-*   Recommendations: AI may suggest features, services, or content based on your interactions within the Application.
-*   Automated Functionalities: Certain app features may be powered by AI to automate tasks or improve efficiency.
-*   Data Protection: All AI processing is performed in accordance with this privacy policy and applicable laws, ensuring your data is handled securely and responsibly.
+## Who can see it
 
-**Do third parties see and/or have access to information obtained by the Application?**
+**Your group.** Members see your name and everything in the group. Expenses and receipts are visible to full members only, not to people who were only invited to view recipes.
 
-Only aggregated, anonymized data is periodically transmitted to external services to aid the Service Provider in improving the Application and their service. The Service Provider may share your information with third parties in the ways that are described in this privacy statement.
+**People with a link you share.** An invite link shows the group's name, its members' names and its recipe photos before someone joins. A recipe link shows that recipe. Only share links with people you trust.
 
-Please note that the Application utilizes third-party services that have their own Privacy Policy about handling data. Below are the links to the Privacy Policy of the third-party service providers used by the Application:
+**Other users of the app.** See "Shared recipe collection" below.
 
-*   [Google Play Services](https://www.google.com/policies/privacy/)
-*   [Google Analytics for Firebase](https://firebase.google.com/support/privacy)
-*   [Firebase Crashlytics](https://firebase.google.com/support/privacy/)
+## AI features
 
-The Service Provider may disclose User Provided and Automatically Collected Information:
+Some features use Google's Gemini models: creating and importing recipes, recipe ideas, meal plans, translations, images, and recognising ingredients on the shopping list. For this, the app sends Google what the task needs. That can be the text you typed, a link, the photos you picked for a recipe, recipes from your group, and your dietary preferences. Your name and email address are not added to these requests. Receipt photos are not sent to the AI.
 
-*   as required by law, such as to comply with a subpoena, or similar legal process;
-*   when they believe in good faith that disclosure is necessary to protect their rights, protect your safety or the safety of others, investigate fraud, or respond to a government request;
-*   with their trusted services providers who work on their behalf, do not have an independent use of the information we disclose to them, and have agreed to adhere to the rules set forth in this privacy statement.
+The requests are processed on Google Cloud servers in the EU. Google does not use them to train its models without permission.
 
-**What are my opt-out rights?**
+If you import a recipe from a link, our server opens that page. If the page blocks this, the link is looked up with Google Search instead, and Google may store that request for a limited time.
 
-You can halt all collection of information by the Application easily by uninstalling the Application. You may use the standard uninstall processes as may be available as part of your mobile device or via the mobile application marketplace or network.
+AI results can be wrong. Check them yourself, especially if you have allergies. You can turn off several AI features in the app settings.
 
-**What is the data retention policy and how can you manage your information?**
+## Shared recipe collection
 
-The Service Provider will retain User Provided data for as long as you use the Application and for a reasonable time thereafter. The Service Provider will retain Automatically Collected information for up to 24 months and thereafter may store it in aggregate. If you'd like the Service Provider to delete User Provided Data that you have provided via the Application, please contact them at equirinya@gmail.com and we will respond in a reasonable time. Please note that some or all of the User Provided Data may be required in order for the Application to function properly.
+When you create or import a recipe with AI, a copy can be added to a collection that all users can search. The copy contains the recipe, a generated image and, for imported recipes, the source. It does not contain your name, your account ID or your own photos. Recipes that seem to contain personal information, or that were changed because of your own dietary notes, are left out by an automatic check.
 
-**How does the Application address children's privacy?**
+Names of new ingredients and AI recipe ideas are also kept in a shared list, without a link to you.
 
-The Service Provider does not use the Application to knowingly solicit data from or market to children under the age of 13.
+If you find something there that you want removed, write to us.
 
-The Application does not address anyone under the age of 13\. The Service Provider does not knowingly collect personally identifiable information from children under 13 years of age. In the case the Service Provider discover that a child under 13 has provided personal information, the Service Provider will immediately delete this from their servers. If you are a parent or guardian and you are aware that your child has provided us with personal information, please contact the Service Provider (equirinya@gmail.com) so that they will be able to take the necessary actions.
+## Services we use
 
-**How is your information kept secure?**
+*   **Google Firebase and Google Cloud** for sign-in, database, file storage, server functions, notifications and AI. The database and server functions run in the EU. Sign-in data is processed in the USA, and notifications can also pass through servers outside the EU. See [Privacy and Security in Firebase](https://firebase.google.com/support/privacy) and [Google's privacy policy](https://policies.google.com/privacy).
+*   **Apple** delivers notifications to iPhones and iPads. If you use Siri or Shortcuts, your next planned meals are made available to them on your device. See [Apple's privacy policy](https://www.apple.com/legal/privacy/).
+*   **GitHub Pages** hosts this website and the pages behind invite and recipe links. GitHub receives your IP address when you open them. See [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
 
-The Service Provider are concerned about safeguarding the confidentiality of your information. The Service Provider provide physical, electronic, and procedural safeguards to protect information we process and maintain. For example, we limit access to this information to authorized employees and contractors who need to know that information in order to operate, develop or improve their Application. Please be aware that, although we endeavor provide reasonable security for information we process and maintain, no security system can prevent all potential security breaches.
+Where Google, Apple or GitHub process data in the USA, this is based on the EU-US Data Privacy Framework or the EU's standard contractual clauses.
 
-**How will you be informed of changes to this Privacy Policy?**
+## Legal basis
 
-This Privacy Policy may be updated from time to time for any reason. The Service Provider will notify you of any changes to the Privacy Policy by updating this page with the new Privacy Policy. You are advised to consult this Privacy Policy regularly for any changes, as continued use is deemed approval of all changes.
+*   **To provide the app** (Art. 6(1)(b) GDPR): your account, your group's content and the AI features you use.
+*   **With your consent** (Art. 6(1)(a) and, for dietary preferences, Art. 9(2)(a) GDPR): notifications and dietary preferences. You can withdraw it at any time by turning off notifications or removing the preferences.
+*   **Legitimate interests** (Art. 6(1)(f) GDPR): keeping the app secure, fixing errors, limiting AI costs and building the shared recipe collection.
 
-This privacy policy is effective as of 2026-04-17
+## How long data is kept
 
-**How do you give your consent?**
+Your data is kept as long as you have an account. You can delete recipes, expenses and other entries in the app at any time. Deleting a recipe or an expense also deletes its photos, and so does deleting a group.
 
-By using the Application, you are giving your consent to the Service Provider processing of your information as set forth in this Privacy Policy now and as amended by us. "Processing,” means using cookies on a computer/hand held device or using or touching information in any way, including, but not limited to, collecting, storing, deleting, using, combining and disclosing information.
+You can delete your account in the app, under your profile. This removes your profile, your sign-in and your settings right away. What happens to your groups:
 
-**How can you contact us?**
+*   If you are the last member, the whole group is deleted.
+*   If others are still in the group, the shared content stays with them, including expenses you were part of. You can choose to have the recipes you created deleted too.
 
-If you have any questions regarding privacy while using the Application, or have questions about the practices, please contact the Service Provider via email at equirinya@gmail.com.
+A group that everyone has left is deleted after 30 days. Copies in the shared recipe collection stay, since they are not linked to you. Google can need up to 180 days to remove deleted sign-in data from its backups.
+
+If you want anything else removed, or if you can no longer open the app, [request deletion by email](./delete-account.md).
+
+## Your rights
+
+You have the right to see your data, correct it, have it deleted, limit how it is used, and receive a copy of it. **You can object to any use that is based on legitimate interests.** Write to [equirinya@gmail.com](mailto:equirinya@gmail.com) for any of these.
+
+You can also complain to a data protection authority, for example the one where you live.
+
+You don't have to give us any data, but without an account (a guest account is enough) the app can't work.
+
+## Children
+
+The app is not meant for children under 13. If you are under 16, please only use it with a parent's permission. If you think a child has given us data without permission, write to us and we will delete it.
+
+## Changes
+
+If the app changes how it handles data, this page is updated and gets a new date at the top.
 
 * * *
 

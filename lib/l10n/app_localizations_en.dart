@@ -802,6 +802,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTerms => 'Terms & Conditions';
 
   @override
+  String get settingsImpressum => 'Legal Notice';
+
+  @override
   String get settingsAboutHint => 'App information and licenses';
 
   @override

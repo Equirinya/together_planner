@@ -24,6 +24,7 @@ import 'package:couple_planner/core/widgets/readable_width.dart';
 const String _homeUrl = 'https://equirinya.github.io/together_planner/';
 const String _privacyUrl = 'https://equirinya.github.io/together_planner/privacy.html';
 const String _termsUrl = 'https://equirinya.github.io/together_planner/terms.html';
+const String _impressumUrl = 'https://equirinya.github.io/together_planner/impressum.html';
 const String _contactEmail = 'equirinya@gmail.com';
 
 /// General app settings hub: about and links. More settings to be added later.
@@ -143,6 +144,11 @@ class SettingsPage extends StatelessWidget {
             leading: const Icon(Icons.description_outlined),
             title: Text(l10n.settingsTerms),
             onTap: () => _open(_termsUrl),
+          ),
+          ListTile(
+            leading: const Icon(Icons.gavel_outlined),
+            title: Text(l10n.settingsImpressum),
+            onTap: () => _open(_impressumUrl),
           ),
           ListTile(
             leading: const Icon(Icons.info_outline),

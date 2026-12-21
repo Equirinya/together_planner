@@ -1436,6 +1436,12 @@ abstract class AppLocalizations {
   /// **'Terms & Conditions'**
   String get settingsTerms;
 
+  /// No description provided for @settingsImpressum.
+  ///
+  /// In en, this message translates to:
+  /// **'Legal Notice'**
+  String get settingsImpressum;
+
   /// No description provided for @settingsAboutHint.
   ///
   /// In en, this message translates to:
