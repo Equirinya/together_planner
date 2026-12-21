@@ -229,17 +229,17 @@ void main() {
     test('after the cleanup: everyday units in order, the rest alphabetically', () {
       load(cleanedUnits());
       final picker = UnitsCache.instance.forPicker('de');
-      expect(picker.common.map((u) => u.id), [pcs, g, kg, ml, l, tbsp, tsp, pinch, pack, can, bunch, clove, jar, 'NjL00WVjcszBxF5RvYVO']);
-      expect(picker.other.map((u) => u.display('de', 1)), ['Stange', 'Tafel', 'Zweig']);
+      expect(picker.take(14).map((u) => u.id), [pcs, g, kg, ml, l, tbsp, tsp, pinch, pack, can, bunch, clove, jar, 'NjL00WVjcszBxF5RvYVO']);
+      expect(picker.skip(14).map((u) => u.display('de', 1)), ['Stange', 'Tafel', 'Zweig']);
     });
 
     test('today: each duplicate shows up once among the everyday units', () {
       load(todaysUnits());
       final picker = UnitsCache.instance.forPicker('de');
-      final all = [...picker.common, ...picker.other];
-      expect(all, hasLength(18));
-      expect(picker.common.where((u) => u.matches('prise')), hasLength(1));
-      expect(picker.common.where((u) => u.matches('el')), hasLength(1));
+      expect(picker, hasLength(18));
+      final common = picker.take(12);
+      expect(common.where((u) => u.matches('prise')), hasLength(1));
+      expect(common.where((u) => u.matches('el')), hasLength(1));
     });
   });
 }

@@ -33,8 +33,7 @@ void main() {
     }
 
     final picker = UnitsCache.instance.forPicker('de');
-    expect(picker.common.map((u) => u.display('de', 1)), ['Stk', 'g', 'kg', 'TL']);
-    expect(picker.other.map((u) => u.display('de', 1)), ['Gramm', 'Handvoll', 'Stange']);
+    expect(picker.map((u) => u.display('de', 1)), ['Stk', 'g', 'kg', 'TL', 'Gramm', 'Handvoll', 'Stange']);
   });
 
   group('amounts', () {

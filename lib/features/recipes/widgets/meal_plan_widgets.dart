@@ -140,13 +140,17 @@ class SettingSwitchCard extends StatelessWidget {
     // colours so the warning reads as one clear point rather than the whole
     // control shouting. `error` works as the accent in both brightnesses — dark
     // red on the light tint, light red on the dark one.
-    final tile = SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      value: value,
-      onChanged: onChanged,
-      secondary: icon == null ? null : Icon(icon, color: colorScheme.onSurfaceVariant),
-      title: Text(title),
-      subtitle: Text(subtitle),
+    // Its own Material, so the tap ripple isn't hidden behind the box's colour.
+    final tile = Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        value: value,
+        onChanged: onChanged,
+        secondary: icon == null ? null : Icon(icon, color: colorScheme.onSurfaceVariant),
+        title: Text(title),
+        subtitle: Text(subtitle),
+      ),
     );
 
     return Container(

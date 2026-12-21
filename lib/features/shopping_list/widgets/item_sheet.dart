@@ -176,10 +176,6 @@ class _ShoppingItemSheetState extends State<ShoppingItemSheet> {
         borderRadius: BorderRadius.all(Radius.circular(12)),
         borderSide: BorderSide.none,
       ),
-      focusedBorder: UnderlineInputBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(color: cs.primary, width: 2),
-      ),
     );
   }
 
@@ -287,10 +283,6 @@ class _ShoppingItemSheetState extends State<ShoppingItemSheet> {
     final cs = theme.colorScheme;
     final units = UnitsCache.instance.forPicker(widget.lang);
     final qty = parseDecimal(row.ctrl.text) ?? 0;
-    DropdownMenuItem<String> unitItem(UnitModel u) => DropdownMenuItem(
-          value: u.id,
-          child: Text(u.display(widget.lang, qty), overflow: TextOverflow.ellipsis),
-        );
 
     return Row(
       children: [
@@ -324,15 +316,15 @@ class _ShoppingItemSheetState extends State<ShoppingItemSheet> {
                 isExpanded: true,
                 borderRadius: BorderRadius.circular(12),
                 value: UnitsCache.instance.byId(row.unitId) != null ? row.unitId : null,
-                // The everyday units first, the rest alphabetically below a line.
                 items: [
-                  for (final u in units.common) unitItem(u),
-                  if (units.common.isNotEmpty && units.other.isNotEmpty)
-                    const DropdownMenuItem(enabled: false, value: '', child: Divider()),
-                  for (final u in units.other) unitItem(u),
+                  for (final u in units)
+                    DropdownMenuItem(
+                      value: u.id,
+                      child: Text(u.display(widget.lang, qty), overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: (v) {
-                  if (v == null || v.isEmpty) return;
+                  if (v == null) return;
                   setState(() {
                     row.unitId = v;
                     _amountsChanged = true;

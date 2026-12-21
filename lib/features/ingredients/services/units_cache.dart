@@ -75,7 +75,7 @@ class UnitsCache {
   /// The units for a picker: the everyday ones in [_commonUnits] order, then
   /// everything else alphabetically in [lang]. The units collection grows
   /// whenever a new unit word is resolved, so it holds both kinds.
-  ({List<UnitModel> common, List<UnitModel> other}) forPicker(String lang) {
+  List<UnitModel> forPicker(String lang) {
     final common = <UnitModel>[];
     for (final words in _commonUnits) {
       // The earliest word wins, so "g" beats a duplicate unit called "Gramm".
@@ -87,7 +87,7 @@ class UnitsCache {
     }
     final other = _units.values.where((u) => !common.contains(u)).toList()
       ..sort((a, b) => a.display(lang, 1).toLowerCase().compareTo(b.display(lang, 1).toLowerCase()));
-    return (common: common, other: other);
+    return [...common, ...other];
   }
 
   UnitModel? matchWord(String word) {
