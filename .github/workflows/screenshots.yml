@@ -1,13 +1,7 @@
-# Takes login-gated screenshots of the Recipe and Shopping List pages on an
-# iPhone and an iPad simulator, using a Flutter integration_test driven by
-# `flutter drive`. Unlike ios.yml this needs no signing: simulator builds are
-# unsigned, so there are no certificates or provisioning profiles involved.
-# (A release IPA from a GitHub release is a signed device build and cannot run
-# on a simulator, which is why we build from source for the simulator here.)
-
-### necessary github action repository secrets:
-#TESTER_EMAIL     #email of the tester account used to log in
-#TESTER_PASSWORD  #password of the tester account
+# Draws the App Store and Play Store screenshots with Flutter tests from an
+# invented group and commits them to screenshots/. No simulator, no test
+# account and no secrets. The same script runs locally:
+#   .github/scripts/screenshots.sh
 
 ###necessary github action repository variables:
 #FLUTTER_VERSION
@@ -16,26 +10,18 @@ name: Screenshots
 
 on:
   workflow_dispatch:
-    inputs:
-      recipe_name:
-        description: 'Recipe to open for the detail screenshot (blank = most recently used)'
-        required: false
-        default: ''
 
 jobs:
-  # A single macOS runner captures both the iPhone and the iPad screenshots
-  # sequentially. macOS minutes are billed at 10x, so doing checkout / Flutter
-  # setup / pub get once (instead of once per device on parallel runners) saves
-  # credits, at the cost of a longer wall-clock time.
   screenshots:
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
 
     steps:
-      # Step 1: Checkout Code
       - name: Checkout Repository
         uses: actions/checkout@v6
 
-      # Step 2: Set up Flutter SDK
       - name: Set up Flutter SDK
         uses: flutter-actions/setup-flutter@v4
         env:
@@ -44,100 +30,20 @@ jobs:
           channel: stable
           version: ${{ env.FLUTTER_VERSION }}
 
-      # Step 3: Install Dependencies
       - name: Install Dependencies
-        run: flutter pub get
-
-      # Step 4: Boot each simulator and run the screenshot integration test on it.
-      # The screenshots dir is cleared first so the uploaded artifact contains
-      # only screenshots produced by this run (the repo ships committed ones for
-      # both devices, which would otherwise be carried along stale).
-      - name: Capture Screenshots
-        env:
-          TESTER_EMAIL: ${{ secrets.TESTER_EMAIL }}
-          TESTER_PASSWORD: ${{ secrets.TESTER_PASSWORD }}
         run: |
-          rm -f screenshots/en/*.png screenshots/de/*.png
-          for entry in "iphone:iPhone" "ipad:iPad"; do
-            label="${entry%%:*}"
-            device="${entry##*:}"
-            UDID=$(xcrun simctl list devices available --json \
-              | jq -r --arg n "$device" \
-                '[.devices[][] | select(.name | startswith($n))][0].udid')
-            if [ -z "$UDID" ] || [ "$UDID" = "null" ]; then
-              echo "No available $device simulator found"; exit 1
-            fi
-            # Keep only one simulator booted at a time: flutter drive hangs on
-            # VM-service discovery when several simulators are booted at once.
-            echo "Shutting down any booted simulators"
-            xcrun simctl shutdown all || true
-            echo "Booting $device simulator $UDID"
-            xcrun simctl boot "$UDID" || true
-            xcrun simctl bootstatus "$UDID" -b
-            # Once per app language, each into its own folder. The app is
-            # uninstalled first, since the test has to start signed out.
-            for lang in en de; do
-              xcrun simctl uninstall "$UDID" de.equirinya.coupleplanner || true
-              SCREENSHOT_DIR="screenshots/$lang" flutter drive \
-                --driver=test_driver/integration_test.dart \
-                --target=integration_test/screenshot_test.dart \
-                -d "$UDID" \
-                --dart-define=TESTER_EMAIL="$TESTER_EMAIL" \
-                --dart-define=TESTER_PASSWORD="$TESTER_PASSWORD" \
-                --dart-define=DEVICE_LABEL="$label" \
-                --dart-define=APP_LANGUAGE="$lang" \
-                --dart-define=RECIPE_NAME="${{ inputs.recipe_name }}"
-            done
-          done
-        timeout-minutes: 80
+          flutter pub get
+          pip install Pillow numpy
 
-      # Step 5: Upload the screenshots so the commit job can collect them
+      - name: Draw and Frame Screenshots
+        run: .github/scripts/screenshots.sh
+
       - name: Upload Screenshots
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots-all
+          name: screenshots
           path: screenshots/
           if-no-files-found: error
-
-  # Collect both runners' screenshots and commit them to screenshots/ in the repo.
-  commit:
-    needs: screenshots
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v6
-
-      - name: Download Screenshots
-        uses: actions/download-artifact@v4
-        with:
-          path: screenshots
-          pattern: screenshots-*
-          merge-multiple: true
-
-      - name: Upload Raw Screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots-raw
-          path: screenshots/
-          if-no-files-found: error
-
-      # Poppins from the Google Fonts repository; Ubuntu has no package for it.
-      - name: Install Fonts
-        run: |
-          mkdir -p "$RUNNER_TEMP/fonts"
-          for w in Bold Medium Regular; do
-            curl -fsSL -o "$RUNNER_TEMP/fonts/Poppins-$w.ttf" \
-              "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-$w.ttf"
-          done
-          echo "FONT_DIR=$RUNNER_TEMP/fonts" >> "$GITHUB_ENV"
-
-      - name: Frame Screenshots
-        run: |
-          pip install Pillow numpy
-          python .github/scripts/frame_screenshots.py screenshots/en
-          python .github/scripts/frame_screenshots.py screenshots/de
 
       - name: Commit Screenshots
         run: |

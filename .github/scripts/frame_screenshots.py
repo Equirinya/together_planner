@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn raw simulator screenshots into App Store / Play Store marketing images.
+"""Turn raw screenshots into App Store / Play Store marketing images.
 
 For every captioned page (see CAPTIONS — anything else is left as a raw
 capture) it builds a polished, store-ready frame:
@@ -22,7 +22,8 @@ output can be uploaded without any further cropping:
     playstore_phone       1080 x 1920   (9:16 Android phone)
     playstore_tablet_10   1800 x 2560   (10" Android tablet)
 
-Run it standalone on a folder of screenshots:
+screenshots.sh next to this file draws the screenshots and runs this script.
+To only redo the frames, run it on a folder of screenshots:
 
     python .github/scripts/frame_screenshots.py screenshots/en
     python .github/scripts/frame_screenshots.py screenshots/de
@@ -84,9 +85,9 @@ PAGE_ORDER = [
 
 # headline + subtitle per page. This doubles as the list of pages worth framing:
 # a screenshot with no caption here is kept as a raw capture and skipped (see
-# main()). The test takes more screenshots than the stores should see —
-# settings pages, the swipe setup form, a failure capture — and a store image
-# without a headline is just a screenshot on a gradient.
+# main()). The test takes more screenshots than the stores should see (settings
+# pages, the swipe setup form), and a store image without a headline is just a
+# screenshot on a gradient.
 CAPTIONS = {
     "money": (
         "Shared costs, settled fairly",
@@ -169,7 +170,7 @@ LAYOUTS = [
     {"tilt": 0, "caption": "top", "align": "center"},
 ]
 
-# Poppins, downloaded by the workflow into FONT_DIR. Ubuntu has no package for
+# Poppins, downloaded by screenshots.sh into FONT_DIR. Ubuntu has no package for
 # it (the old `fonts-google-fonts` install never found one).
 _FONT_DIR = Path(os.environ.get("FONT_DIR", "/usr/share/fonts/truetype/google-fonts"))
 _FONTS = {

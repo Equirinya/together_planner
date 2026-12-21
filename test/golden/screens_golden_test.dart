@@ -39,6 +39,8 @@ import 'package:couple_planner/features/settings/pages/settings_page.dart';
 import 'package:couple_planner/features/shopping_list/pages/shopping_list_page.dart';
 import 'package:couple_planner/main.dart' show buildAppTheme;
 
+import '../fake_app.dart';
+
 const groupId = 'g1';
 const myUid = 'me';
 const access = AiAccess(tier: AiAccess.tierHigher, mealPlannerGroupUnlocked: true);
@@ -60,31 +62,6 @@ const sizes = <String, Size>{
   'tablet': Size(800, 1280),
   'tablet_landscape': Size(1280, 800),
 };
-
-/// Real fonts instead of the test font's black boxes: Roboto and the Material
-/// icons from the Flutter SDK, Material Design Icons from its package.
-Future<void> loadFonts() async {
-  final flutterRoot = Platform.environment['FLUTTER_ROOT']!;
-  final sdkFonts = '$flutterRoot/bin/cache/artifacts/material_fonts';
-  Future<void> load(String family, List<String> files) async {
-    final loader = FontLoader(family);
-    for (final f in files) {
-      loader.addFont(Future.value(ByteData.sublistView(File(f).readAsBytesSync())));
-    }
-    await loader.load();
-  }
-
-  await load('Roboto', [
-    for (final w in ['Regular', 'Medium', 'Bold', 'Light']) '$sdkFonts/Roboto-$w.ttf',
-  ]);
-  await load('MaterialIcons', ['$sdkFonts/MaterialIcons-Regular.otf']);
-  final pubCache = Platform.environment['PUB_CACHE'] ?? '${Platform.environment['HOME']}/.pub-cache';
-  final mdi = Directory('$pubCache/hosted/pub.dev')
-      .listSync()
-      .firstWhere((d) => d.path.contains('flutter_material_design_icons-'));
-  await load('packages/flutter_material_design_icons/Material Design Icons',
-      ['${mdi.path}/assets/materialdesignicons-webfont.ttf']);
-}
 
 Future<void> seed(FakeFirebaseFirestore db) async {
   final group = db.collection('groups').doc(groupId);
@@ -291,29 +268,6 @@ Widget shell(Widget page, int selectedIndex) => MaterialApp(
       }),
     );
 
-/// The stock core mock, plus a storage bucket: without one Storage throws
-/// before an image load even starts, instead of failing like a missing image.
-class _FirebaseCore implements TestFirebaseCoreHostApi {
-  final options = CoreFirebaseOptions(
-    apiKey: 'test',
-    projectId: 'test',
-    appId: 'test',
-    messagingSenderId: 'test',
-    storageBucket: 'test.appspot.com',
-  );
-
-  @override
-  Future<CoreInitializeResponse> initializeApp(String appName, CoreFirebaseOptions request) async =>
-      CoreInitializeResponse(name: appName, options: options, pluginConstants: {});
-
-  @override
-  Future<List<CoreInitializeResponse>> initializeCore() async =>
-      [CoreInitializeResponse(name: defaultFirebaseAppName, options: options, pluginConstants: {})];
-
-  @override
-  Future<CoreFirebaseOptions> optionsFromResource() async => options;
-}
-
 /// The logo is decoded outside the fake clock; give it real time to arrive.
 /// Also draws real shadows for the store button (tests outline them otherwise).
 Future<void> logoLoaded(WidgetTester tester) async {
@@ -329,7 +283,7 @@ Widget app(Widget page) => MaterialApp(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  TestFirebaseCoreHostApi.setUp(_FirebaseCore());
+  TestFirebaseCoreHostApi.setUp(FakeFirebaseCore());
   // Cached images live on disk in the app; here there is no image to cache.
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('plugins.flutter.io/path_provider'),
@@ -683,8 +637,10 @@ void main() {
       await shoot(tester, 'shopping_item_sheet_$lang', () => shell(const ShoppingListPage(groupId: groupId), 0),
           then: () async {
             await tester.tap(find.text(lang == 'de' ? 'Tomaten' : 'Tomatoes'));
-            await tester.pump(const Duration(milliseconds: 500));
-            await tester.tap(find.byType(TextField).at(1));
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+            // Selected, to see how a field looks while typing in it.
+            await tester.showKeyboard(find.widgetWithText(TextField, lang == 'de' ? 'Tomaten' : 'Tomatoes'));
           });
     });
 
