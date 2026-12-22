@@ -5,7 +5,9 @@
 #   .github/scripts/screenshots.sh
 #
 # The raw captures land in screenshots/<language>/, the images to upload in
-# screenshots/<language>/framed/<store size>/. The workflow runs this script too.
+# screenshots/<language>/framed/<store size>/, together with the Play Store
+# feature graphic and the App Store creative assets (product page header,
+# search results, universal). The workflow runs this script too.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -32,3 +34,5 @@ flutter test test/screenshots --tags screenshots --run-skipped --update-goldens
 
 python3 .github/scripts/frame_screenshots.py screenshots/en
 python3 .github/scripts/frame_screenshots.py screenshots/de
+python3 .github/scripts/feature_graphic.py screenshots/en
+python3 .github/scripts/feature_graphic.py screenshots/de
